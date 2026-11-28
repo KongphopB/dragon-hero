@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T5 — Party lobby UI — DONE — 2026-11-28
+- Changed: classroom/js/setup.js, classroom/js/play.js, classroom/js/lobby.js, classroom/css/classroom.css (+ stamped HTMLs)
+- Tests: npm test → all passed (server + lab); stamp: ok
+- Checked: Live server + headless Chrome (host 1280×720 + 2 isolated phones 390×720 + 5 bots): party toggle, create/join/move bot to party, zero console errors, both phones scrollWidth=390 (no horizontal scroll), visually inspected screenshots
+- Decisions: Hid wandering plaza sprites behind party columns on projector (`is-party`) and anchored join feed to bottom-right to avoid overlap; added quick `＋ สร้างปาร์ตี้` and per-player `สร้างปาร์ตี้ใหม่ให้คนนี้` actions for teachers; solo mode lobby untouched
+- Questions for lead: none
+- Commit: see git log (T5: Party lobby UI)
+
 ### T4 — Party rules on the server — DONE — 2026-11-28
 - Changed: server/party.js (new), server/rooms.js, server/game.js, server/test.js
 - Tests: npm test → all passed (server + lab); stamp: ok

@@ -65,7 +65,7 @@ Write `docs/design/storyboard.md` (Thai for player text, English for notes):
 - **Balance test:** simulate ≥ 200 questions with bots of equal skill (2 full parties of mixed jobs, 2 parties of 2,
   4 Lone Wolves). Mean score of Lone Wolves vs party members must be within ±10 %. Put the numbers in the update.
 
-## T5 [ ] Party lobby UI (size M)
+## T5 [x] Party lobby UI (size M)
 - Teacher setup (`classroom/js/setup.js`): when "whole class" is chosen, a toggle `⚔️ แข่งเดี่ยว` / `🛡️ ปาร์ตี้`.
 - Phone lobby (`classroom/js/lobby.js` / `play.html`), after the character/job screen: `สร้างปาร์ตี้` (name),
   list of parties to join (members + jobs, "ยังขาด 🛡️✨" hint), `🐺 ฉายเดี่ยว`. Can leave/switch until start.

@@ -5,9 +5,12 @@
   var DH = window.DH;
   var SESSION = "dh_host_room";   // { code, hostToken } so a page reload gets the same room back
   var net = null, room = null;    // room: { code, hostToken, settings, phase }
-  var kids = [];                  // { id, name, job, look, online, x, y, tx, ty, wait, el, flip, stack, walking }
+  var kids = [];                  // { id, name, job, look, online, partyId, x, y, tx, ty, wait, el, flip, stack, walking }
+  var partyLobby = null;
   var raf = 0, last = 0, synced = false, joinBase = "";
   var held = null;                // the student whose menu is open stands still
+  function isPartyMode() { return !!(room && room.settings && room.settings.mode === "sync" && room.settings.team === "party"); }
+  function jobIcon(j) { return (DH.JOBS[j] && DH.JOBS[j].icon) || "⚔️"; }
 
   // Positions are kept in fractions of the plaza picture (1200x896, drawn "cover" anchored 50% 70%),
   // so the walkable floor and the fountain stay in place whatever the screen shape.
@@ -70,7 +73,7 @@
     root.hidden = false;
     $("setup").hidden = true;
     root.innerHTML =
-      '<div class="lb-stage" id="lbStage">' +
+      '<div class="lb-stage' + (isPartyMode() ? " is-party" : "") + '" id="lbStage">' +
         '<img class="lb-bg" src="../assets/bg/bg_plaza.webp" alt="">' +
         '<div class="lb-shade"></div>' +
         '<header class="lb-bar">' +
@@ -87,6 +90,7 @@
             '<button type="button" class="btn-pri lb-start" id="lbStart" disabled>▶ เริ่มผจญภัย</button>' +
           '</div>' +
         '</header>' +
+        '<div class="lb-party-board" id="lbPartyBoard" hidden></div>' +
         '<div class="lb-empty" id="lbEmpty"><b>รอนักเรียนเข้าห้อง…</b><span>ให้นักเรียนสแกน QR หรือเข้า ' + esc(shortUrl()) + ' แล้วกรอกรหัส</span>' +
           '<button type="button" class="btn-sec" data-bigcode>⤢ ขยายรหัสให้เห็นทั้งห้อง</button></div>' +
         '<div class="lb-feed" id="lbFeed" aria-live="polite"></div>' +
@@ -120,6 +124,7 @@
       '<dl>' +
         '<dt>ชุดโจทย์</dt><dd>' + esc(P ? P.name : s.pack) + '</dd>' +
         '<dt>โหมด</dt><dd>' + (s.mode === "sync" ? "ทั้งห้องโจทย์เดียวกัน" : "ต่างคนต่างทำ") + '</dd>' +
+        (s.mode === "sync" ? '<dt>รูปแบบ</dt><dd>' + (s.team === "party" ? "🛡️ ปาร์ตี้ / 🐺 ฉายเดี่ยว" : "⚔️ แข่งเดี่ยว") + '</dd>' : '') +
         '<dt>ความยาว</dt><dd>' + ({ short: "สั้น", medium: "กลาง", long: "ยาว" })[s.length] + ' · ' + ({ normal: "เวลาปกติ", slow: "ให้เวลาเพิ่ม", untimed: "ไม่จับเวลา" })[s.pace] + '</dd>' +
         '<dt>การ์ดกลยุทธ์</dt><dd>' + (s.opts.cards ? "เปิด" : "ปิด") + '</dd>' +
       '</dl>' +
@@ -139,7 +144,7 @@
 
   function addKid(p, animate) {
     var spot = randomSpot(geo());
-    var k = { id: p.id, name: p.name, job: p.job, look: p.look, online: p.online, bot: p.bot, x: spot.x, y: spot.y, wait: rnd(0.4, 2), walking: false };
+    var k = { id: p.id, name: p.name, job: p.job, look: p.look, online: p.online, bot: p.bot, partyId: p.partyId || null, x: spot.x, y: spot.y, wait: rnd(0.4, 2), walking: false };
     k.tx = k.x; k.ty = k.y;
     var el = document.createElement("div");
     el.className = "lb-kid" + (animate ? " is-new" : "");
@@ -179,6 +184,7 @@
       var k = kids.filter(function (x) { return x.id === p.id; })[0];
       if (!k) return addKid(p, synced);
       var changed = k.name !== p.name || k.job !== p.job || JSON.stringify(k.look) !== JSON.stringify(p.look) || k.online !== p.online;
+      k.partyId = p.partyId || null;
       if (changed) {
         k.name = p.name; k.job = p.job; k.look = p.look; k.online = p.online;
         paint(k);
@@ -342,11 +348,99 @@
     DH.AvatarColor.ready.then(function () { draw(); if (room.lastLobby) onLobby(room.lastLobby); });
   }
 
+  function renderPartyBoard(pl) {
+    partyLobby = pl || null;
+    var st = stage(), board = $("lbPartyBoard");
+    if (!st || !board) return;
+    var active = isPartyMode() && !!pl;
+    st.classList.toggle("is-party", active);
+    board.hidden = !active || !kids.length;
+    if (!active || !kids.length) return;
+
+    var memberRow = function (m) {
+      var jb = DH.JOBS[m.job] || DH.JOBS.warrior;
+      return '<button type="button" class="lb-pt-kid' + (m.online ? "" : " is-offline") + '" data-pkid="' + esc(m.id) + '">' +
+        '<span class="lb-pt-ico">' + jb.icon + '</span>' +
+        '<span class="lb-pt-nm">' + (m.online ? "" : "📵 ") + esc(m.name) + '</span>' +
+        '<span class="lb-pt-jb">' + esc(jb.name) + '</span>' +
+      '</button>';
+    };
+
+    var cols = pl.parties.map(function (pt) {
+      var miss = (pt.missing || []).map(jobIcon).join("");
+      var full = pt.members.length >= pt.max;
+      var warn = pt.members.length < pl.min;
+      return '<div class="lb-pt-col">' +
+        '<div class="lb-pt-col-head">' +
+          '<b>🛡️ ' + esc(pt.name) + '</b>' +
+          '<span class="lb-pt-badge' + (warn ? " is-warn" : (full ? " is-full" : "")) + '">' + pt.members.length + '/' + pt.max + '</span>' +
+        '</div>' +
+        '<div class="lb-pt-col-sub">' +
+          (warn ? '⚠️ ต้องมีอย่างน้อย ' + pl.min + ' คน' : (miss && !full ? 'ยังขาด ' + miss : (full ? 'ครบทีมแล้ว' : 'ตำแหน่งพร้อม'))) +
+        '</div>' +
+        '<div class="lb-pt-col-list">' + pt.members.map(memberRow).join("") + '</div>' +
+      '</div>';
+    });
+
+    cols.push(
+      '<div class="lb-pt-col is-wolf">' +
+        '<div class="lb-pt-col-head">' +
+          '<b>🐺 ฉายเดี่ยว</b>' +
+          '<span class="lb-pt-badge">' + pl.wolves.length + ' คน</span>' +
+        '</div>' +
+        '<div class="lb-pt-col-sub">ดาเมจ ×1.12 · เกราะกันพลาด 1/ด่าน</div>' +
+        '<div class="lb-pt-col-list">' +
+          (pl.wolves.length ? pl.wolves.map(memberRow).join("") : '<div class="lb-pt-col-empty">ทุกคนเข้าปาร์ตี้แล้ว</div>') +
+        '</div>' +
+      '</div>'
+    );
+
+    board.innerHTML =
+      '<div class="lb-pt-bar">' +
+        '<div class="lb-pt-sum">🛡️ โหมดปาร์ตี้ · <b>' + pl.parties.length + '</b> ปาร์ตี้ · 🐺 ฉายเดี่ยว <b>' + pl.wolves.length + '</b> คน <span>(คลิกชื่อนักเรียนเพื่อย้ายปาร์ตี้)</span></div>' +
+        '<button type="button" class="btn-sec lb-pt-new" data-host-newparty>＋ สร้างปาร์ตี้</button>' +
+      '</div>' +
+      '<div class="lb-pt-cols">' + cols.join("") + '</div>';
+  }
+
+  function openKidPop(k, anchorEl) {
+    var pop = $("lbPop");
+    if (!pop || !k) return;
+    var r = anchorEl.getBoundingClientRect();
+    held = k;
+    var moveHtml = "";
+    if (isPartyMode() && partyLobby) {
+      var btns = partyLobby.parties.map(function (pt) {
+        var here = k.partyId === pt.id;
+        var full = pt.members.length >= pt.max && !here;
+        return '<button type="button" class="lb-move' + (here ? " is-here" : "") + '" data-move-pid="' + esc(k.id) + '" data-move-to="' + esc(pt.id) + '"' + (here || full ? " disabled" : "") + '>' +
+          (here ? "✓ " : "🛡️ ") + esc(pt.name) + ' (' + pt.members.length + '/' + pt.max + ')' + (full ? " เต็ม" : "") +
+        '</button>';
+      });
+      if (k.partyId) {
+        btns.push('<button type="button" class="lb-move is-wolf" data-move-pid="' + esc(k.id) + '" data-move-to="wolf">🐺 ย้ายไปฉายเดี่ยว</button>');
+      }
+      btns.push('<button type="button" class="lb-move is-new" data-move-new="' + esc(k.id) + '">＋ สร้างปาร์ตี้ใหม่ให้คนนี้</button>');
+      moveHtml = '<div class="lb-pop-sec">ย้ายปาร์ตี้</div><div class="lb-move-list">' + btns.join("") + '</div>';
+    }
+    pop.innerHTML = '<b>' + esc(k.name) + '</b><span>' + DH.JOBS[k.job].icon + ' ' + esc(DH.JOBS[k.job].name) + (k.online ? "" : " · หลุดการเชื่อมต่อ") + '</span>' +
+      moveHtml +
+      '<button type="button" class="lb-kick" data-kick="' + esc(k.id) + '">🚪 เชิญออกจากห้อง</button>';
+    pop.hidden = false;
+    var pw = pop.offsetWidth || 200, ph = pop.offsetHeight || 160;
+    var left = Math.round(Math.max(pw / 2 + 12, Math.min(innerWidth - pw / 2 - 12, r.left + r.width / 2)));
+    var top = r.top;
+    if (top - ph - 12 < 68) top = Math.min(innerHeight - 12, r.bottom + ph + 16);
+    pop.style.left = left + "px";
+    pop.style.top = Math.round(top) + "px";
+  }
+
   function onLobby(m) {
     room.phase = m.phase;
     room.settings = m.settings;
     sync(m.players);
     refreshBar(m.creating);
+    renderPartyBoard(m.partyLobby);
   }
 
   // ---------------------------------------------------------------- interactions
@@ -354,12 +448,30 @@
     var pop = $("lbPop");
     if (!pop || !room) return;
     var t = e.target;
-    var kidEl = t.closest && t.closest(".lb-kid");
+    var kidEl = t.closest && (t.closest("[data-pkid]") || t.closest(".lb-kid"));
     if (t.closest("#lbCode") || t.closest("[data-bigcode]")) { $("lbBig").hidden = false; return; }
     if (t.closest("[data-closebig]") || t.id === "lbBig") { $("lbBig").hidden = true; return; }
     if (t.closest("[data-kick]")) {
       net.send({ t: "host:kick", id: t.closest("[data-kick]").dataset.kick });
       pop.hidden = true; held = null; return;
+    }
+    if (t.closest("[data-move-pid]")) {
+      var mv = t.closest("[data-move-pid]");
+      net.send({ t: "host:party_move", playerId: mv.dataset.movePid, partyId: mv.dataset.moveTo === "wolf" ? null : mv.dataset.moveTo });
+      pop.hidden = true; held = null; return;
+    }
+    if (t.closest("[data-move-new]")) {
+      var pid = t.closest("[data-move-new]").dataset.moveNew;
+      var def = "ปาร์ตี้ " + ((partyLobby ? partyLobby.parties.length : 0) + 1);
+      var nm = prompt("ตั้งชื่อปาร์ตี้ใหม่", def);
+      if (nm && nm.trim()) net.send({ t: "host:party_create", name: nm.trim(), playerIds: [pid] });
+      pop.hidden = true; held = null; return;
+    }
+    if (t.closest("[data-host-newparty]")) {
+      var defN = "ปาร์ตี้ " + ((partyLobby ? partyLobby.parties.length : 0) + 1);
+      var nmN = prompt("ตั้งชื่อปาร์ตี้ใหม่", defN);
+      if (nmN && nmN.trim()) net.send({ t: "host:party_create", name: nmN.trim(), playerIds: [] });
+      return;
     }
     if (t.closest("#lbStart")) { net.send({ t: "host:start" }); return; }
     if (t.closest("#lbSettings")) { $("lbPanel").innerHTML = panelHtml(); $("lbPanel").hidden = !$("lbPanel").hidden; return; }
@@ -371,15 +483,10 @@
       return;
     }
     if (kidEl) {
-      var k = kids.filter(function (x) { return x.id === kidEl.dataset.kid; })[0];
+      var kidId = kidEl.dataset.pkid || kidEl.dataset.kid;
+      var k = kids.filter(function (x) { return x.id === kidId; })[0];
       if (!k) return;
-      var r = kidEl.getBoundingClientRect();
-      held = k;
-      pop.innerHTML = '<b>' + esc(k.name) + '</b><span>' + DH.JOBS[k.job].icon + ' ' + esc(DH.JOBS[k.job].name) + (k.online ? "" : " · หลุดการเชื่อมต่อ") + '</span>' +
-        '<button type="button" class="lb-kick" data-kick="' + k.id + '">🚪 เชิญออกจากห้อง</button>';
-      pop.style.left = Math.round(Math.max(100, Math.min(innerWidth - 100, r.left + r.width / 2))) + "px";
-      pop.style.top = Math.round(Math.max(190, r.top)) + "px";
-      pop.hidden = false;
+      openKidPop(k, kidEl);
       return;
     }
     if (!t.closest("#lbPop")) { pop.hidden = true; held = null; }

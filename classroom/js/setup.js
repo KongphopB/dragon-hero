@@ -27,6 +27,10 @@
       fit: "เหมาะกับฝึกท้ายคาบ ห้องที่เร็วช้าต่างกัน"
     }
   };
+  var TEAMS = {
+    solo:  { name: "⚔️ แข่งเดี่ยว", note: "ทุกคนลุยเดี่ยววัดคะแนน 1v1" },
+    party: { name: "🛡️ ปาร์ตี้", note: "จัดทีม 2–5 คน หรือ 🐺 ฉายเดี่ยว" }
+  };
   var TOGGLES = [
     { id: "cards", name: "การ์ดกลยุทธ์ & ท่าไม้ตาย", note: "นักเรียนใช้การ์ดบนมือถือ มอนประกาศท่าก่อนทุกข้อ" },
     { id: "hideWrong", name: "ซ่อนชื่อคนที่ตอบผิด", note: "ฉากตีมอนบนจอครูไม่โชว์ชื่อคนที่ตอบผิด" },
@@ -40,6 +44,7 @@
     cls: saved.cls || "",
     pack: DH.allPacks().some(function (p) { return p.id === saved.pack; }) ? saved.pack : DH.PACKS[0].id,
     mode: MODES[saved.mode] ? saved.mode : "sync",
+    team: TEAMS[saved.team] ? saved.team : "solo",
     length: LENGTHS[saved.length] ? saved.length : "medium",
     pace: PACES[saved.pace] ? saved.pace : "normal",
     opts: Object.assign({ cards: true, hideWrong: true, autoNext: false, sound: true }, saved.opts || {}),
@@ -47,7 +52,7 @@
   };
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ cls: st.cls, pack: st.pack, mode: st.mode, length: st.length, pace: st.pace, opts: st.opts })); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ cls: st.cls, pack: st.pack, mode: st.mode, team: st.team, length: st.length, pace: st.pace, opts: st.opts })); } catch (e) { /* ignore */ }
   }
   function pack() { return DH.allPacks().filter(function (p) { return p.id === st.pack; })[0] || DH.PACKS[0]; }
   function total(len) { return LENGTHS[len].perStage.reduce(function (a, b) { return a + b; }, 0); }
@@ -153,6 +158,11 @@
           '<section class="rpg-card su-sec">' +
             '<div class="su-sec-head"><span class="su-num">2</span><h2>โหมดการเล่น</h2></div>' +
             '<div class="su-opts modes" role="radiogroup" aria-label="โหมดการเล่น">' + modeCard("sync") + modeCard("self") + '</div>' +
+            (st.mode === "sync"
+              ? '<div class="su-row su-team-row"><label>รูปแบบทีม</label>' +
+                  seg("team", TEAMS, function (k, d) { return d.name + '<small>' + d.note + '</small>'; }) +
+                '</div>'
+              : '') +
           '</section>' +
           '<section class="rpg-card su-sec">' +
             '<div class="su-sec-head"><span class="su-num">3</span><h2>ความยาวเกม</h2><span>5 ด่าน จบที่บอสมังกร</span></div>' +
@@ -176,6 +186,7 @@
               '<dt>ห้อง</dt><dd>' + (st.cls ? esc(st.cls) : '<span style="color:var(--mute);font-weight:400">ไม่ได้ตั้งชื่อ</span>') + '</dd>' +
               '<dt>ชุดโจทย์</dt><dd>' + esc(p.name) + '</dd>' +
               '<dt>โหมด</dt><dd>' + MODES[st.mode].name + '</dd>' +
+              (st.mode === "sync" ? '<dt>รูปแบบ</dt><dd>' + TEAMS[st.team].name + '</dd>' : '') +
               '<dt>โจทย์</dt><dd>' + n + ' ข้อ · ' + LENGTHS[st.length].name + '</dd>' +
               '<dt>เวลาต่อข้อ</dt><dd>' + PACES[st.pace].name + '</dd>' +
               '<dt>การ์ดกลยุทธ์</dt><dd>' + (st.opts.cards ? "เปิด" : "ปิด") + '</dd>' +
@@ -193,16 +204,17 @@
   function set(field, val) { st[field] = val; save(); render(); }
 
   document.addEventListener("click", function (e) {
-    var el = e.target.closest("[data-peek],[data-pack],[data-mode],[data-length],[data-pace],#btnCreate,[data-close],#peekPrev,#peekNext");
+    var el = e.target.closest("[data-peek],[data-pack],[data-mode],[data-team],[data-length],[data-pace],#btnCreate,[data-close],#peekPrev,#peekNext");
     if (!el) return;
     if (el.dataset.peek) { e.stopPropagation(); openPeek(el.dataset.peek); return; }
     if (el.dataset.pack) return set("pack", el.dataset.pack);
     if (el.dataset.mode) return set("mode", el.dataset.mode);
+    if (el.dataset.team) return set("team", el.dataset.team);
     if (el.dataset.length) return set("length", el.dataset.length);
     if (el.dataset.pace) return set("pace", el.dataset.pace);
     if (el.id === "btnCreate") {
       save();
-      var settings = { cls: st.cls, pack: st.pack, mode: st.mode, length: st.length, pace: st.pace, opts: st.opts };
+      var settings = { cls: st.cls, pack: st.pack, mode: st.mode, team: st.mode === "sync" ? st.team : "solo", length: st.length, pace: st.pace, opts: st.opts };
       // a teacher pack lives in this browser, so it travels to the server with the new room
       if (/^my:/.test(st.pack)) { var mine = DH.PackStore.get(st.pack); if (mine) settings.customPack = { name: mine.name, items: mine.items }; }
       return DH.Lobby.open(settings);
