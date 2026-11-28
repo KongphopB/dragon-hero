@@ -96,12 +96,24 @@
     return out;
   }
 
+  // Lab beats: the 3 actions (✂️ hides one wrong action), in the run's shuffled order.
+  function actionsHtml(g, charDraft) {
+    var q = g.curQ, hide = g.armedCard === "cut" ? DH.Beats.hiddenAction(q) : null;
+    return '<div class="beat-actions"><div class="beat-step">② ' + (g.turn === "attack" ? "โจมตียังไง?" : "รับมือยังไง?") + '</div>' +
+      g.actionOrder.map(function (id) {
+        if (id === hide) return "";
+        var a = q.actions.filter(function (x) { return x.id === id; })[0];
+        return '<button type="button" class="beat-act' + (g.action === id ? " is-picked" : "") + '" data-action="' + id + '">' + DH.esc(DH.Beats.actionLabel(a, charDraft.job)) + '</button>';
+      }).join("") + '</div>';
+  }
+
   DH.Screens.scene("QUESTION", {
     html: function (g, charDraft) {
       var q = g.curQ;
+      var beat = !!(g.lab && q.actions);
       return '<div class="tbar"><i id="sTimerBar" style="width:100%"></i></div>' +
         K.monsterMiniHud(g.monster) +
-        intentBarHtml(g) +
+        (beat ? '<div class="beat-banner is-' + g.turn + '">' + (g.turn === "attack" ? "⚔️ ตาคุณบุก!" : "🛡️ มอนบุก!") + '</div><div id="beatStage" class="beat-stage"></div>' : intentBarHtml(g)) +
         ultBarHtml(g, charDraft) +
         (g.armedCard ? '<div class="armed-card kind-' + DH.CARDS[g.armedCard].kind + '">✨ ใช้การ์ด ' + DH.CARDS[g.armedCard].icon + ' <b>' + DH.CARDS[g.armedCard].name + '</b> แล้ว</div>' : '') +
         (g.cardMsg ? '<div class="card-msg">' + DH.esc(g.cardMsg) + '</div>' : '') +
@@ -109,13 +121,16 @@
         cardsHtml(g) +
         '<div class="rpg-card rpg-panel-quest">' +
           '<div class="quest-head-bar">' +
-            '<span style="font-weight:800;color:var(--gold);font-size:0.86rem">📜 ภารกิจโจมตี · ข้อ ' + g.qInStage + '/' + g.monster.count + '</span>' +
+            '<span style="font-weight:800;color:var(--gold);font-size:0.86rem">' + (beat ? '📜 จังหวะ ' : '📜 ภารกิจโจมตี · ข้อ ') + g.qInStage + '/' + g.monster.count + '</span>' +
             '<div style="display:flex;gap:5px;flex-wrap:wrap"><span class="rpg-badge" style="font-size:0.75rem;padding:2px 8px">' + DH.esc(q.lv) + '</span><span class="rpg-badge" style="font-size:0.75rem;padding:2px 8px">' + DH.esc(q.tg) + '</span></div>' +
           '</div>' +
           (g.curFocus && DH.MISTAKE_META[g.curFocus] ? '<div class="focus-badge">🎯 โจทย์ฝึกจุดอ่อน: ' + DH.esc(DH.MISTAKE_META[g.curFocus].label) + '</div>' : '') +
           '<p style="font-weight:700;margin:6px 0 10px">' + DH.esc(q.t) + '</p>' +
+          (beat ? '<div class="beat-step">① ตาเวท: วาดแรงที่กระทำต่อ' + DH.esc(q.subject) + '</div>' : '') +
           '<div id="soloBoard"></div>' +
-          '<button type="button" class="btn-pri" id="btnSubmit" style="width:100%;margin-top:10px">⚔️ ส่งคำตอบโจมตี!</button>' +
+          (beat ? actionsHtml(g, charDraft) : '') +
+          '<button type="button" class="btn-pri" id="btnSubmit" style="width:100%;margin-top:10px"' + (beat && !g.action ? " disabled" : "") + '>' +
+            (beat ? (g.action ? "⚔️ ส่ง!" : "เลือกท่าก่อนส่ง") : "⚔️ ส่งคำตอบโจมตี!") + '</button>' +
         '</div>';
     },
 
@@ -137,14 +152,32 @@
           board0.parentNode.insertBefore(holder, board0);
         }
       }
-      boardCtrl = global.FBD.mount(document.getElementById("soloBoard"), g.curQ, {
-        biome: g.monster && g.monster.id,
-        initialState: Object.keys(g.draftPlace).length ? g.draftPlace : undefined,
-        overlayArrows: aid.overlayArrows,
-        hideDecoys: aid.hideDecoys,
-        angleGuides: aid.angleGuides,
-        onChange: function (st) { g.draftPlace = st; }
-      });
+      var mountBoard = function (heroSrc) {
+        boardCtrl = global.FBD.mount(document.getElementById("soloBoard"), g.curQ, {
+          biome: g.monster && g.monster.id,
+          heroSrc: heroSrc,
+          initialState: Object.keys(g.draftPlace).length ? g.draftPlace : undefined,
+          overlayArrows: aid.overlayArrows,
+          hideDecoys: aid.hideDecoys,
+          angleGuides: aid.angleGuides,
+          onChange: function (st) { g.draftPlace = st; }
+        });
+      };
+      if (g.lab && g.curQ.actions) {
+        var q = g.curQ;
+        K.mountBeat("beatStage", function (env) { return DH.StageTemplates[q.scene].build(q, env).intro; });
+        if (q.ob === "hero") K.beatEnv().then(function (env) { if (document.getElementById("soloBoard")) mountBoard(env.hero.url); });
+        else mountBoard();
+        document.querySelectorAll("[data-action]").forEach(function (b) {
+          b.onclick = function () {
+            DH.Game.chooseAction(b.dataset.action);
+            document.querySelectorAll("[data-action]").forEach(function (x) { x.classList.toggle("is-picked", x === b); });
+            var sb = document.getElementById("btnSubmit");
+            sb.disabled = false;
+            sb.textContent = "⚔️ ส่ง!";
+          };
+        });
+      } else mountBoard();
       if ((el = document.getElementById("btnUlt"))) el.onclick = DH.Game.useUltimate;
       document.querySelectorAll("[data-cardidx]").forEach(function (btn) {
         btn.onclick = function () { DH.Game.useCard(+btn.dataset.cardidx); };

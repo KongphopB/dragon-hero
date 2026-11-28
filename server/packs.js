@@ -10,6 +10,8 @@ const MAX_ITEMS = 80;
 const SCENES = ["flat", "inc", "r"];
 const FORCES = ["W", "N", "T", "U", "f", "F"];
 const LEVELS = ["ง่าย", "กลาง", "ยาก"];
+const SURFACES = ["ice", "goo", "oil", "steel", "obsidian"];   // slippery grounds (js/ui/fbd-board.js)
+const ROPES = ["vine", "chain", "goo"];
 
 const str = (v, n) => String(v == null ? "" : v).replace(/[\u0000-\u0008\u000b-\u001f<>]/g, "").trim().slice(0, n);
 const int = (v, lo, hi, d) => { v = Math.round(Number(v)); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d; };
@@ -49,6 +51,10 @@ function cleanQuestion(raw, i) {
   if (k === "r" && raw.two) q.two = 1;
   const fa = angles(raw.fa, 2);
   if (fa.length) q.fa = fa;
+  // themed look: a sprite name (unknown names just fall back to the box), ground and rope
+  if (/^[a-z_]{1,24}$/.test(raw.ob || "")) q.ob = raw.ob;
+  if (k !== "r" && SURFACES.indexOf(raw.sf) >= 0) q.sf = raw.sf;
+  if (q.rp.length && ROPES.indexOf(raw.rs) >= 0) q.rs = raw.rs;
   return q;
 }
 

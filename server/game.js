@@ -16,7 +16,7 @@ const S = require("./selfpaced");
 
 const LENGTHS = { short: [1, 1, 1, 2, 3], medium: null, long: [3, 3, 3, 4, 5] };
 const PACE = { normal: 1, slow: 1.5, untimed: 0 };
-const INTRO_MS = 8000;
+const INTRO_MS = 0;          // no auto-advance: the teacher pages through the story prologue, then presses next
 const REVEAL_AUTO_MS = 10000;
 const BATTLE_MS = 8000;
 const HP_FACTOR = 0.65;           // same as single-player: perfect play kills with ~1/3 to spare

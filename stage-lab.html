@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stage lab — Dragon Hero (dev)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/theme.css?v=c32ddee7">
+  <style>
+    body { padding: 14px; }
+    .lab-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; color: #e2e8f0; }
+    .lab-row select, .lab-row button {
+      font: inherit; padding: 6px 10px; border-radius: 8px;
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569; cursor: pointer;
+    }
+    .lab-row button:hover { border-color: #94a3b8; background: #334155; }
+    #stage {
+      max-width: 960px; border: 2px solid #475569; border-radius: 12px;
+      overflow: hidden; background: #0b1220; line-height: 0;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+    #stage canvas { display: block; }
+    .lab-note { color: #94a3b8; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <!-- Dev page: play the battle stage pieces (hero, job effects, scene templates) to check and tune them.
+       Open with a local server: http://localhost:8090/stage-lab.html -->
+  <div class="lab-row">
+    <b>Stage lab</b>
+    <label>ดู <select id="labWhat"></select></label>
+    <label>อาชีพ <select id="labJob"></select></label>
+    <button type="button" id="labReplay">▶ เล่นใหม่</button>
+    <span class="lab-note" id="labNote"></span>
+  </div>
+  <div id="stage"></div>
+
+  <script src="js/data/characters.js?v=d45869fb"></script>
+  <script src="js/data/stages.js?v=ffe060a9"></script>
+  <script src="js/data/avatar-sprites.js?v=d329444c"></script>
+  <script src="js/data/avatar-catalog.js?v=f7634306"></script>
+  <script src="js/data/monster-parts.js?v=fac3dd35"></script>
+  <script src="js/data/monsters/king-slime.js?v=eaec10d0"></script>
+  <script src="js/data/beats-stage1.js?v=4a0bf9c3"></script>
+  <script src="js/core/beats.js?v=5b48ade2"></script>
+  <script src="js/ui/avatar-color.js?v=2a052437"></script>
+  <script src="js/ui/avatar.js?v=d134b0a2"></script>
+  <script src="js/data/prop-sprites.js?v=78d13467"></script>
+  <script src="js/ui/fbd-board.js?v=ac3c1eb4"></script>
+  <script src="js/stage/physics.js?v=51ffc975"></script>
+  <script src="js/stage/puppet.js?v=e3c1c6b1"></script>
+  <script src="js/stage/engine.js?v=f29c6985"></script>
+  <script src="js/stage/hero.js?v=dadc8423"></script>
+  <script src="js/stage/fx.js?v=68380eb2"></script>
+  <script src="js/stage/kit.js?v=05190b32"></script>
+  <script src="js/stage/templates/hang_two_cut.js?v=4401c185"></script>
+  <script src="js/stage/templates/pulled_on_slick.js?v=0042ad8e"></script>
+  <script src="js/stage/templates/push_block.js?v=45352196"></script>
+  <script src="js/stage/templates/drop_from_thread.js?v=acdfb46b"></script>
+  <script src="js/stage/templates/arena.js?v=d8169f50"></script>
+  <script>
+  (function () {
+    var DH = window.DH, JOBS = ["warrior", "archer", "mage", "knight", "priest"];
+    var heroes = {}, puppets = {}, mounted = null;
+
+    function saved() {
+      try { return JSON.parse(localStorage.getItem("dh_solo_char") || "null"); } catch (e) { return null; }
+    }
+
+    // "Heroes + effects": every job's hero, and each job's cut / guard effect looping.
+    function fxScene() {
+      return {
+        dur: 1.6,
+        draw: function (ctx, t) {
+          DH.Stage.bg(ctx, "slime", t);
+          DH.StageFx.ground(ctx, 150, "slime", null);
+          JOBS.forEach(function (job, i) {
+            var x = 32 + i * 62, h = heroes[job];
+            if (h) DH.StageKit.hero(ctx, { hero: h }, x, 150, t);
+            var u = (t % 1.6) / 1.6;
+            DH.StageFx.act(ctx, "cut", job, [x + 10, 118], [x + 38, 66], u);
+            DH.StageFx.act(ctx, "guard", job, [x, 120], [x, 82], u);
+            DH.StageFx.pop(ctx, "-" + (40 + i), x, 58, u, "#fde047");
+          });
+        }
+      };
+    }
+
+    function options() {
+      var sel = document.getElementById("labWhat");
+      var items = [["fx", "ฮีโร่ทุกอาชีพ + เอฟเฟกต์"]];
+      if (DH.StageTemplates) {
+        DH.BEAT_QUESTIONS.forEach(function (q, i) {
+          items.push([q.id + "|intro", "จังหวะ " + (i + 1) + " · ฉากเปิด"]);
+          q.actions.forEach(function (a) { items.push([q.id + "|" + a.id, "จังหวะ " + (i + 1) + " · " + (a.ok ? "✔ " : "✘ ") + (a.label || a.target)]); });
+          items.push([q.id + "|null", "จังหวะ " + (i + 1) + " · หมดเวลา"]);
+        });
+        ["intro", "defeat", "escape"].forEach(function (m) { items.push(["arena|" + m, "ฉากเจอมอน · " + m]); });
+      }
+      sel.innerHTML = items.map(function (it) { return '<option value="' + it[0] + '">' + it[1] + '</option>'; }).join("");
+      var jsel = document.getElementById("labJob");
+      jsel.innerHTML = JOBS.map(function (j) {
+        var meta = (DH.JOBS && DH.JOBS[j]) || {};
+        return '<option value="' + j + '">' + (meta.icon || "") + " " + (meta.name || j) + '</option>';
+      }).join("");
+    }
+
+    function play() {
+      var v = document.getElementById("labWhat").value, scene;
+      var job = document.getElementById("labJob").value || "warrior";
+      if (v === "fx") scene = fxScene();
+      else {
+        var p = v.split("|"), env = { hero: heroes[job] || heroes.warrior, heroes: heroes, job: job, puppets: puppets };
+        if (p[0] === "arena") {
+          var a = DH.StageTemplates.arena.build(null, env);
+          scene = p[1] === "intro" ? a.intro : a.outcome(p[1]);
+        } else {
+          var q = DH.BEAT_QUESTIONS.filter(function (x) { return x.id === p[0]; })[0];
+          var b = DH.StageTemplates[q.scene].build(q, env);
+          scene = p[1] === "intro" ? b.intro : b.outcome(p[1] === "null" ? null : p[1]);
+        }
+      }
+      document.getElementById("labNote").textContent = "ยาว " + scene.dur + " วิ";
+      if (mounted) mounted.destroy();
+      mounted = DH.Stage.mount(document.getElementById("stage"), scene);
+    }
+
+    var look = saved();
+    Promise.all(JOBS.map(function (job) {
+      return DH.Stage.hero(look ? look.look : DH.AVATAR.random(job), job).then(function (h) { heroes[job] = h; });
+    }).concat(Object.keys(DH.MONSTERS).map(function (id) {
+      return DH.Puppet.load(DH.MONSTERS[id]).then(function (pp) { puppets[id] = pp; });
+    }))).then(function () {
+      options();
+      document.getElementById("labWhat").onchange = play;
+      document.getElementById("labJob").onchange = play;
+      document.getElementById("labReplay").onclick = play;
+      play();
+    });
+  })();
+  </script>
+</body>
+</html>

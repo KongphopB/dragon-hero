@@ -462,7 +462,7 @@ async function packsTest() {
   const { cleanPack } = require("./packs");
   const { DH } = require("./shared");
   const mine = {
-    k: "inc", ia: 37, dot: 1, stage: 2, lv: "กลาง", topic: "incline", tg: "ลูกบอลบนพื้นเอียง", tm: 30,
+    k: "inc", ia: 37, dot: 1, stage: 2, lv: "กลาง", topic: "incline", tg: "ลูกบอลบนพื้นเอียง", tm: 30, ob: "mon_goblin", sf: "ice", rs: "<b>",
     t: "ลูกบอลวางนิ่งบนพื้นเอียง 37° ที่ฝืด <script>x</script>", why: "W ลง N ตั้งฉาก f ขึ้นตามพื้นเอียง",
     bt: ["W", "N", "f", "F", "Z"], ex: [["W", 270], ["N", 127], ["f", 37], ["Q", 10]], evil: "<img onerror>"
   };
@@ -472,6 +472,8 @@ async function packsTest() {
   ok(w.k === "inc" && w.ia === 37 && w.dot === 1 && w.type === "B" && w.bt.join() === "W,N,f,F" && w.ex.length === 3 && !w.evil && w.t.indexOf("<") < 0,
     "a written question is rebuilt field by field (scene, forces, key, text)");
   ok(DH.Grading.gradeAnswer(w, { all: { W: 270, N: 127, f: 37 } }).acc === 1, "the game grades a written question with its own key");
+  ok(w.ob === "mon_goblin" && w.sf === "ice" && !w.rs, "the themed object and ground are kept, an unknown rope look is dropped");
+  ok(DH.QUESTIONS.every((x) => x.ob), "every bank question has a themed object");
   ok(cleanPack({ items: [{ q: { k: "flat", t: "", bt: ["W", "N"], ex: [] } }] }) === null, "an empty or keyless pack is refused");
 
   // a class game that uses the teacher's pack

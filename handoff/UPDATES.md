@@ -1,0 +1,47 @@
+# Worker updates (newest first)
+
+Add one entry per task at the top, ≤ 12 lines, in this shape:
+
+```
+### T<n> — <title> — DONE | PARTIAL | BLOCKED — <YYYY-MM-DD>
+- Changed: <files, short>
+- Tests: npm test → <all passed | what failed>; stamp: <ok | warnings>
+- Checked: <what you looked at in the browser, or "n/a">
+- Decisions: <choices the task left open, 1 line each>
+- Questions for lead: <or "none">
+- Commit: <hash | not committed (why)>
+```
+
+---
+
+### Owner Direction Update (post-T2) — Ready for Lead — 2026-11-28
+- Changed: docs/design/game-direction.md (no game code touched)
+- Tests: npm test → all passed (no code changes since T2); stamp: ok
+- Checked: n/a (design alignment with owner)
+- Decisions: Owner rejected T1/T2 2-step mechanics and chose to build on main's fast FBD-only Kahoot-RPG core: (1) Classroom Multi supports both Solo Arena & Guild/Party Raid with fair "🐺 ฉายเดี่ยว (Lone Wolf)" opt-in (avg team score + solo compensation buff); (2) Single-player RPG stays for high-school teachers; (3) Full 5-stage storyboard + in-world FBD questions (zero grey boxes); (4) End screen upgraded with behavioral telemetry, cross-scenario mastery rules (≥2-3 consecutive right), and Learning Curve graph
+- Questions for lead: Please review docs/design/game-direction.md and replace parked beat tasks (P1–P5) with new build tasks for this direction
+- Commit: not committed (working tree has pre-existing uncommitted changes)
+
+### T2 — Job attacks: every job fights with its own weapon — DONE — 2026-11-28
+- Changed: docs/design/job-attacks.md, prototypes/job-attack-mock.html (zero game code touched)
+- Tests: npm test → all passed (server + lab); stamp: ok (all stamps up to date)
+- Checked: prototypes/job-attack-mock.html at 390x720 mobile (zero scroll across Defend FBD, Swordsman, Archer) & 1024x760 desktop via file://
+- Decisions: Recommended M1 (Resultant Arcane Blast), K1 (Angled Shield Deflect via N), P1 (Light Tether Tension); Archer fix uses pull-anywhere drag + live θ/v readout + 38% Force-Sight arc on right flight-FBD + tiered hurtbox
+- Questions for lead: Which options for Mage (M1/M2), Knight (K1/K2), and Priest (P1/P2) does the owner pick? How did the drag-slash and parabolic bow feel in prototypes/job-attack-mock.html?
+- Commit: not committed (working tree had 53 pre-existing uncommitted files before T2 started)
+
+### T1 — Redesign the battle mechanic — DONE — 2026-11-28
+- Changed: docs/design/mechanic-proposal.md, prototypes/force-duel-mock.html (optional mock; zero game code touched)
+- Tests: npm test → all passed (server + lab); stamp: ok (all stamps up to date)
+- Checked: index.html?lab=1 (390px mobile scroll audit), stage-lab.html (all scenes), prototypes/force-duel-mock.html (file://)
+- Decisions: Recommended Option A (Force-Manipulation Duel: draw FBD, then cut/counter a force on the same board—zero MCQ) + whole-class 5-job Raid HUD and 2-layer learning curve; built optional Stage 1 clickable mock in prototypes/
+- Questions for lead: Which option (A, B, or C) does the owner pick? If Option A, should we keep solo tactic cards out of beat turns?
+- Commit: not committed (working tree had 52 pre-existing uncommitted files before T1 started)
+
+### T0 — Lead: handoff set up — DONE — 2026-11-28
+- Changed: AGENTS.md, GEMINI.md, handoff/TASKS.md, handoff/UPDATES.md, tools/status.py, .claude/settings.json
+- Tests: npm test → all passed (server + lab); stamp: ok
+- Checked: stage-1 lab plays end to end at index.html?lab=1 (done by the lead before handoff)
+- Decisions: worker commits locally per task, never pushes
+- Questions for lead: none
+- Commit: see git log

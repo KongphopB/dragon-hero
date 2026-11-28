@@ -16,6 +16,8 @@
     if (on) DH.SFX.tick();
   });
 
+  // index.html?lab=1 plays the battle-beat sample (stage 1) instead of the normal run.
+  DH.LAB = /[?&]lab=1\b/.test(location.search);
   DH.Game.setCallbacks(DH.Screens.render, DH.Screens.updateTimer);
   // Avatar sprites are recoloured on a canvas, so wait until they are decoded (a few ms).
   DH.AvatarColor.ready.then(function () { DH.Screens.render(); });

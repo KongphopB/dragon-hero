@@ -65,7 +65,9 @@
 
   function pickQuestion() {
     var stNum = DH.STAGES[g.stageIdx].stage;
-    var pool = DH.QUESTIONS.filter(function (q) { return q.stage === stNum; });
+    var pool = g.lab
+      ? DH.BEAT_QUESTIONS.filter(function (q) { return q.stage === stNum && q.turn === g.turn; })
+      : DH.QUESTIONS.filter(function (q) { return q.stage === stNum; });
     var picked = DH.Adaptive.pick(pool, g.usedQids, g.mistakes);
     g.usedQids.push(picked.q.id);
     g.curFocus = picked.focusCode;
@@ -137,15 +139,20 @@
       result: null,
       startedAt: Date.now()
     };
+    if (DH.LAB) { g.lab = true; startStageIdx = 0; g.stageIdx = 0; }
     initStage(startStageIdx);
+    if (g.lab) setupLabMonster();
     if (startStageIdx > 0) {
       enterEncounter();
     } else {
       g.phase = "INTRO";
       g.introLeft = 7.0;
+      // the story prologue plays in full the first time; the walk-out timer waits until it is closed
+      g.introHold = !g.lab && !storySeen();
       onRender();
       tmr = setInterval(function () {
         if (!g || g.phase !== "INTRO") { stopTimer(); return; }
+        if (g.introHold) return;
         g.introLeft = Math.max(0, g.introLeft - 0.1);
         onTick();
         if (g.introLeft <= 0) {
@@ -154,6 +161,14 @@
         }
       }, 100);
     }
+  }
+
+  // Battle-beat lab (index.html?lab=1): stage 1 only, 4 beats (attack, defend, attack, defend).
+  function setupLabMonster() {
+    var m = g.monster;
+    m.count = 4;
+    m.maxHp = m.hp = DH.Beats.monsterHp(m.baseDmg, 2, 2, DH.STAGES[0].hpFactor);
+    m.puppet = "king_slime";
   }
 
   function enterEncounter() {
@@ -184,13 +199,18 @@
     stopTimer();
     g.qInStage++;
     g.qGlobal++;
+    if (g.lab) g.turn = DH.Beats.turnFor(g.qInStage);
     g.curQ = pickQuestion();
     g.phase = "QUESTION";
-    g.intent = rollIntent();
+    g.intent = g.lab ? null : rollIntent();
+    if (g.lab) {
+      g.action = null;
+      g.actionOrder = g.curQ.actions.map(function (a) { return a.id; }).sort(function () { return Math.random() - 0.5; });
+    }
     g.armedCard = null;
     g.ultArmed = false;
     g.draftPlace = {};
-    g.timeTotal = g.curQ.tm || 25;
+    g.timeTotal = (g.curQ.tm || 25) + (g.lab ? 8 : 0);
     g.hasteLost = 0;
     if (g.intent === "haste") {
       g.hasteLost = Math.round(g.timeTotal * 0.3);
@@ -282,11 +302,15 @@
     var base = m.baseDmg;
     var full = res.acc >= 0.999;
     var half = res.acc >= 0.5;
+    var lab = !!g.lab;
+    var act = lab ? (q.actions.filter(function (a) { return a.id === g.action; })[0] || null) : null;
+    var actionOk = !!(act && act.ok);
 
     // --- hearts and streak: what protects you this turn
     var lost = 0;
     var protectedBy = null;
-    if (!half) {
+    // lab: only a wrong action on the monster's beat hurts; normal game: less than half right
+    if (lab ? (g.turn === "defend" && !actionOk) : !half) {
       var wouldLose = intent === "heavy" ? 2 : 1;
       if (card === "shield") protectedBy = "shield";
       else if (g.fortress > 0) { g.fortress--; protectedBy = "fortress"; }
@@ -306,7 +330,12 @@
     var mClass = (job === "warrior" && g.streak >= 3) ? 1.15 : 1;
     var dmg = 0;
 
-    if (card === "double") {
+    if (lab) {
+      var bo = DH.Beats.outcome({ turn: g.turn, acc: res.acc, actionOk: actionOk, card: card });
+      var mCardL = card === "double" || (card === "second_chance" && !g.secondChanceRetries) ? 1 : (DH.CARD_MULT[card] || 1);
+      dmg = Math.round(base * bo.dmgFactor * sSpeed * mClass * mCardL * mStreak);
+      if (card === "double") dmg = full && actionOk ? dmg * 2 : (shieldSaved ? 0 : -Math.round(base * 0.5));
+    } else if (card === "double") {
       if (full) dmg = Math.round(base * sSpeed * mClass * 2 * mStreak);
       else if (shieldSaved) dmg = 0;
       else dmg = -Math.round(base * 0.5);
@@ -347,7 +376,9 @@
       acc: res.acc,
       codes: res.codes.slice(),
       focus: g.curFocus,
-      fixedFocus: !!g.curFocus && res.codes.indexOf(g.curFocus) < 0 && half
+      fixedFocus: !!g.curFocus && res.codes.indexOf(g.curFocus) < 0 && half,
+      turn: lab ? g.turn : null,
+      actionOk: lab ? actionOk : null
     });
 
     var prevPhase = m.phase;
@@ -396,15 +427,41 @@
       nowExhausted: g.hearts <= 0,
       phaseUp: phaseUp,
       place: place,
-      q: q
+      q: q,
+      turn: lab ? g.turn : null,
+      actionId: lab ? g.action : null,
+      actionOk: lab ? actionOk : null
     };
     g.ultArmed = false;
 
+    if (lab) {
+      // the outcome plays as a scene first (js/ui/screens/outcome.js), then the reveal
+      if (actionOk) DH.SFX.hit(); else DH.SFX.hurt();
+      g.phase = "OUTCOME";
+      onRender();
+      return;
+    }
+    enterReveal();
+  }
+
+  function enterReveal() {
+    stopTimer();
     g.phase = "REVEAL";
     g.revLeft = 10;
     g.revPaused = false;
     onRender();
     runRevealTimer();
+  }
+
+  // After the reveal: the normal game plays the attack (BATTLE); the lab already played its outcome.
+  function afterReveal() {
+    if (g.lab) afterBattle(); else enterBattle();
+  }
+
+  // Lab: the player's pick among the 3 actions (the screen highlights it; no re-render, so the scene keeps playing).
+  function chooseAction(id) {
+    if (!g || !g.lab || g.phase !== "QUESTION") return;
+    if (g.curQ.actions.some(function (a) { return a.id === id; })) g.action = id;
   }
 
   function runRevealTimer() {
@@ -414,7 +471,7 @@
       if (g.revPaused) { onTick(); return; }
       g.revLeft = Math.max(0, g.revLeft - 0.1);
       onTick();
-      if (g.revLeft <= 0) { stopTimer(); enterBattle(); }
+      if (g.revLeft <= 0) { stopTimer(); afterReveal(); }
     }, 100);
   }
 
@@ -475,7 +532,7 @@
   function nextStage() {
     g.draft = null;
     g.draftPicked = null;
-    if (g.stageIdx + 1 < DH.STAGES.length) {
+    if (!g.lab && g.stageIdx + 1 < DH.STAGES.length) {
       g.stageIdx++;
       initStage(g.stageIdx);
       enterEncounter();
@@ -488,6 +545,7 @@
   // ---------- Save / resume (a phone reload must not wipe a 15-minute run) ----------
   function saveRun(force) {
     try {
+      if (g && g.lab) return;            // lab runs are experiments: never offered for resume
       if (!g || g.tutorial || RESUMABLE.indexOf(g.phase) < 0) {
         if (!g || g.phase === "SUMMARY" || g.phase === "LOBBY") localStorage.removeItem(SAVE_KEY);
         return;
@@ -532,8 +590,21 @@
     return true;
   }
 
+  function storySeen() {
+    try { return localStorage.getItem("dh_story_seen") === "1"; } catch (e) { return false; }
+  }
+
+  // Close the prologue: the hero walks out of the gate (the INTRO timer starts counting).
+  function releaseIntro() {
+    if (!g || g.phase !== "INTRO" || !g.introHold) return;
+    g.introHold = false;
+    try { localStorage.setItem("dh_story_seen", "1"); } catch (e) { /* ignore */ }
+    onRender();
+  }
+
   DH.Game = {
     getChar: function () { return charDraft; },
+    releaseIntro: releaseIntro,
     saveChar: saveChar,
     getState: function () { return g; },
     setCallbacks: function (renderCb, tickCb) {
@@ -554,6 +625,10 @@
     submitAnswer: submitAnswer,
     enterBattle: enterBattle,
     afterBattle: afterBattle,
+    enterReveal: enterReveal,
+    afterReveal: afterReveal,
+    chooseAction: chooseAction,
+    saveRun: saveRun,
     nextStage: nextStage,
     toggleRevPause: function () { if (g) { g.revPaused = !g.revPaused; onRender(); } },
     goSummary: function () { if (g) { g.phase = "SUMMARY"; onRender(); } },

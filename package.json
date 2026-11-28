@@ -5,7 +5,7 @@
   "description": "Dragon Hero: FBD Quest — classroom physics game (free-body diagrams). Single-player is static; the classroom mode runs on this Node server.",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node server/test.js"
+    "test": "node server/test.js && node tests/lab.test.js"
   },
   "engines": {
     "node": ">=18"

@@ -17,3 +17,9 @@ multiplayer/public/assets/custom/
 # Avatar generator scratch output
 tools/avatar/out/
 tools/avatar/__pycache__/
+
+# Prop generator scratch output
+tools/props/out/
+
+# Monster parts generator scratch output
+tools/monsters/out/

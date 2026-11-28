@@ -1,10 +1,27 @@
-// Teacher screen, story beats between questions:
-//   INTRO        5 random students walk out of the town gate (camera crane, like single-player)
+// Teacher screen, story beats between questions (words in js/data/story.js):
+//   INTRO        story prologue pages, then 5 random students walk out of the town gate (camera crane)
 //   ENCOUNTER    the next monster appears; teacher starts the first question
 //   MON_DEFEAT   monster falls          MON_ESCAPE  monster flees, its HP goes to the dragon
 //   VICTORY      dragon falls           DEFEAT      not enough damage: eaten or burned
 (function () {
   var DH = window.DH, K = DH.HostGame.kit;
+  var page = 0, departed = false;   // INTRO: prologue page shown; true once the walk-out is on screen
+
+  function storyOf(m) { return (DH.STORY && DH.STORY.stages[m.id]) || null; }
+
+  function prologueCaption() {
+    var P = DH.STORY.prologue, pg = P[page];
+    K.caption(pg.icon + ' ' + (pg.who ? '<b>' + K.esc(pg.who) + ':</b> "' + K.esc(pg.text) + '"' : K.esc(pg.text)) +
+      '<span>เรื่องเล่า ' + (page + 1) + '/' + P.length + '</span>', "is-big");
+    K.setButtons(page < P.length - 1 ? "ถัดไป ▶" : "ออกเดินทาง ▶", "ข้ามเรื่องเล่า");
+  }
+
+  function departCaption(v) {
+    departed = true;
+    var names = (v.walkers || []).map(function (p) { return "<b>" + K.esc(p.name) + "</b>"; }).join(" · ");
+    K.caption('🎬 ' + K.esc(DH.STORY.departClass) + '<span>' + names + (v.players > 5 ? ' และเพื่อนอีก ' + (v.players - 5) + ' คน' : '') + '</span>');
+    K.setButtons("ข้ามคัตซีน ▶");
+  }
 
   DH.HostGame.scene("INTRO", {
     ownWorld: true,
@@ -21,13 +38,18 @@
         '</div><div class="scene-scrim"></div>';
       K.backdrop("../assets/bg/bg_depart_crane.webp");
       DH.HostGame.kit.bar(v);
-      var names = (v.walkers || []).map(function (p) { return "<b>" + K.esc(p.name) + "</b>"; }).join(" · ");
-      K.caption('🎬 เหล่านักผจญภัยออกจากประตูเมือง มุ่งหน้าสู่ทุ่งหญ้า…<span>' + names + (v.players > 5 ? ' และเพื่อนอีก ' + (v.players - 5) + ' คน' : '') + '</span>');
-      K.setButtons("ข้ามคัตซีน ▶");
+      page = 0; departed = false;
+      prologueCaption();
       // world must be rebuilt for the first monster afterwards
       w.dataset.k = w.dataset.k || 1;
       window.dispatchEvent(new Event("resize"));
-    }
+    },
+    onNext: function (v) {
+      if (departed) return K.send({ t: "host:next" });
+      if (page < DH.STORY.prologue.length - 1) { page++; return prologueCaption(); }
+      departCaption(v);
+    },
+    onSec: function (v) { if (!departed) departCaption(v); }
   });
 
   DH.HostGame.scene("ENCOUNTER", {
@@ -35,7 +57,10 @@
     enter: function (v) {
       var m = v.monster;
       K.world(m, v.party || [], "anim-mon-enter");
-      K.caption((m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
+      var S = storyOf(m);
+      K.caption((S ? '📖 <b>' + K.esc(S.title) + '</b><span>' + K.esc(S.open) + (m.isBoss && v.bossBonusHp > 0 && S.openBonus ? ' ' + K.esc(S.openBonus) : '') +
+          '</span><span class="hg-boss-line">💬 "' + K.esc(S.boss) + '"</span><span>🦉 <b>ฮูกี้:</b> ' + K.esc(S.hooky) + '</span>' : '') +
+        (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
         '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ' +
         (m.isBoss && v.bossBonusHp > 0 ? ' · ได้เลือดเสริม +' + v.bossBonusHp.toLocaleString() + ' จากมอนที่หนีไป' : '') +
         ' · ทั้งห้องต้องช่วยกันตีให้หมด!</span>', m.isBoss ? "is-boss" : "");
@@ -51,14 +76,16 @@
 
   DH.HostGame.scene(["MON_DEFEAT", "MON_ESCAPE"], {
     update: function (v) {
-      if (v.phase === "MON_DEFEAT") K.caption('💥 <b>โค่น ' + K.esc(v.monster.name.split(" (")[0]) + ' สำเร็จ!</b><span>' + draftLine(v) + '</span>', "is-good");
+      var S = storyOf(v.monster);
+      if (v.phase === "MON_DEFEAT") K.caption('💥 <b>โค่น ' + K.esc(v.monster.name.split(" (")[0]) + ' สำเร็จ!</b>' + (S && S.win ? '<span>📖 ' + K.esc(S.win) + '</span>' : '') + '<span>' + draftLine(v) + '</span>', "is-good");
     },
     enter: function (v) {
       var dead = v.phase === "MON_DEFEAT", m = v.monster;
       K.setMonsterAnim(dead ? "anim-mon-dead" : "anim-mon-flee");
+      var S = storyOf(m), line = S && S[dead ? "win" : "escape"] ? '<span>📖 ' + K.esc(S[dead ? "win" : "escape"]) + '</span>' : '';
       K.caption(dead
-        ? '💥 <b>โค่น ' + K.esc(m.name.split(" (")[0]) + ' สำเร็จ!</b><span>' + draftLine(v) + '</span>'
-        : '💨 <b>' + K.esc(m.name.split(" (")[0]) + ' หนีไปได้!</b><span>เลือดที่เหลือ +' + m.hp.toLocaleString() + ' HP ถูกส่งไปเพิ่มให้มังกรบอส (รวม +' + v.bossBonusHp.toLocaleString() + ')</span>',
+        ? '💥 <b>โค่น ' + K.esc(m.name.split(" (")[0]) + ' สำเร็จ!</b>' + line + '<span>' + draftLine(v) + '</span>'
+        : '💨 <b>' + K.esc(m.name.split(" (")[0]) + ' หนีไปได้!</b><span>เลือดที่เหลือ +' + m.hp.toLocaleString() + ' HP ถูกส่งไปเพิ่มให้มังกรบอส (รวม +' + v.bossBonusHp.toLocaleString() + ')</span>' + line,
         dead ? "is-good" : "is-warn");
       K.setButtons("มุ่งหน้าสู่ด่านถัดไป ▶");
     }
@@ -72,10 +99,11 @@
       K.world(m, v.party || [], win ? "anim-mon-dead" : "anim-mon-lunge", overlay);
       var heroes = document.querySelectorAll("#hgParty .hg-hero");
       heroes.forEach(function (h) { h.classList.add(win ? "anim-walk" : "anim-hurt"); });
+      var E = DH.STORY.endings;
       K.caption(win
-        ? '🎉 <b>ชัยชนะ!</b> ทั้งห้องโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!<span>ไปดูว่าใครคือฮีโร่ของห้องนี้</span>'
+        ? '🎉 <b>ชัยชนะ!</b> ทั้งห้องโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!<span>📖 ' + K.esc(E.win) + '</span><span>🦎 <b>ปราชญ์นิวท์:</b> "' + K.esc(E.sage) + '"</span><span>ไปดูว่าใครคือฮีโร่ของห้องนี้</span>'
         : (v.defeatFate === "eat" ? '🐉 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ทุกคนถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ทุกคนถูกเปลวไฟมังกรเผาวอด!') +
-          '<span>ไม่เป็นไร มาดูกันว่าพลาดตรงไหนบ้าง</span>',
+          '<span>📖 ' + K.esc(E[v.defeatFate === "eat" ? "eat" : "burn"]) + '</span><span>🦉 <b>ฮูกี้:</b> "' + K.esc(E.retry) + '"</span>',
         win ? "is-good is-big" : "is-bad is-big");
       K.setButtons("🏆 ดูผลอันดับ ▶");
     }

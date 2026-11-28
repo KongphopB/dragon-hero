@@ -318,3 +318,40 @@
 .trend.t-ok { color: #4ade80; }
 .trend.t-warn { color: #fbbf24; }
 .trend.t-bad { color: #f87171; }
+
+/* story (js/data/story.js): prologue pages, chapter openings, story lines */
+.story-page { display: grid; gap: 8px; justify-items: center; }
+.story-ico { font-size: 2.2rem; line-height: 1; }
+.story-text { font-size: 1.02rem; line-height: 1.6; max-width: 34em; }
+.story-text b { color: #fde68a; }
+.story-dots { display: flex; gap: 6px; }
+.story-dots i { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
+.story-dots i.on { background: var(--gold); }
+.story-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin-top: 10px; }
+.story-chapter { text-align: left; display: grid; gap: 4px; margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px dashed #475569; }
+.story-title { font-weight: 800; color: var(--gold); }
+.story-open, .story-line { font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; }
+.story-boss { font-size: 0.92rem; color: #fca5a5; font-style: italic; }
+.story-hooky { font-size: 0.85rem; color: #a5f3fc; }
+.story-line { margin-top: 6px; }
+
+/* battle-beat lab (index.html?lab=1): stage canvas, turn banner, actions, review */
+.beat-stage { border: 2px solid #334155; border-radius: 12px; overflow: hidden; background: #0b1220; margin: 6px 0 10px; line-height: 0; }
+.beat-canvas { display: block; width: 100%; image-rendering: pixelated; }
+.beat-banner { font-weight: 800; text-align: center; padding: 6px; border-radius: 10px; margin-top: 6px; }
+.beat-banner.is-attack { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
+.beat-banner.is-defend { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+.beat-step { font-weight: 800; color: var(--gold); font-size: 0.9rem; margin: 6px 0; }
+.beat-actions { display: grid; gap: 6px; margin-top: 10px; }
+.beat-act { text-align: left; padding: 10px 12px; border-radius: 10px; border: 2px solid #334155; background: #111827; color: #e2e8f0; font: inherit; font-weight: 700; cursor: pointer; }
+.beat-act:hover { border-color: #64748b; }
+.beat-act.is-picked { border-color: var(--gold); background: rgba(251, 191, 36, 0.14); }
+.beat-review { display: grid; gap: 6px; margin: 10px 0; }
+.beat-review-head { font-weight: 800; color: #a5f3fc; }
+.beat-review-row { padding: 8px 10px; border-radius: 10px; border-left: 4px solid #475569; background: var(--panel2); font-size: 0.88rem; }
+.beat-review-row.is-ok { border-left-color: var(--ok); }
+.beat-review-row.is-bad { border-left-color: var(--bad); }
+.beat-review-row.is-mine { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5); }
+.beat-review-row b span { color: var(--gold); font-weight: 600; }
+.beat-result { text-align: center; }
+.beat-result b { font-size: 1.05rem; }

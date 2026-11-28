@@ -7,6 +7,16 @@
   var q = null, done = null, mode = "key", tryState = null;
 
   var SCENES = [["flat", "🟫 พื้นราบ"], ["inc", "⛰️ พื้นเอียง"], ["r", "🪢 แขวนด้วยเชือก"]];
+  // Themed look (sprites in js/data/prop-sprites.js, ground/rope looks in js/ui/fbd-board.js).
+  var OBJECTS = [["", "📦 กล่อง / ทรงกลม (แบบเดิม)"],
+    ["mon_slime", "👑 ราชาสไลม์"], ["slime", "🟢 ลูกสไลม์ (หลับ)"], ["slime_awake", "🟢 ลูกสไลม์"], ["slime_ko", "🟢 ลูกสไลม์ (สลบ)"],
+    ["mon_goblin", "👺 ก๊อบลิน"], ["mon_fenrir", "🐺 เฟนริล"], ["mon_orc", "👹 ออร์ค"], ["mon_dragon", "🐉 มังกร"],
+    ["chest", "🧰 หีบสมบัติ"], ["chest_gold", "🧰 หีบสมบัติมังกร"], ["cage_wood", "🪵 กรงไม้"], ["cage", "⛓️ กรงเหล็ก"],
+    ["sled", "🛷 เลื่อน"], ["shield_sled", "🛡️ เพื่อนบนโล่"], ["boulder", "🪨 หินกลม"], ["stone_block", "🧱 หินเหลี่ยม"],
+    ["lava_rock", "🌋 หินลาวา"], ["spiked_ball", "💥 ลูกตุ้มหนาม"], ["iron_ball", "⚫ ลูกตุ้มเหล็ก"], ["crystal_shard", "💎 เศษลูกแก้ว"]];
+  var SURFACES = [["", "ตามด่าน (ฝืด)"], ["ice", "น้ำแข็ง (ลื่น)"], ["goo", "เมือกสไลม์ (ลื่น)"], ["oil", "น้ำมัน (ลื่น)"],
+    ["steel", "เหล็กขัดมัน (ลื่น)"], ["obsidian", "ออบซิเดียน (ลื่น)"]];
+  var ROPES = [["", "เชือก"], ["vine", "เถาวัลย์"], ["chain", "โซ่"], ["goo", "เส้นเมือก"]];
   var LEVELS = ["ง่าย", "กลาง", "ยาก"];
 
   function $(id) { return document.getElementById(id); }
@@ -26,6 +36,9 @@
     if (q.k === "inc") { o.ia = q.ia; if (q.dot) o.dot = 1; }
     if (q.k === "r" && q.two) o.two = 1;
     if (q.fa && q.fa.length) o.fa = q.fa.slice();
+    if (q.ob) o.ob = q.ob;
+    if (q.sf && q.k !== "r") o.sf = q.sf;
+    if (q.rs && (q.rp || []).length) o.rs = q.rs;
     return o;
   }
 
@@ -46,12 +59,19 @@
       return '<button type="button" class="' + (String(val) === String(it[0]) ? "on" : "") + '" data-set="' + name + '" data-val="' + it[0] + '">' + it[1] + '</button>';
     }).join("") + '</div>';
   }
+  function pick(id, items, val) {
+    return '<select id="' + id + '">' + items.map(function (it) {
+      return '<option value="' + it[0] + '"' + ((val || "") === it[0] ? " selected" : "") + '>' + esc(it[1]) + '</option>';
+    }).join("") + '</select>';
+  }
   function num(id, val, min, max, suffix) {
     return '<span class="qf-num"><input type="number" id="' + id + '" value="' + val + '" min="' + min + '" max="' + max + '">' + (suffix || "") + '</span>';
   }
 
   function sceneHtml() {
-    var h = seg("k", SCENES, q.k);
+    var h = seg("k", SCENES, q.k) +
+      '<div class="qf-row"><label>วัตถุในฉาก</label>' + pick("qfOb", OBJECTS, q.ob) + '</div>';
+    if (q.k !== "r") h += '<div class="qf-row"><label>พื้น <small>(ลื่น = ไม่มี f)</small></label>' + pick("qfSf", SURFACES, q.sf) + '</div>';
     if (q.k === "inc") {
       h += '<div class="qf-row"><label>มุมพื้นเอียง θ</label>' + num("qfIa", q.ia, 5, 80, "°") + '</div>' +
         '<div class="qf-row"><label>วัตถุ</label>' + seg("dot", [[0, "📦 กล่อง"], [1, "⚪ ทรงกลม"]], q.dot ? 1 : 0) + '</div>';
@@ -59,6 +79,7 @@
     if (q.k === "r" || q.k === "inc") {
       var ropes = q.k === "r" ? (q.two ? 2 : 1) : (q.rp.length ? 1 : 0);
       h += '<div class="qf-row"><label>เชือก</label>' + (q.k === "r" ? seg("two", [[0, "1 เส้น"], [1, "2 เส้น"]], q.two ? 1 : 0) : seg("rope", [[0, "ไม่มี"], [1, "มีเชือกผูก"]], ropes)) + '</div>';
+      if (ropes) h += '<div class="qf-row"><label>หน้าตาเชือก</label>' + pick("qfRs", ROPES, q.rs) + '</div>';
       for (var i = 0; i < ropes; i++) h += '<div class="qf-row"><label>ทิศเชือก ' + (ropes > 1 ? (i + 1) : "") + '</label>' + num("qfRp" + i, q.rp[i] != null ? q.rp[i] : (i ? 30 : 150), 0, 359, "° <small>(0°=ขวา 90°=ขึ้น)</small>") + '</div>';
     }
     h += '<div class="qf-row"><label>แรงที่โจทย์ให้มา</label>' + seg("fa", [["", "ไม่มี"], ["on", "มีลูกศร F ในฉาก"]], q.fa && q.fa.length ? "on" : "") + '</div>';
@@ -196,6 +217,10 @@
     if (!q) return;
     var t = e.target, id = t.id, v = t.value;
     q.__dirty = true;
+    if (id === "qfOb" || id === "qfSf" || id === "qfRs") {
+      q[{ qfOb: "ob", qfSf: "sf", qfRs: "rs" }[id]] = v;
+      return drawBoard();
+    }
     if (id === "qfT") q.t = v;
     else if (id === "qfWhy") q.why = v;
     else if (id === "qfTg") q.tg = v;

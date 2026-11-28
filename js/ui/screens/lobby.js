@@ -17,7 +17,7 @@
         (DH.Tutorial.isDone()
           ? '<div style="display:flex;gap:8px;margin-top:10px">' +
               '<button class="btn-sec" id="btnEditChar" style="flex:0 0 auto">✏️ แก้ไขตัวละคร</button>' +
-              '<button class="btn-pri" id="btnDepart" style="flex:1">⚔️ กดเริ่มออกเดินทาง!</button>' +
+              '<button class="btn-pri" id="btnDepart" style="flex:1">' + (DH.LAB ? "⚗️ ทดลองฉากต่อสู้ใหม่ (ด่าน 1)" : "⚔️ กดเริ่มออกเดินทาง!") + '</button>' +
             '</div>' +
             '<button class="btn-link" id="btnTutorial">📘 ฝึกวิธีเล่นอีกครั้ง</button>'
           : '<div class="tut-invite">ครั้งแรกใช่ไหม? ลองฝึกวาด FBD 2 ข้อก่อน ไม่จับเวลา ไม่เสียหัวใจ (ประมาณ 2 นาที)</div>' +

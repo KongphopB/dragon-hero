@@ -132,6 +132,72 @@
     row.style.setProperty("--fire-ang", (Math.atan2(dy, dx) * 180 / Math.PI).toFixed(1) + "deg");
   };
 
+  // ---------------------------------------------------------------- story (js/data/story.js)
+  function storyOf(m) { return (DH.STORY && DH.STORY.stages[m.id]) || null; }
+
+  // Chapter opening on the ENCOUNTER card: title, scene, the boss's line, Hooky's lesson.
+  K.chapterHtml = function (m, bonusHp) {
+    var S = storyOf(m);
+    if (!S) return "";
+    return '<div class="story-chapter">' +
+      '<div class="story-title">📖 ' + DH.esc(S.title) + '</div>' +
+      '<div class="story-open">' + DH.esc(S.open) + (bonusHp > 0 && S.openBonus ? " " + DH.esc(S.openBonus) : "") + '</div>' +
+      '<div class="story-boss">💬 "' + DH.esc(S.boss) + '"</div>' +
+      '<div class="story-hooky">🦉 <b>ฮูกี้:</b> ' + DH.esc(S.hooky) + '</div>' +
+    '</div>';
+  };
+
+  // One story line after a monster falls ("win") or runs away ("escape").
+  K.storyLine = function (m, kind) {
+    var S = storyOf(m);
+    return S && S[kind] ? '<div class="story-line">' + DH.esc(S[kind]) + '</div>' : "";
+  };
+
+  // The ending: "win", "eat" or "burn".
+  K.endingHtml = function (kind) {
+    var E = DH.STORY && DH.STORY.endings;
+    if (!E || !E[kind]) return "";
+    return '<div class="story-line">' + DH.esc(E[kind]) + '</div>' +
+      '<div class="story-boss">' + (kind === "win" ? '🦎 <b>ปราชญ์นิวท์:</b> "' + DH.esc(E.sage) + '"' : '🦉 <b>ฮูกี้:</b> "' + DH.esc(E.retry) + '"') + '</div>';
+  };
+
+  // ---------------------------------------------------------------- battle-beat lab (index.html?lab=1)
+  var beatEnvP = null, beatEnvKey = "";
+
+  // Hero sprite + monster puppets for the battle stage, built once per look/job.
+  K.beatEnv = function () {
+    var ch = DH.Game.getChar(), key = ch.job + "|" + JSON.stringify(ch.look);
+    if (!beatEnvP || key !== beatEnvKey) {
+      beatEnvKey = key;
+      var puppets = {};
+      beatEnvP = Promise.all([DH.Stage.hero(ch.look, ch.job)].concat(Object.keys(DH.MONSTERS).map(function (id) {
+        return DH.Puppet.load(DH.MONSTERS[id]).then(function (p) { puppets[id] = p; });
+      }))).then(function (r) { return { hero: r[0], job: ch.job, puppets: puppets }; });
+    }
+    return beatEnvP;
+  };
+
+  // Mount the scene make(env) in #hostId once the stage is ready (ignored if the screen moved on).
+  K.mountBeat = function (hostId, make, opts) {
+    K.beatEnv().then(function (env) {
+      var host = document.getElementById(hostId);
+      if (host) DH.Stage.mount(host, make(env), opts);
+    });
+  };
+
+  // Reveal: the 3 actions with right/wrong, the player's pick, and Hooky's reason for each.
+  K.actionsReviewHtml = function (q, chosenId, job) {
+    return '<div class="beat-review"><div class="beat-review-head">🦉 ฮูกี้: ทำไมท่านี้ถึงได้ผล?</div>' +
+      q.actions.map(function (a) {
+        var mine = a.id === chosenId;
+        return '<div class="beat-review-row ' + (a.ok ? "is-ok" : "is-bad") + (mine ? " is-mine" : "") + '">' +
+          '<b>' + (a.ok ? "✔" : "✘") + ' ' + DH.esc(DH.Beats.actionLabel(a, job)) + (mine ? ' <span>← ที่คุณเลือก</span>' : '') + '</b>' +
+          '<div>' + DH.esc(a.why) + '</div></div>';
+      }).join("") +
+      (chosenId ? '' : '<div class="beat-review-row is-bad is-mine"><b>⏰ ไม่ได้เลือกท่า</b><div>หมดเวลาก่อนเลือก นับเป็นท่าที่พลาด</div></div>') +
+    '</div>';
+  };
+
   // Used outside the scene files (creator, preview.html).
   DH.Screens.monsterHtml = K.monsterHtml;
   DH.Screens.muteButtonHtml = K.muteButtonHtml;

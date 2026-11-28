@@ -30,6 +30,43 @@
     return '<img class="px-layer ' + cls + '" src="' + DH.AvatarColor.url(name, pal) + '" alt=""' + (style ? ' style="' + style + '"' : '') + '>';
   }
 
+  function weaponKey(look, job) {
+    var wList = DH.AVATAR.weapons && DH.AVATAR.weapons[job];
+    var wId = (look.weapons && look.weapons[job]) || (wList && wList[0].id) || "";
+    return (wId && DH.AvatarColor.has("weapon_" + job + "_" + wId)) ? ("weapon_" + job + "_" + wId) : ("weapon_" + job);
+  }
+
+  // Front-view layers, bottom to top (look already normalised). Shared by the DOM avatar and the
+  // battle stage (js/stage/hero.js). walk: has walk frames; blink: the blink overlay; weapon: swings.
+  function frontLayers(look, job) {
+    var race = look.race, rv = look.raceVar, wKey = weaponKey(look, job), L = [];
+    function add(name, cls, extra) { var o = { name: name, cls: cls }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); L.push(o); }
+    if (look.acc === "cape") add("acc_cape", "px-bob lyr-cape");
+    if (look.acc === "wings") add("acc_wings", "px-bob lyr-wings");
+    if (race === "beast") add("race_beast_tail_" + (rv || "cat"), "px-bob lyr-tail");
+    if (race === "demon") add("race_demon_tail", "px-bob lyr-tail");
+    add(wKey + "_back", "px-bob lyr-torso");
+    add("hair_" + look.hair + "_behind", "px-bob lyr-head");
+    add("body", "px-bob lyr-head", { walk: true });
+    add("eyes_" + look.eyes, "px-bob lyr-head");
+    add("eyes_" + look.eyes + "_blink", "lyr-blink", { blink: true });
+    add("mouth_" + look.mouth, "px-bob lyr-head");
+    if (look.blush) add("blush", "px-bob lyr-head");
+    add("outfit_" + look.outfit, "px-bob lyr-torso", { walk: true });
+    if (look.beard) add("beard_" + look.beard, "px-bob lyr-head");
+    if (look.acc === "scarf") add("acc_scarf", "px-bob lyr-torso");
+    if (look.acc === "cape") add("acc_cape_front", "px-bob lyr-torso");
+    add("hair_" + look.hair, "px-bob lyr-head");
+    if (race === "elf") add("race_elf_ears", "px-bob lyr-head");
+    if (look.acc === "glasses" || look.acc === "eyepatch") add("acc_" + look.acc, "px-bob lyr-head");
+    if (look.acc === "flower") add("acc_flower", "px-bob lyr-head");
+    if (race === "beast") add("race_beast_ears_" + (rv || "cat"), "px-bob lyr-head");
+    if (race === "demon") add("race_demon_horns_" + (rv || "small"), "px-bob lyr-head");
+    if (look.hat) add("hat_" + look.hat, "px-bob lyr-hat");
+    add(wKey, "px-bob lyr-weapon", { weapon: true });
+    return L;
+  }
+
   /**
    * look: the saved look (old v1 looks are upgraded on the fly)
    * opts.large / opts.xl  bigger stack
@@ -47,9 +84,7 @@
     var race = look.race, rv = look.raceVar;
     var cls = "avatar-stack race-" + race + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode;
     var grip = "transform-origin:" + (GRIP[job] || "60% 70%");
-    var wList = DH.AVATAR.weapons && DH.AVATAR.weapons[job];
-    var wId = (look.weapons && look.weapons[job]) || (wList && wList[0].id) || "";
-    var wKey = (wId && DH.AvatarColor.has("weapon_" + job + "_" + wId)) ? ("weapon_" + job + "_" + wId) : ("weapon_" + job);
+    var wKey = weaponKey(look, job);
 
     function walkLayer(base, pal, cls) {
       if (!opts.walking || !DH.AvatarColor.has(base + "_s1")) return img(base, pal, cls);
@@ -87,24 +122,11 @@
       html += headTop();
       html += img(wKey + "_back", pal, "px-bob lyr-torso");
     } else {
-      html += cape() + tail();
-      html += img(wKey + "_back", pal, "px-bob lyr-torso");
-      html += img("hair_" + look.hair + "_behind", pal, "px-bob lyr-head");
-      html += walkLayer("body", pal, "px-bob lyr-head");
-      html += img("eyes_" + look.eyes, pal, "px-bob lyr-head");
-      if (!opts.walking && !opts.still) html += img("eyes_" + look.eyes + "_blink", pal, "lyr-blink");
-      html += img("mouth_" + look.mouth, pal, "px-bob lyr-head");
-      if (look.blush) html += img("blush", pal, "px-bob lyr-head");
-      html += outfit();
-      if (look.beard) html += img("beard_" + look.beard, pal, "px-bob lyr-head");
-      if (look.acc === "scarf") html += img("acc_scarf", pal, "px-bob lyr-torso");
-      if (look.acc === "cape") html += img("acc_cape_front", pal, "px-bob lyr-torso");
-      html += img("hair_" + look.hair, pal, "px-bob lyr-head");
-      if (race === "elf") html += img("race_elf_ears", pal, "px-bob lyr-head");
-      if (look.acc === "glasses" || look.acc === "eyepatch") html += img("acc_" + look.acc, pal, "px-bob lyr-head");
-      if (look.acc === "flower") html += img("acc_flower", pal, "px-bob lyr-head");
-      html += headTop();
-      html += img(wKey, pal, "px-bob lyr-weapon", grip);
+      frontLayers(look, job).forEach(function (l) {
+        if (l.blink) { if (!opts.walking && !opts.still) html += img(l.name, pal, l.cls); }
+        else if (l.walk) html += walkLayer(l.name, pal, l.cls);
+        else html += img(l.name, pal, l.cls, l.weapon ? grip : "");
+      });
     }
     html += '</div>';
     if (look.pet && !opts.still && !opts.noPet) {
@@ -116,6 +138,8 @@
 
   DH.Avatar = {
     render: renderAvatar,
+    // [{ name, cls, walk?, blink?, weapon? }] front view, bottom to top
+    layers: function (look, job) { job = job || "warrior"; return frontLayers(DH.AVATAR.normalize(look, job), job); },
     palette: function (look, job) { return palette(DH.AVATAR.normalize(look, job)); },
     attackStyle: function (job) { return ATTACK_STYLE[job] || "melee"; }
   };

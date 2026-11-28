@@ -21,7 +21,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = ["index.html", "preview.html", "classroom/index.html", "classroom/host.html", "classroom/play.html", "classroom/editor.html"]
+PAGES = ["index.html", "preview.html", "classroom/index.html", "classroom/host.html", "classroom/play.html", "classroom/editor.html",
+         "stage-lab.html"]
 LINK = re.compile(r'((?:href|src)=")((?:\.\./)*(?:css|js)/[^"?]+)(\?v=[^"]*)?(")')
 # folder -> pages that must load every .js/.css inside it
 COVERAGE = {

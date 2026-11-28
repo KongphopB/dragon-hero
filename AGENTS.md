@@ -1,0 +1,45 @@
+# AGENTS.md — read this first (worker agents: Antigravity, etc.)
+
+You are the **worker** on *Dragon Hero: FBD Quest*, a pixel-art physics (free-body diagram) game for Thai
+high-school classes. A **lead** agent plans the work and reviews your reports; the human owner decides
+commits/pushes. Work only from the task queue.
+
+## Your loop
+1. `python tools/status.py --no-tests` → see open tasks and the last update. First time: read `handoff/BRIEF.md` (game, story, advisor feedback).
+2. Open `handoff/TASKS.md`, take the **first task marked `[ ]`**, change it to `[~]`.
+3. Do only that task. Read only the files it names (plus `ARCHITECTURE.md` sections you need).
+4. Verify: `npm test` (must end `all passed` twice), `python tools/stamp.py`, and any browser check the task lists.
+5. Mark the task `[x]` (or `[?]` if blocked) and add an entry at the **top** of `handoff/UPDATES.md`
+   using the template there (≤ 12 lines). Then take the next task, or stop if the next one says **STOP**.
+
+## Hard rules
+- **Never push.** Commit locally once per finished task: `git commit -m "T<n>: <title>"` (only if `git status`
+  was clean when you started the task; otherwise don't commit and say so in the update).
+- Single-player must run from `file://`: no `import`/`export`, no `fetch` of local files; data lives in `.js`
+  files on `window.DH`. Classic `<script>` tags only.
+- New/changed `js/` or `css/` file → run `python tools/stamp.py` (updates `?v=` hashes; fix any WARNING).
+- `index.html` without `?lab` must behave exactly as before. The live site deploys from `main`.
+- **Never open these generated files** (huge, waste tokens): `js/data/avatar-sprites.js`,
+  `js/data/prop-sprites.js`, `js/data/monster-parts.js`, anything under `assets/`. Regenerate them with
+  `python tools/avatar/build_parts.py`, `python tools/props/build_props.py`, `python tools/monsters/build_monsters.py`.
+- `js/data/questions.js` is the classroom question bank shared with `server/`: don't change it unless the task says so.
+- Game text shown to players is **Thai**; code, comments and reports are English.
+- Don't refactor or "improve" outside the task. If the task is unclear or wrong, mark `[?]`, ask in the
+  update, and move on to the next task that doesn't depend on it.
+
+## Where things are (details: ARCHITECTURE.md "Where do I edit…?")
+| Area | Files |
+| --- | --- |
+| Battle-beat lab (`index.html?lab=1`) | rules `js/core/beats.js`, beats `js/data/beats-stage1.js`, flow `js/core/game.js` (`g.lab`) |
+| Battle stage (canvas 320×180) | `js/stage/` engine, physics, puppet, hero, fx, kit; one scene per file in `js/stage/templates/` |
+| Monster puppets | parts `tools/monsters/build_monsters.py` → `js/data/monster-parts.js`; poses `js/data/monsters/*.js` |
+| Screens | `js/ui/screens/*.js` (question, outcome, reveal, journey, stage-end), styles `css/scenes.css` |
+| FBD board (drag arrows) | `js/ui/fbd-board.js` |
+| Tune/preview scenes | `stage-lab.html` (serve the folder: `python -m http.server 8090`, open `http://localhost:8090/stage-lab.html`) |
+| Tests | `tests/lab.test.js` (lab), `server/test.js` (classroom) — both run by `npm test` |
+| Design of the battle beats | `docs/superpowers/specs/2026-11-27-battle-beats-design.md` |
+
+## Physics rule for scenes
+A scene's motion must follow the question's own numbers (angles, slick or rough ground): a cut rope leaves
+the object swinging around the *other* anchor, slick ground = no friction, falling = straight down, etc.
+Every beat: exactly 3 actions, exactly 1 right, decided by physics (never guessable from the story).

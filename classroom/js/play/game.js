@@ -37,6 +37,11 @@
   }
   function scene(o) { return DH.PlayScene.html(v, ctx.me(), o); }
   function monName() { return esc(v.monster.name.split(" (")[0]); }
+  function storyOf(m) { return (DH.STORY && m && DH.STORY.stages[m.id]) || null; }
+  function storyLine(kind) {
+    var S = storyOf(v.monster);
+    return S && S[kind] ? '<div class="pg-story"><span>📖 ' + esc(S[kind]) + '</span></div>' : '';
+  }
   var WAIT_Q = '<div class="pg-waitq">⏳ รอครูกดเริ่มทำโจทย์ แล้วโจทย์จะขึ้นที่นี่</div>';
   // Self-paced mode: the student moves on with their own button instead of waiting for the teacher.
   function goBtn(label, disabled) {
@@ -58,17 +63,19 @@
       return hud() +
         '<div class="scene-stage pg-stage"><div class="crane-world"><img class="crane-bg" src="../assets/bg/bg_depart_crane.webp" alt="">' +
           '<div class="crane-walker">' + DH.Avatar.render(me.look, me.job, { walking: true, backView: true }) + '</div></div><div class="scene-scrim"></div></div>' +
-        '<div class="rpg-card pg-cap">🎬 <b>' + esc(me.name) + '</b> เดินออกจากประตูเมือง มุ่งหน้าสู่ทุ่งหญ้ากว้างใหญ่…</div>';
+        '<div class="rpg-card pg-cap">🎬 <b>' + esc(me.name) + '</b> ' + esc(DH.STORY.depart) + '<div class="pg-sub">📖 ฟังเรื่องเล่าบนจอหน้าห้อง</div></div>';
     },
     ENCOUNTER: function () {
-      var m = v.monster;
+      var m = v.monster, S = storyOf(m);
+      var chapter = S ? '<div class="pg-story"><b>📖 ' + esc(S.title) + '</b>' + (v.self ? '<span>' + esc(S.open) + '</span>' : '') +
+        '<span class="pg-boss-line">💬 "' + esc(S.boss) + '"</span>' + (v.self ? '<span>🦉 ฮูกี้: ' + esc(S.hooky) + '</span>' : '') + '</div>' : '';
       if (v.self) {
-        return onStage(scene({ monAnim: "anim-mon-enter" }),
+        return onStage(scene({ monAnim: "anim-mon-enter" }), chapter +
           (m.isBoss ? '🔥 <b>ถึงถ้ำมังกรแล้ว!</b> ' + monName() : '⚠️ <b>พบศัตรูขวางทาง!</b> ' + monName()) +
           '<div class="pg-sub">ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + ' · ต้องสู้ ' + m.count + ' ข้อ' + (m.isBoss ? '' : ' · ทำตามจังหวะของคุณเอง') + '</div>',
           m.isBoss ? "is-boss" : "", goBtn(m.isBoss ? "🔥 บุกถ้ำมังกร!" : "⚔️ เริ่มสู้!"));
       }
-      return onStage(scene({ monAnim: "anim-mon-enter" }),
+      return onStage(scene({ monAnim: "anim-mon-enter" }), chapter +
         (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + monName() + '<div class="pg-sub">ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องช่วยกันตี</div>',
         m.isBoss ? "is-boss" : "", WAIT_Q);
     },
@@ -83,17 +90,18 @@
     },
     MON_DEFEAT: function () {
       return onStage(scene({ monAnim: "anim-mon-dead", heroAnim: "anim-walk" }),
-        '💥 <b>โค่น ' + monName() + ' สำเร็จ!</b><div class="pg-sub">' +
+        '💥 <b>โค่น ' + monName() + ' สำเร็จ!</b>' + storyLine("win") + '<div class="pg-sub">' +
           (v.tac ? (v.draftPicked ? "รอเพื่อนเลือกการ์ด แล้วครูจะพาไปด่านต่อไป" : "เลือกการ์ดรางวัลก่อนไปด่านต่อไป") : "ทั้งห้องช่วยกันได้เยี่ยม รอครูพาไปด่านต่อไป") + '</div>',
         "is-good", (v.tac ? PT.draftHtml(v) : "") + (v.self ? goBtn("ไปด่านต่อไป ▶", v.tac && v.draft && !v.draftPicked) : ""));
     },
     MON_ESCAPE: function () {
       return onStage(scene({ monAnim: "anim-mon-flee" }),
-        '💨 <b>' + monName() + ' หนีไปได้!</b><div class="pg-sub">เลือดที่เหลือไปเพิ่มให้มังกรบอส ต้องตีให้แรงขึ้น!</div>', "is-warn", v.self ? goBtn("ไปด่านต่อไป ▶") : "");
+        '💨 <b>' + monName() + ' หนีไปได้!</b>' + storyLine("escape") + '<div class="pg-sub">เลือดที่เหลือไปเพิ่มให้มังกรบอส ต้องตีให้แรงขึ้น!</div>', "is-warn", v.self ? goBtn("ไปด่านต่อไป ▶") : "");
     },
     VICTORY: function () {
       return onStage(scene({ monAnim: "anim-mon-dead", heroAnim: "anim-walk", bgStyle: "filter:brightness(0.95)" }),
-        v.self ? '🎉 <b>ชัยชนะ!</b> คุณโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!' : '🎉 <b>ชัยชนะ!</b> ห้องเราโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!<div class="pg-sub">ดูจอหน้าห้อง ใครคือฮีโร่ของห้อง?</div>',
+        (v.self ? '🎉 <b>ชัยชนะ!</b> คุณโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!' : '🎉 <b>ชัยชนะ!</b> ห้องเราโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!<div class="pg-sub">ดูจอหน้าห้อง ใครคือฮีโร่ของห้อง?</div>') +
+          '<div class="pg-story"><span>📖 ' + esc(DH.STORY.endings.win) + '</span></div>',
         "is-good", v.self ? goBtn("🏁 จบการผจญภัย ▶") : "");
     },
     DEFEAT: function () {
@@ -101,6 +109,7 @@
       return onStage(scene({ monAnim: "anim-mon-lunge", heroAnim: "anim-hurt", bgStyle: "filter:brightness(0.65) saturate(1.3)",
           overlay: '<div class="' + (eat ? "dragon-eat-overlay" : "dragon-fire-overlay") + '"></div>' }),
         (eat ? '🐉 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ถูกเปลวไฟมังกรเผาวอด!') +
+        '<div class="pg-story"><span>🦉 ฮูกี้: "' + esc(DH.STORY.endings.retry) + '"</span></div>' +
         (v.self ? '' : '<div class="pg-sub">ดูจอหน้าห้องเพื่อดูอันดับ</div>'), "is-bad", v.self ? goBtn("🏁 จบการผจญภัย ▶") : "");
     },
     DONE: function () {

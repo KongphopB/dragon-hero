@@ -261,12 +261,35 @@
       hills + fx + '<rect x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.28"/>';
   }
 
-  function renderSurfaceSvg(x, y, w, h, tm, iceMode, skipZone) {
+  // Slippery surfaces a themed question can name with q.sf (no friction): [band, highlight, streak].
+  var SLICK = {
+    ice: ["#0284c7", "#bae6fd", "#e0f2fe"],
+    goo: ["#0d9488", "#99f6e4", "#ccfbf1"],
+    oil: ["#7c2d12", "#fbbf24", "#f59e0b"],
+    steel: ["#475569", "#e2e8f0", "#f8fafc"],
+    obsidian: ["#1e1b4b", "#a5b4fc", "#c7d2fe"]
+  };
+
+  function slickOf(q) {
+    if (q && q.sf && SLICK[q.sf]) return SLICK[q.sf];
+    return q && q.t && String(q.t).indexOf("น้ำแข็ง") >= 0 ? SLICK.ice : null;
+  }
+
+  function renderSurfaceSvg(x, y, w, h, tm, slick, skipZone) {
+    if (slick === true) slick = SLICK.ice;
     var s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + tm.soilMid + '"/>' +
       '<rect x="' + x + '" y="' + (y + 22) + '" width="' + w + '" height="' + Math.max(0, h - 22) + '" fill="' + tm.soilDark + '" opacity="0.72"/>';
-    if (iceMode) {
-      s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="11" fill="#0284c7" opacity="0.85"/>' +
-        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="4" fill="#bae6fd"/>';
+    var iceMode = !!slick;
+    if (slick) {
+      s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="11" fill="' + slick[0] + '" opacity="0.9"/>' +
+        '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="4" fill="' + slick[1] + '"/>';
+      for (var gx = x + 22; gx < x + w - 20; gx += 46) {
+        s += '<rect x="' + gx + '" y="' + (y + 6) + '" width="14" height="2" rx="1" fill="' + slick[2] + '" opacity="0.7"/>';
+        // goo and oil drip over the edge so they read as a layer on top of the ground
+        if (slick === SLICK.goo || slick === SLICK.oil) {
+          s += '<rect x="' + (gx + 30) + '" y="' + (y + 9) + '" width="6" height="' + (8 + (gx % 3) * 4) + '" rx="3" fill="' + slick[0] + '" opacity="0.9"/>';
+        }
+      }
     } else {
       s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="10" fill="' + tm.turfTop + '"/>' +
         '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="3" fill="' + tm.turfHi + '"/>';
@@ -319,26 +342,54 @@
       '</g>';
   }
 
-  function orbObjSvg(cx, cy, r, isKey, dimmed, label) {
-    var fill = dimmed ? "#0f172a" : (isKey ? "#14532d" : "#334155");
-    var hi = dimmed ? "#1e293b" : (isKey ? "#22c55e" : "#64748b");
+  // A themed object (q.ob) drawn from js/data/prop-sprites.js, bottom on the surface line `floor`
+  // (or centred on the force point when it hangs). Returns "" when the sprite is missing.
+  function propObjSvg(q, floor, isKey, footX, heroSrc) {
+    var src = q.ob === "hero" ? heroSrc : (q.ob && global.DH.PROP_SPRITES && global.DH.PROP_SPRITES[q.ob]);
+    if (!src) return "";
+    var size = 120, x = (footX == null ? 180 : footX) - size / 2;
+    var y = floor == null ? 135 - size / 2 : floor - size * 57 / 64;
+    var glow = isKey ? '<ellipse cx="' + (x + size / 2) + '" cy="' + (y + size * 0.55) + '" rx="46" ry="40" fill="#22c55e" opacity="0.28"/>' : "";
+    return glow + '<image href="' + src + '" x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" style="image-rendering:pixelated" preserveAspectRatio="xMidYMid meet"/>';
+  }
+
+  // Round objects in multi-object scenes can be themed with q.ob: [fill, highlight, ring].
+  var ORB_LOOK = {
+    ice: ["#0e7490", "#a5f3fc", "#67e8f9"],
+    snow: ["#94a3b8", "#f8fafc", "#e2e8f0"],
+    cannon: ["#1f2937", "#9ca3af", "#4b5563"],
+    log: ["#92400e", "#fcd34d", "#b45309"],
+    barrel: ["#7c2d12", "#fdba74", "#a8a29e"]
+  };
+
+  function orbObjSvg(cx, cy, r, isKey, dimmed, label, look) {
+    var fill = dimmed ? "#0f172a" : (isKey ? "#14532d" : (look ? look[0] : "#334155"));
+    var hi = dimmed ? "#1e293b" : (isKey ? "#22c55e" : (look ? look[1] : "#64748b"));
     var lbl = label
       ? '<text x="' + (cx - r * 0.55) + '" y="' + (cy - r * 0.4) + '" font-size="13" font-weight="800" fill="#f8fafc" style="paint-order:stroke;stroke:#0f172a;stroke-width:3px">' + label + '</text>'
       : '';
     return '<g>' +
       '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" stroke="#f8fafc" stroke-width="2.5"/>' +
       '<circle cx="' + (cx - r * 0.28) + '" cy="' + (cy - r * 0.28) + '" r="' + (r * 0.36) + '" fill="' + hi + '" opacity="0.45"/>' +
-      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 5) + '" fill="none" stroke="' + hi + '" stroke-width="1.2" opacity="0.45" stroke-dasharray="6 4"/>' +
+      '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r - 5) + '" fill="none" stroke="' + (look && !dimmed && !isKey ? look[2] : hi) + '" stroke-width="' + (look ? 2.2 : 1.2) + '" opacity="' + (look ? 0.8 : 0.45) + '" stroke-dasharray="' + (look ? "none" : "6 4") + '"/>' +
       lbl + '</g>';
   }
 
+  // Rope looks a themed question can pick with q.rs: rope (default), vine, chain, goo (slime thread).
+  var ROPE_LOOK = {
+    goo: ["#065f46", "#6ee7b7", "#d1fae5", "2 7"],
+    rope: ["#451a03", "#f59e0b", "#92400e", "4 4"],
+    vine: ["#14532d", "#4ade80", "#166534", "7 5"],
+    chain: ["#0f172a", "#94a3b8", "#e2e8f0", "3 5"]
+  };
+
   function ropesSvg(q, tm) {
-    var s = "";
+    var s = "", look = ROPE_LOOK[q.rs] || ROPE_LOOK.rope;
     (q.rp || []).forEach(function (a, k) {
       var e = pt(a, 120), m = pt(a, 140);
-      s += '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#451a03" stroke-width="6.5" stroke-linecap="round"/>' +
-        '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#f59e0b" stroke-width="3.6" stroke-linecap="round"/>' +
-        '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#92400e" stroke-width="2" stroke-dasharray="4 4"/>';
+      s += '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[0] + '" stroke-width="6.5" stroke-linecap="round"/>' +
+        '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[1] + '" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[2] + '" stroke-width="2" stroke-dasharray="' + look[3] + '"/>';
       s += q.dot
         ? '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>'
         : '<g transform="translate(' + e[0] + ' ' + e[1] + ') rotate(' + (-a) + ')">' +
@@ -362,17 +413,17 @@
       var lo = [ox + bx, oy - by], up = [ox + bx + 2 * r * c, oy - by - 2 * r * n];
       b = q.sw ? { A: lo, B: up } : { A: up, B: lo };
       s = '<g transform="translate(' + ox + ' ' + oy + ') rotate(-' + (q.ia || 30) + ')">' +
-        renderSurfaceSvg(0, 0, 400, 140, tm, false) +
+        renderSurfaceSvg(0, 0, 400, 140, tm, slickOf(q)) +
         (q.wl === "p" ? renderWallSvg(-46, -230, 46, 230, tm, 0) : '') + '</g>';
       if (q.wl === "v") s += renderWallSvg(ox - 46, oy - 230, 46, 230, tm, ox);
     } else if (q.k === "b2") {
       r = 40; var fy = 250; b = { A: [110, fy - 40], B: [158, fy - 104] };
-      s = renderSurfaceSvg(24, fy, 220, 90, tm, false) +
+      s = renderSurfaceSvg(24, fy, 220, 90, tm, slickOf(q)) +
         renderWallSvg(24, fy - 190, 46, 190, tm, 70) +
         renderWallSvg(198, fy - 190, 46, 190, tm, 198);
     } else {
       var fy = 250; b = { A: [157.5, fy - 79], B: [100, fy - 36], C: [215, fy - 36] };
-      s = renderSurfaceSvg(14, fy, 286, 90, tm, false);
+      s = renderSurfaceSvg(14, fy, 286, 90, tm, slickOf(q));
       if (q.wlb) {
         s += renderWallSvg(18, fy - 190, 46, 190, tm, 64) +
           renderWallSvg(251, fy - 190, 46, 190, tm, 251);
@@ -421,7 +472,7 @@
     var tol = q.tol || (multi ? 15 : 12);
     var isKey = showReveal && revealMode === "key";
     var tm = resolveBiome(q, opts);
-    var iceMode = !!(q && q.t && String(q.t).indexOf("น้ำแข็ง") >= 0);
+    var iceMode = slickOf(q);
     var backdrop = renderBackdropSvg(tm, ++svgSeq, q.k === "custom" && q.imgUrl);
     var bgSvg = "";
 
@@ -431,7 +482,7 @@
       ks.forEach(function (k) {
         var p = g.b[k];
         var activeObj = (view === "all" || view === k);
-        bgSvg += orbObjSvg(p[0], p[1], g.r, isKey, !activeObj, k);
+        bgSvg += orbObjSvg(p[0], p[1], g.r, isKey, !activeObj, k, ORB_LOOK[q.ob]);
       });
       bgSvg += g.s2 + '</g>' + (view === "all" ? "" : '<circle cx="180" cy="135" r="4" fill="#f8fafc"/>');
     } else if (q.k === "custom" && q.imgUrl) {
@@ -439,19 +490,23 @@
         '<circle cx="180" cy="135" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>';
     } else if (q.k === "inc") {
       var ia = q.ia || 30;
+      // monsters stand upright on the slope (feet where the slope meets the line under the force point);
+      // things (chests, rocks, sleds) lie along it
+      var upright = /^mon_/.test(q.ob || "") && global.DH.PROP_SPRITES && global.DH.PROP_SPRITES[q.ob];
+      var rad = ia * Math.PI / 180;
       bgSvg = ropesSvg(q, tm) + '<g transform="rotate(-' + ia + ' 180 135)">' +
         renderSurfaceSvg(-120, 175, 600, 110, tm, iceMode, q.dot ? null : [132, 228]) +
-        (q.dot ? orbObjSvg(180, 135, 40, isKey, false, "") : boxObjSvg(140, 95, 80, 80, isKey)) +
-        '</g><rect x="282" y="238" width="66" height="22" rx="6" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="1"/>' +
+        (upright ? "" : (propObjSvg(q, 175, isKey) || (q.dot ? orbObjSvg(180, 135, 40, isKey, false, "") : boxObjSvg(140, 95, 80, 80, isKey)))) +
+        '</g>' + (upright ? propObjSvg(q, 135 + 40 * Math.cos(rad) + 6, isKey, 180 + 40 * Math.sin(rad)) : "") + '<rect x="282" y="238" width="66" height="22" rx="6" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="1"/>' +
         '<text x="315" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="#7dd3fc">θ = ' + ia + '°</text>' +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else if (q.k === "flat") {
       bgSvg = renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228]) +
-        boxObjSvg(140, 95, 80, 80, isKey) +
+        (propObjSvg(q, 175, isKey, null, opts.heroSrc) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else {
       bgSvg = ropesSvg(q, tm) +
-        boxObjSvg(140, 95, 80, 80, isKey) +
+        (propObjSvg(q, null, isKey) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     }
 
@@ -685,6 +740,7 @@
       var pl = currentPl();
       html += '<div class="fbd-board">' + renderSceneSvg(q, {
         biome: opts.biome,
+        heroSrc: opts.heroSrc,
         view: curView,
         pl: pl,
         pls: state,
@@ -787,6 +843,7 @@
 
   global.FBD = {
     mount: mount,
-    renderSceneSvg: renderSceneSvg
+    renderSceneSvg: renderSceneSvg,
+    BIOMES: BIOMES          // stage colours, also used by the battle stage (js/stage/engine.js)
   };
 })(window);

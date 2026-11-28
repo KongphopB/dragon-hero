@@ -243,3 +243,6 @@
 .hb-row.is-off { opacity: 0.5; }
 .hs-done { font-size: 0.8rem; }
 .hg-hp-track.is-done i { background: linear-gradient(90deg, #22c55e, #86efac); }
+
+/* story lines in the caption */
+.hg-caption span.hg-boss-line { color: #fca5a5; font-style: italic; }

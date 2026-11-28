@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./js/data/avatar-sprites.js)",
+      "Read(./js/data/prop-sprites.js)",
+      "Read(./js/data/monster-parts.js)",
+      "Read(./assets/**)",
+      "Read(./.superpowers/**)"
+    ]
+  }
+}

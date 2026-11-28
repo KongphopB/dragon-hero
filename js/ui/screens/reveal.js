@@ -43,6 +43,7 @@
             '<b style="font-size:1.15rem;color:' + (r.dmg >= 0 ? "var(--ok)" : "var(--bad)") + '">' + (r.dmg >= 0 ? "+" : "") + r.dmg + ' ดาเมจ</b>' +
           '</div>' +
           revealTacticsHtml(g, r) +
+          (r.q.actions ? K.actionsReviewHtml(r.q, r.actionId, DH.Game.getChar().job) : '') +
           (r.exhausted && r.dmg > 0 ? '<div class="tired-note">😵 หมดแรงอยู่ ดาเมจเหลือครึ่งเดียว · ใช้การ์ดฟื้นฟู 💚 เพื่อฟื้นหัวใจ</div>' : '') +
           (!r.exhausted && r.nowExhausted ? '<div class="tired-note">😵 หัวใจหมดแล้ว! ดาเมจจะเหลือครึ่งเดียวจนกว่าจะใช้การ์ดฟื้นฟู 💚</div>' : '') +
           (r.cardEarned ? '<div style="margin-top:6px;color:var(--gold)">🎁 Streak! ได้รับการ์ด ' + DH.CARDS[r.cardEarned].icon + ' ' + DH.CARDS[r.cardEarned].name + '</div>' : '') +
@@ -57,20 +58,25 @@
           '<p style="background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0;font-size:0.9rem">' + DH.esc(r.q.why).replace(/\n/g, "<br>") + '</p>' +
           '<div style="display:flex;gap:8px">' +
             '<button type="button" class="btn-sec" id="btnRevPause" style="flex:1">' + (g.revPaused ? "▶ นับเวลาต่อ" : "⏸ หยุดอ่านเฉลย") + '</button>' +
-            '<button type="button" class="btn-pri" id="btnGoBattle" style="flex:1">ไปฉากต่อสู้ ▶</button>' +
+            '<button type="button" class="btn-pri" id="btnGoBattle" style="flex:1">' + (g.lab ? "ไปต่อ ▶" : "ไปฉากต่อสู้ ▶") + '</button>' +
           '</div>' +
         '</div>';
     },
 
     bind: function (g) {
-      global.FBD.mount(document.getElementById("soloRevBoard"), g.lastRes.q, {
-        biome: g.monster && g.monster.id,
-        readOnly: true,
-        initialState: g.lastRes.place,
-        revealData: { revealMode: "key" }
-      });
+      var mount = function (heroSrc) {
+        global.FBD.mount(document.getElementById("soloRevBoard"), g.lastRes.q, {
+          biome: g.monster && g.monster.id,
+          heroSrc: heroSrc,
+          readOnly: true,
+          initialState: g.lastRes.place,
+          revealData: { revealMode: "key" }
+        });
+      };
+      if (g.lastRes.q.ob === "hero") K.beatEnv().then(function (env) { if (document.getElementById("soloRevBoard")) mount(env.hero.url); });
+      else mount();
       document.getElementById("btnRevPause").onclick = DH.Game.toggleRevPause;
-      document.getElementById("btnGoBattle").onclick = DH.Game.enterBattle;
+      document.getElementById("btnGoBattle").onclick = DH.Game.afterReveal;
     },
 
     timer: function (g, charDraft, txt, bar) {

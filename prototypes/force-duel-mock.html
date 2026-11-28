@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prototype — Option A: Force-Manipulation Duel (throwaway mock)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0b1220; color: #e2e8f0; overflow-x: hidden;
+      font-family: 'Noto Sans Thai', system-ui, sans-serif;
+      padding: 8px;
+    }
+    .phone {
+      width: 100%; max-width: 390px; margin: 0 auto; display: grid; gap: 8px; min-width: 0;
+    }
+    .card, .topbar, .stage-box { min-width: 0; width: 100%; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px;
+      background: #111c33; border: 1px solid #334155; border-radius: 10px; padding: 6px 8px;
+      font-size: 0.78rem;
+    }
+    .topbar select { max-width: 165px; }
+    .topbar select, .topbar button {
+      background: #1e293b; color: #f8fafc; border: 1px solid #475569; border-radius: 6px;
+      padding: 3px 6px; font: inherit; cursor: pointer;
+    }
+    .stage-box {
+      border: 2px solid #475569; border-radius: 12px; overflow: hidden; background: #09101d; line-height: 0;
+    }
+    .stage-box canvas { display: block; width: 100%; image-rendering: pixelated; }
+    .card {
+      background: #111c33; border: 1px solid #334155; border-radius: 12px; padding: 10px;
+      display: grid; gap: 8px;
+    }
+    .phase-pill {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.84rem; font-weight: 800; color: #fde68a;
+    }
+    .phase-pill span.step {
+      background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.45);
+      padding: 2px 8px; border-radius: 999px; font-size: 0.75rem;
+    }
+    .prompt { font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; }
+    .board-wrap {
+      background: #0b1526; border: 1px solid #334155; border-radius: 10px; padding: 4px;
+    }
+    svg.fboard { width: 100%; height: auto; display: block; touch-action: none; user-select: none; }
+    .palette { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .fbtn {
+      padding: 6px 10px; border-radius: 8px; border: 2px solid #475569;
+      background: #1e293b; color: #f8fafc; font: inherit; font-size: 0.82rem; font-weight: 700;
+      cursor: pointer;
+    }
+    .fbtn.on { border-color: #fde047; background: rgba(250, 204, 21, 0.18); }
+    .fbtn.placed { opacity: 0.55; }
+    .hint { font-size: 0.78rem; color: #94a3b8; text-align: center; }
+    .cta-row { display: flex; gap: 8px; }
+    .btn {
+      flex: 1; padding: 9px 12px; border-radius: 10px; border: none; font: inherit;
+      font-weight: 800; font-size: 0.9rem; cursor: pointer;
+    }
+    .btn-pri { background: linear-gradient(135deg, #f59e0b, #ea580c); color: #0f172a; }
+    .btn-pri:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-sec { background: #1e293b; color: #e2e8f0; border: 1px solid #475569; flex: 0 0 auto; }
+    .result {
+      padding: 8px 10px; border-radius: 10px; font-size: 0.84rem; line-height: 1.45;
+      background: #0f172a; border-left: 4px solid #38bdf8;
+    }
+    .result.ok { border-left-color: #4ade80; color: #dcfce7; }
+    .result.bad { border-left-color: #f87171; color: #fee2e2; }
+    .tag { font-size: 0.72rem; color: #64748b; text-align: center; }
+  </style>
+</head>
+<body>
+  <!-- Throwaway clickable prototype for docs/design/mechanic-proposal.md (Option A: Force-Manipulation Duel).
+       Not wired into the game; zero changes to game code. Open directly from file:// or local server. -->
+  <div class="phone">
+    <div class="topbar">
+      <label>ฉาก
+        <select id="selBeat">
+          <option value="attack">⚔️ บุก: หินห้อย 2 เชือก (ตัดแรง)</option>
+          <option value="defend">🛡️ รับ: ลูกสไลม์ตก (ใส่แรงต้าน)</option>
+        </select>
+      </label>
+      <label>อาชีพ
+        <select id="selJob">
+          <option value="warrior">⚔️ นักรบ</option>
+          <option value="archer">🏹 นักธนู</option>
+          <option value="mage">🔮 นักเวท</option>
+          <option value="knight">🛡️ อัศวิน</option>
+          <option value="priest">✨ นักบวช</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="stage-box" id="stageHost"></div>
+
+    <div class="card">
+      <div class="phase-pill">
+        <span id="phaseTitle">① ตาเวท: วาดแรงที่กระทำต่อหิน</span>
+        <span class="step" id="stepBadge">ขั้น 1/2</span>
+      </div>
+      <div class="prompt" id="promptTxt"></div>
+      <div class="board-wrap">
+        <svg class="fboard" id="board" viewBox="0 0 320 190"></svg>
+      </div>
+      <div class="palette" id="palette"></div>
+      <div class="hint" id="hintTxt">เลือกปุ่มแรงแล้วแตะทิศบนวงกลม (ไม่มีปุ่มช้อยส์ข้อความ!)</div>
+      <div class="cta-row">
+        <button type="button" class="btn btn-sec" id="btnReset">↺ ล้าง</button>
+        <button type="button" class="btn btn-pri" id="btnNext">ไปขั้น ② ลงมือด้วยแรง ▶</button>
+      </div>
+      <div class="result" id="resultBox" hidden></div>
+    </div>
+    <div class="tag">Throwaway prototype · Option A (Force-Manipulation Duel) · Fits 1 phone screen</div>
+  </div>
+
+  <!-- Read-only reuse of existing stage canvas + puppet scripts -->
+  <script src="../js/data/characters.js"></script>
+  <script src="../js/data/stages.js"></script>
+  <script src="../js/data/avatar-sprites.js"></script>
+  <script src="../js/data/avatar-catalog.js"></script>
+  <script src="../js/data/monster-parts.js"></script>
+  <script src="../js/data/monsters/king-slime.js"></script>
+  <script src="../js/data/beats-stage1.js"></script>
+  <script src="../js/ui/avatar-color.js"></script>
+  <script src="../js/ui/avatar.js"></script>
+  <script src="../js/stage/physics.js"></script>
+  <script src="../js/stage/puppet.js"></script>
+  <script src="../js/stage/engine.js"></script>
+  <script src="../js/stage/hero.js"></script>
+  <script src="../js/stage/fx.js"></script>
+  <script src="../js/stage/kit.js"></script>
+  <script src="../js/stage/templates/hang_two_cut.js"></script>
+  <script src="../js/stage/templates/drop_from_thread.js"></script>
+  <script>
+  (function () {
+    var DH = window.DH, CX = 160, CY = 98, R = 68;
+    var JOBS = ["warrior", "archer", "mage", "knight", "priest"];
+    var COLORS = { W: "#3b82f6", N: "#22c55e", T: "#a855f7", U: "#06b6d4", GUARD: "#fde047" };
+    var NAMES = { W: "W (น้ำหนัก)", N: "N (พื้นดัน)", T: "T₁ (เชือกขวา)", U: "T₂ (เชือกซ้าย)", GUARD: "🛡️ แรงต้าน" };
+    var BEATS = {
+      attack: {
+        q: DH.BEAT_QUESTIONS[0],
+        mode: "cut",
+        title1: "① ตาเวท: วาดแรงที่กระทำต่อหิน",
+        title2: "② ลงมือ: แตะเลือกแรงที่ต้องการ ✂️ ตัด!",
+        prompt: "หินห้อยเชือก 2 เส้น (T₁ ขวา 45°, T₂ ซ้าย 135°) ราชาสไลม์ยืนใต้หมุดขวา — วาดแรงให้ครบแล้วตัดแรงที่ทำให้หินแกว่งใส่บอส!",
+        forces: ["W", "N", "T", "U"],
+        expected: { W: 270, T: 45, U: 135 },
+        rightCut: "U"
+      },
+      defend: {
+        q: DH.BEAT_QUESTIONS[3],
+        mode: "counter",
+        title1: "① ตาเวท: วาดแรงที่เหลือหลังเส้นเมือกขาด",
+        title2: "② ลงมือ: แตะทิศเพื่อใส่ 🛡️ แรงต้านของอาชีพ!",
+        prompt: "เส้นเมือกเหนือหัวเพิ่งขาด! วาดแรงที่เหลือบนลูกสไลม์ แล้วใส่แรงต้านของอาชีพคุณให้ตรงทิศเพื่อรับไว้",
+        forces: ["W", "N", "T"],
+        expected: { W: 270 },
+        rightCounter: 90
+      }
+    };
+
+    var state = { beat: "attack", job: "warrior", step: 1, active: "W", placed: {}, cut: null, counterAng: null };
+    var heroes = {}, puppets = {}, mounted = null;
+
+    function angDist(a, b) { var d = Math.abs(a - b) % 360; return Math.min(d, 360 - d); }
+    function pt(deg, rad) { var r = deg * Math.PI / 180; return [CX + rad * Math.cos(r), CY - rad * Math.sin(r)]; }
+
+    function env() { return { hero: heroes[state.job], heroes: heroes, job: state.job, puppets: puppets }; }
+
+    function mountStage(outcomeId) {
+      var b = BEATS[state.beat], T = DH.StageTemplates[b.q.scene].build(b.q, env());
+      var sc = outcomeId === undefined ? T.intro : T.outcome(outcomeId);
+      if (mounted) mounted.destroy();
+      mounted = DH.Stage.mount(document.getElementById("stageHost"), sc);
+    }
+
+    function renderBoard() {
+      var b = BEATS[state.beat], svg = document.getElementById("board");
+      var s = '<circle cx="' + CX + '" cy="' + CY + '" r="' + R + '" fill="none" stroke="#334155" stroke-dasharray="4 4"/>';
+      for (var a = 0; a < 360; a += 45) {
+        var p1 = pt(a, R - 5), p2 = pt(a, R + 4);
+        s += '<line x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '" stroke="#475569"/>';
+      }
+      // Subject badge in center
+      s += '<circle cx="' + CX + '" cy="' + CY + '" r="14" fill="#1e293b" stroke="#94a3b8" stroke-width="2"/>' +
+           '<text x="' + CX + '" y="' + (CY + 4) + '" text-anchor="middle" fill="#f8fafc" font-size="11" font-weight="800">' + (state.beat === "attack" ? "หิน" : "สไลม์") + '</text>';
+
+      function arrow(key, deg, cut) {
+        var p = pt(deg, R - 4), lp = pt(deg, R + 13), col = COLORS[key] || "#fff";
+        var dash = cut ? ' stroke-dasharray="5 4" opacity="0.45"' : '';
+        s += '<g data-arrow="' + key + '" style="cursor:pointer">' +
+          '<line x1="' + CX + '" y1="' + CY + '" x2="' + p[0] + '" y2="' + p[1] + '" stroke="' + col + '" stroke-width="' + (state.step === 2 && b.mode === "cut" ? 6 : 4.5) + '" stroke-linecap="round"' + dash + '/>' +
+          '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4.5" fill="' + col + '"/>' +
+          '<text x="' + lp[0] + '" y="' + (lp[1] + 4) + '" text-anchor="middle" fill="' + col + '" font-size="12" font-weight="800">' + (cut ? "✂️ " : "") + (key === "U" ? "T₂" : (key === "T" ? "T₁" : (key === "GUARD" ? "🛡️" : key))) + '</text></g>';
+      }
+      Object.keys(state.placed).forEach(function (k) { arrow(k, state.placed[k], state.cut === k); });
+      if (state.counterAng != null) arrow("GUARD", state.counterAng, false);
+      svg.innerHTML = s;
+
+      // Palette buttons
+      var pal = document.getElementById("palette");
+      if (state.step === 1) {
+        pal.innerHTML = b.forces.map(function (k) {
+          return '<button type="button" class="fbtn' + (state.active === k ? ' on' : '') + (state.placed[k] != null ? ' placed' : '') + '" data-f="' + k + '" style="border-color:' + (state.active === k ? COLORS[k] : '#475569') + '">' + NAMES[k] + (state.placed[k] != null ? " ✓" : "") + '</button>';
+        }).join("");
+        pal.querySelectorAll("[data-f]").forEach(function (btn) {
+          btn.onclick = function () { state.active = btn.dataset.f; renderBoard(); };
+        });
+      } else if (b.mode === "cut") {
+        var keys = Object.keys(state.placed);
+        pal.innerHTML = keys.length ? keys.map(function (k) {
+          return '<button type="button" class="fbtn' + (state.cut === k ? ' on' : '') + '" data-cut="' + k + '">✂️ ตัด ' + NAMES[k] + '</button>';
+        }).join("") : '<span class="hint">ยังไม่ได้วาดแรงเลย! กดล้างแล้ววาดแรงก่อน</span>';
+        pal.querySelectorAll("[data-cut]").forEach(function (btn) {
+          btn.onclick = function () { state.cut = btn.dataset.cut; renderAll(); };
+        });
+      } else {
+        pal.innerHTML = '<span class="hint">แตะทิศบนวงกลมด้านบนเพื่อวาง <b>🛡️ แรงต้านของอาชีพ</b>' + (state.counterAng != null ? ' (วางที่ ' + state.counterAng + '°)' : '') + '</span>';
+      }
+
+      // Click/tap on SVG: Step 1 places active force; Step 2 (cut) picks nearest arrow; Step 2 (counter) aims counter-force
+      svg.onclick = function (ev) {
+        var r = svg.getBoundingClientRect();
+        var x = (ev.clientX - r.left) * 320 / r.width, y = (ev.clientY - r.top) * 190 / r.height;
+        var deg = Math.round(((Math.atan2(-(y - CY), x - CX) * 180 / Math.PI) % 360 + 360) % 360);
+        // Snap to 15° steps for clean touch feel
+        deg = Math.round(deg / 15) * 15 % 360;
+        if (state.step === 1) {
+          state.placed[state.active] = deg;
+          // Auto-advance active force to next unplaced
+          var next = b.forces.filter(function (k) { return state.placed[k] == null; })[0];
+          if (next) state.active = next;
+          renderAll();
+        } else if (b.mode === "cut") {
+          var best = null, bestD = 999;
+          Object.keys(state.placed).forEach(function (k) {
+            var d = angDist(state.placed[k], deg);
+            if (d < bestD && d <= 35) { bestD = d; best = k; }
+          });
+          if (best) { state.cut = best; renderAll(); }
+        } else {
+          state.counterAng = deg;
+          renderAll();
+        }
+      };
+    }
+
+    function gradeAndPlay() {
+      var b = BEATS[state.beat], exp = b.expected;
+      var expKeys = Object.keys(exp), gotKeys = Object.keys(state.placed);
+      var fbdOk = expKeys.every(function (k) { return state.placed[k] != null && angDist(state.placed[k], exp[k]) <= 15; }) &&
+                  gotKeys.every(function (k) { return exp[k] != null; });
+      var actOk = b.mode === "cut" ? (state.cut === b.rightCut) : (state.counterAng != null && angDist(state.counterAng, b.rightCounter) <= 20);
+      var box = document.getElementById("resultBox");
+      box.hidden = false;
+
+      if (b.mode === "cut") {
+        var outId = !fbdOk ? null : (state.cut === "U" ? "cut_left" : (state.cut === "T" ? "cut_right" : "cut_both"));
+        mountStage(outId);
+        if (fbdOk && actOk) {
+          box.className = "result ok";
+          box.innerHTML = "<b>💥 ถูกทั้ง FBD และแรงที่ตัด!</b> ตัด T₂ (135°) เหลือ T₁ + W ดึงหินแกว่งใส่ราชาสไลม์เต็มๆ (ไม่มีการเดาช้อยส์!)";
+        } else if (!fbdOk) {
+          box.className = "result bad";
+          box.innerHTML = "<b>❌ FBD ยังไม่ถูก — ท่าฟิสิกส์พลาด!</b> ต้องระบุแรงจริงให้ครบ (W 270°, T₁ 45°, T₂ 135° ไม่มี N) ถึงจะเล็งตัดแรงถูกเป้า";
+        } else {
+          box.className = "result bad";
+          box.innerHTML = "<b>🟡 วาดแรงถูก แต่ตัดผิดเส้น!</b> (ระบบบันทึก: <i>เข้าใจแรง แต่ยังประยุกต์ไม่ถูก</i>) ตัด T₁ จะทำให้หินแกว่งหนีไปทางซ้าย";
+        }
+      } else {
+        var defId = (fbdOk && actOk) ? "guard_up" : "guard_front";
+        mountStage(defId);
+        if (fbdOk && actOk) {
+          box.className = "result ok";
+          box.innerHTML = "<b>🛡️ รับมือสมบูรณ์แบบ!</b> เหลือแค่ W (270°) คุณใส่แรงต้านขึ้น 90° ตรงแนวตกพอดี จึงกันและสวนกลับได้!";
+        } else if (!fbdOk) {
+          box.className = "result bad";
+          box.innerHTML = "<b>❌ FBD ผิด — โดนเต็มๆ!</b> เชือกขาดแล้วไม่มี T และลอยอยู่จึงไม่มี N เหลือแค่ W (270°)";
+        } else {
+          box.className = "result bad";
+          box.innerHTML = "<b>🟡 วาด W ถูก แต่ใส่แรงต้านผิดทิศ (" + state.counterAng + "°)!</b> ต้องต้านขึ้น 90° ตรงข้าม W";
+        }
+      }
+    }
+
+    function renderAll() {
+      var b = BEATS[state.beat];
+      document.getElementById("phaseTitle").textContent = state.step === 1 ? b.title1 : b.title2;
+      document.getElementById("stepBadge").textContent = "ขั้น " + state.step + "/2";
+      document.getElementById("promptTxt").textContent = b.prompt;
+      document.getElementById("hintTxt").textContent = state.step === 1
+        ? "แตะปุ่มแรงแล้วแตะทิศบนวงกลม · เสร็จแล้วกดไปขั้น ②"
+        : (b.mode === "cut" ? "แตะลูกศรแรงบนวงกลม (หรือปุ่มด้านล่าง) เพื่อ ✂️ ตัดแรงนั้น" : "แตะทิศบนวงกลมเพื่อเล็ง 🛡️ แรงต้านของอาชีพ");
+      var btn = document.getElementById("btnNext");
+      if (state.step === 1) {
+        btn.disabled = Object.keys(state.placed).length === 0;
+        btn.textContent = "ไปขั้น ② ลงมือด้วยแรง ▶";
+      } else {
+        btn.disabled = b.mode === "cut" ? !state.cut : (state.counterAng == null);
+        btn.textContent = "⚔️ ปล่อยท่าฟิสิกส์!";
+      }
+      renderBoard();
+    }
+
+    function resetBeat() {
+      var b = BEATS[state.beat];
+      state.step = 1; state.active = b.forces[0]; state.placed = {}; state.cut = null; state.counterAng = null;
+      document.getElementById("resultBox").hidden = true;
+      mountStage(undefined);
+      renderAll();
+    }
+
+    document.getElementById("btnReset").onclick = resetBeat;
+    document.getElementById("btnNext").onclick = function () {
+      if (state.step === 1) { state.step = 2; renderAll(); }
+      else gradeAndPlay();
+    };
+    document.getElementById("selBeat").onchange = function (e) { state.beat = e.target.value; resetBeat(); };
+    document.getElementById("selJob").onchange = function (e) { state.job = e.target.value; mountStage(undefined); };
+
+    var defaultLook = { skin: 0, face: 0, hair: 1, hairCol: 1, eyeCol: 0, outfitCol: 0, trimCol: 0, race: 0, acc: 0 };
+    Promise.all(JOBS.map(function (j) {
+      return DH.Stage.hero(defaultLook, j).then(function (h) { heroes[j] = h; });
+    }).concat(Object.keys(DH.MONSTERS).map(function (id) {
+      return DH.Puppet.load(DH.MONSTERS[id]).then(function (pp) { puppets[id] = pp; });
+    }))).then(resetBeat);
+  })();
+  </script>
+</body>
+</html>
