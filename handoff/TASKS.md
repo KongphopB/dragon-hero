@@ -72,7 +72,7 @@ Write `docs/design/storyboard.md` (Thai for player text, English for notes):
 - Projector lobby (`classroom/host.html`): one column per party + a 🐺 column; tap a player → move to a party.
 - Check: `npm start`, host + 2 phone tabs + bots (⚙️ → 🤖), phones at 390 px with no horizontal scroll.
 
-## T6 [ ] Party mode during the game (size M)
+## T6 [x] Party mode during the game (size M)
 - Projector: party HP bars; one callout per effect each question (`🛡️ <knight> กันให้ <name>`, `✨ ฮีล +1`,
   `🔮 คอมโบ ×1.15`, `🐺` badge on Lone Wolves); at rank time the party board next to the individual Top 10.
 - Phone: own party HP, and "who saved you" in the reveal.

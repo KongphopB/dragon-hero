@@ -99,3 +99,33 @@
 .pg-story { display: grid; gap: 3px; margin: 2px 0 6px; text-align: left; font-size: 0.85rem; line-height: 1.45; color: #cbd5e1; }
 .pg-story b { color: var(--gold); }
 .pg-story .pg-boss-line { color: #fca5a5; font-style: italic; }
+
+/* ---------- Party mode on the phone (T6) ---------- */
+.pg-pt-bar {
+  display: flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 10px;
+  background: rgba(15, 23, 42, 0.92); border: 1.5px solid #3b4d74; font-size: 0.8rem; font-weight: 800; min-width: 0;
+}
+.pg-pt-bar.is-wolf { border-color: #64748b; }
+.pg-pt-bar.is-low { border-color: #f59e0b; }
+.pg-pt-bar.is-down { border-color: #ef4444; background: rgba(127, 29, 29, 0.35); }
+.pg-pt-nm { color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 44%; }
+.pg-pt-nm small { color: #7dd3fc; font-weight: 700; }
+.pg-pt-track { flex: 1; min-width: 36px; height: 8px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+.pg-pt-track i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80); transition: width 0.4s; }
+.pg-pt-bar.is-low .pg-pt-track i { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.pg-pt-bar.is-down .pg-pt-track i { background: #ef4444; }
+.pg-pt-hp { white-space: nowrap; color: #e2e8f0; font-size: 0.76rem; }
+.pg-pt-tag { flex-shrink: 0; font-size: 0.7rem; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+.pg-pt-tag.is-ok { background: rgba(34, 197, 94, 0.16); border: 1px solid #4ade80; color: #bbf7d0; }
+.pg-pt-tag.is-used { background: rgba(100, 116, 139, 0.2); border: 1px solid #64748b; color: #cbd5e1; }
+.pg-pt-tag.is-mage { background: rgba(168, 85, 247, 0.22); border: 1px solid #c084fc; color: #e9d5ff; }
+.pg-pt-tag.is-down { background: rgba(239, 68, 68, 0.24); border: 1px solid #f87171; color: #fecaca; }
+
+.pg-pt-rev { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 8px; }
+.pg-pt-ev { padding: 7px 10px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; border: 1.5px solid #475569; background: #0f172a; }
+.pg-pt-ev.is-knight { border-color: #60a5fa; background: rgba(37, 99, 235, 0.2); color: #dbeafe; }
+.pg-pt-ev.is-wolf { border-color: #94a3b8; background: rgba(100, 116, 139, 0.22); color: #e2e8f0; }
+.pg-pt-ev.is-mage { border-color: #c084fc; background: rgba(147, 51, 234, 0.22); color: #f3e8ff; }
+.pg-pt-ev.is-down { border-color: #ef4444; background: rgba(185, 28, 28, 0.25); color: #fecaca; }
+.pg-final-pt { font-size: 0.86rem; font-weight: 700; padding: 6px 12px; border-radius: 10px; background: rgba(59, 130, 246, 0.14); border: 1px solid #60a5fa; color: #dbeafe; }
+.pg-final-pt.is-wolf { background: rgba(100, 116, 139, 0.16); border-color: #64748b; color: #cbd5e1; }

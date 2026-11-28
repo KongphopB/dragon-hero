@@ -118,6 +118,16 @@
     '</div>';
   }
 
+  function partyEventsHtml(v) {
+    if (v.team !== "party" || !v.partyEvents || !v.partyEvents.length) return "";
+    return '<div class="hp-events">' +
+      '<div class="hp-ev-h">🛡️ สกิลปาร์ตี้รอบนี้</div>' +
+      '<div class="hp-ev-list">' + v.partyEvents.map(function (e) {
+        return '<span class="hp-ev is-' + K.esc(e.type || "info") + '">' + K.esc(e.text) + '</span>';
+      }).join("") + '</div>' +
+    '</div>';
+  }
+
   function drawRevealBoard(v) {
     var multi = !Array.isArray(v.q.ex);
     mountBoard(document.getElementById("hqBoard"), v.q, {
@@ -137,7 +147,7 @@
         '<div class="hq-card is-reveal" id="hqCard">' +
           head(v, '<span class="hq-num hq-key">✅ เฉลย</span>') +
           '<div class="hq-body">' +
-            '<div class="hq-text">' + statsHtml(v) + tacticsHtml(v) +
+            '<div class="hq-text">' + statsHtml(v) + tacticsHtml(v) + partyEventsHtml(v) +
               '<div class="hr-why">' + K.esc(v.q.why).replace(/\n/g, "<br>") + '</div>' +
             '</div>' +
             '<div class="hq-board-wrap">' +

@@ -35,6 +35,7 @@
             '<button type="button" class="btn-pri hg-next" id="hgNext"></button>' +
           '</div>' +
         '</header>' +
+        '<div class="hg-party-strip" id="hgPartyStrip" hidden></div>' +
         '<div class="hg-layer" id="hgLayer"></div>' +
         '<div class="hg-caption" id="hgCaption" hidden></div>' +
       '</div>';
@@ -93,7 +94,7 @@
     return (party || []).slice(0, 5).map(function (p, i) {
       return '<div class="actor-unit hg-hero" data-i="' + i + '" data-id="' + esc(p.id || "") + '">' +
         DH.Avatar.render(p.look, p.job, {}) +
-        '<div class="actor-tag">' + esc(p.name) + '</div></div>';
+        '<div class="actor-tag">' + (p.loneWolf ? "🐺 " : "") + esc(p.name) + '</div></div>';
     }).join("");
   }
 
@@ -144,6 +145,25 @@
         '<span>HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '') + '</span>';
     }
     $("hgQ").innerHTML = v.qNum ? 'ข้อ <b>' + v.qNum + '</b>/' + v.qTotal : 'รวม ' + v.qTotal + ' ข้อ';
+    var strip = $("hgPartyStrip"), root = $("hgRoot");
+    if (strip && root) {
+      var showStrip = v.team === "party" && v.parties && v.parties.length && v.phase !== "FINAL" && v.phase !== "SUMMARY";
+      strip.hidden = !showStrip;
+      root.classList.toggle("has-party-strip", !!showStrip);
+      if (showStrip) {
+        strip.innerHTML = v.parties.map(function (pt) {
+          var pct = Math.max(0, Math.min(100, Math.round(100 * pt.hp / Math.max(1, pt.maxHp))));
+          var cls = pt.downed ? " is-down" : (pct <= 34 ? " is-low" : "");
+          return '<div class="hg-pt-pill' + cls + '">' +
+            '<span class="hg-pt-nm">🛡️ ' + esc(pt.name) + '</span>' +
+            '<span class="hg-pt-hp"><i style="width:' + pct + '%"></i></span>' +
+            '<span class="hg-pt-num">' + pt.hp + '/' + pt.maxHp + '</span>' +
+            (pt.mageBuff ? '<span class="hg-pt-tag is-mage" title="คอมโบนักเวทข้อถัดไป">🔮×1.15</span>' : '') +
+            (pt.downed ? '<span class="hg-pt-tag is-down">💥×0.5</span>' : '') +
+          '</div>';
+        }).join("");
+      }
+    }
   }
 
   function setButtons(main, sec) {

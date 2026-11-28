@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T6 — Party mode during the game — DONE — 2026-11-28
+- Changed: server/game.js, server/test.js, classroom/js/host/{game,question,battle,board,summary}.js, classroom/js/play/game.js, classroom/css/{host-game,play-game}.css (+ stamped HTMLs)
+- Tests: npm test → all passed (server + lab, incl. party CSV assertion); stamp: ok
+- Checked: Live Chrome headless (host 1280×720 + 2 phones 390×720) — played full 5-stage party game (2 parties + 2 Lone Wolves) to FINAL/SUMMARY + CSV download, visually verified reveal/board/final/phone screenshots; verified solo mode has zero party UI & 0 console errors
+- Decisions: Placed party HP strip directly under host top bar (`has-party-strip`), showed effect callouts in both REVEAL and BATTLE, rendered party average board side-by-side with Top 10 on BOARD plus trophy strip on FINAL/SUMMARY; CSV adds `ปาร์ตี้` and `ฉายเดี่ยว` columns only in party mode so solo CSV stays unchanged
+- Questions for lead: none — reached STOP checkpoint (ready for owner to try party mode & review `docs/design/storyboard.md`)
+- Commit: see git log (T6: Party mode during the game)
+
 ### T5 — Party lobby UI — DONE — 2026-11-28
 - Changed: classroom/js/setup.js, classroom/js/play.js, classroom/js/lobby.js, classroom/css/classroom.css (+ stamped HTMLs)
 - Tests: npm test → all passed (server + lab); stamp: ok

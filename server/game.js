@@ -308,11 +308,20 @@ function buildBattle(room, total, tac) {
   const extra = rows.filter((r) => !used.has(r.p.id) && r.a.dmg > 0).sort((x, y) => y.a.dmg - x.a.dmg || x.a.at - y.a.at);
   while (hitters.length + missers.length < 5 && extra.length) hitters.push(extra.shift());
   const hide = room.settings.opts.hideWrong;
-  const card = (r, hit) => ({
-    id: r.p.id, name: hit || !hide ? r.p.name : "???", job: r.p.job, look: r.p.look,
-    hit, dmg: r.a.dmg || 0, secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
-    card: r.p.tac ? r.p.tac.card : null, ult: r.p.tac ? r.p.tac.ult : null, meteor: r.a.meteor || 0
-  });
+  const ps = room.game.partyState;
+  const card = (r, hit) => {
+    const c = {
+      id: r.p.id, name: hit || !hide ? r.p.name : "???", job: r.p.job, look: r.p.look,
+      hit, dmg: r.a.dmg || 0, secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
+      card: r.p.tac ? r.p.tac.card : null, ult: r.p.tac ? r.p.tac.ult : null, meteor: r.a.meteor || 0
+    };
+    if (ps) {
+      const pt = r.p.partyId ? ps.parties.get(r.p.partyId) : null;
+      c.loneWolf = !pt;
+      c.partyName = pt ? pt.name : null;
+    }
+    return c;
+  };
   return {
     attackers: hitters.map((r) => card(r, true)).concat(missers.map((r) => card(r, false))), total,
     shield: !!(tac && tac.shield), effect: tac ? tac.effect : null, intent: room.game.intent,
@@ -488,7 +497,11 @@ function hostView(room) {
     qNum: g.qNum, qTotal: g.qTotal, qInStage: g.qInStage, monster: monsterView(g.monster), bossBonusHp: g.bossBonusHp,
     players: [...room.players.values()].filter((p) => p.ready).length,
     // who stands on the battlefield between battles: the current top 5
-    party: standings(room).slice(0, 5).map((p) => ({ id: p.id, name: p.name, job: p.job, look: p.look }))
+    party: standings(room).slice(0, 5).map((p) => {
+      const o = { id: p.id, name: p.name, job: p.job, look: p.look };
+      if (g.partyState) o.loneWolf = !(p.partyId && g.partyState.parties.has(p.partyId));
+      return o;
+    })
   };
   if (ph === "INTRO") {
     const all = [...room.players.values()].filter((p) => p.ready);
@@ -599,14 +612,25 @@ function playerView(room, p) {
 // Results for the teacher's spreadsheet.
 function csv(room) {
   const list = standings(room);
+  const ps = room.game && room.game.partyState;
   const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
-  const head = ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"];
-  const rows = list.map((p) => [
-    p.rank, p.name, (DH.JOBS[p.job] || {}).name || p.job, p.score, p.correct, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
-    p.answered ? Math.round(100 * p.accSum / p.answered) : 0,
-    Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ((DH.MISTAKE_META[c] || {}).label || c) + " ×" + p.mistakes[c]).join("; ")
-  ]);
-  return "﻿" + [head].concat(rows).map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
+  const head = ps
+    ? ["อันดับ", "ชื่อ", "อาชีพ", "ปาร์ตี้", "ฉายเดี่ยว", "ดาเมจรวม", "ถูกเต็ม", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
+    : ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"];
+  const rows = list.map((p) => {
+    const pt = ps && p.partyId ? ps.parties.get(p.partyId) : null;
+    const base = [
+      p.rank, p.name, (DH.JOBS[p.job] || {}).name || p.job
+    ];
+    if (ps) base.push(pt ? pt.name : "", pt ? "ไม่" : "ใช่");
+    base.push(
+      p.score, p.correct, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
+      p.answered ? Math.round(100 * p.accSum / p.answered) : 0,
+      Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ((DH.MISTAKE_META[c] || {}).label || c) + " ×" + p.mistakes[c]).join("; ")
+    );
+    return base;
+  });
+  return "\uFEFF" + [head].concat(rows).map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
 }
 
 module.exports = {

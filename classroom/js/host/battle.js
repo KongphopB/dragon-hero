@@ -47,6 +47,13 @@
       var party = K.$("hgParty");
       party.innerHTML = K.partyHtml(b.attackers);
       K.setButtons("ถัดไป ▶");
+      if (v.team === "party" && v.partyEvents && v.partyEvents.length) {
+        var L = K.layer();
+        L.className = "hg-layer hg-battle-ev";
+        L.innerHTML = '<div class="hp-callouts">' + v.partyEvents.map(function (e, idx) {
+          return '<div class="hp-ev is-' + K.esc(e.type || "info") + '" style="animation-delay:' + (idx * 0.12) + 's">' + K.esc(e.text) + '</div>';
+        }).join("") + '</div>';
+      }
       if (!b.attackers.length) {
         K.caption('😶 ไม่มีใครส่งคำตอบทัน<span>มอนสเตอร์ยังไม่เสียเลือด</span>', "is-warn");
       }

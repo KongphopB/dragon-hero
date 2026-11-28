@@ -581,6 +581,9 @@ async function partyTest() {
   const bat = await host.next((m) => m.t === "game" && m.phase === "BATTLE");
   ok(bat.partyBoard && bat.partyBoard.length === 2 && bat.partyBoard.every((b) => b.name !== "หมาป่า"), "party board ranks parties by average and excludes Lone Wolves");
   ok(bat.board.some((r) => r.name === "หมาป่า" && r.loneWolf), "Lone Wolves stay on the individual leaderboard");
+  const csvRes = await fetch(BASE + "/api/room/" + rm.code + "/results.csv?key=" + rm.hostToken);
+  const csvTxt = await csvRes.text();
+  ok(csvRes.status === 200 && csvTxt.includes('"ปาร์ตี้","ฉายเดี่ยว"') && csvTxt.includes('"กิลด์ไฟ","ไม่"') && csvTxt.includes('"หมาป่า"') && csvTxt.includes('"","ใช่"'), "party CSV includes party name column and Lone Wolf flag");
   host.send({ t: "host:close" });
 
   // --- 2. Pure unit tests: Priest heal, Mage 2-streak buff, Downed x0.5, Stage refill
