@@ -25,7 +25,7 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 ## Milestone A — Story & in-world questions
 
-## T3 [ ] Storyboard + question pass (doc only, size M)
+## T3 [x] Storyboard + question pass (doc only, size M)
 Write `docs/design/storyboard.md` (Thai for player text, English for notes):
 1. Per stage 1–5: opener (2–4 Thai lines), then one row per bank question of that stage
    (`js/data/questions.js` — read-only in this task): `id` · what the monster does · FBD subject ·

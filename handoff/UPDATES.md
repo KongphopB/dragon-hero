@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T3 — Storyboard + question pass — DONE — 2026-11-28
+- Changed: docs/design/storyboard.md (doc only; zero code changes)
+- Tests: npm test → all passed (server + lab); stamp: ok
+- Checked: n/a (doc only; verified all 36 bank question ids & transfer counts via node script)
+- Decisions: Kept all 36 questions (0 REPLACE needed), proposed sharper monster-driven `t` on 9 passive questions, added funny Thai `win`/`lose` lines for all 36, proposed 3 small `story.js` edits, flagged 2 narrow transfer sub-cases (vertical-angle trap in S5; no multi-body in S5)
+- Questions for lead: none (ready for owner/advisor review while T4–T6 proceed)
+- Commit: see git log (T3: Storyboard + question pass)
+
 ### Owner Direction Update (post-T2) — Ready for Lead — 2026-11-28
 - Changed: docs/design/game-direction.md (no game code touched)
 - Tests: npm test → all passed (no code changes since T2); stamp: ok
