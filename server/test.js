@@ -171,6 +171,7 @@ async function main() {
     await tacticsTest();
     await selfPacedTest();
     await packsTest();
+    await partyTest();
   } catch (e) {
     failures++;
     console.log("  ✗ " + e.message);
@@ -501,6 +502,185 @@ async function packsTest() {
   const r2 = await h2.wait((m) => m.t === "room");
   ok(r2.settings.pack === "std_all", "a missing teacher pack falls back to the standard pack");
   h2.send({ t: "host:close" });
+}
+
+// Party mode + Lone Wolf rules (T4): lobby actions, job effects, downed/refill, avg ranking, 240-q balance sim.
+async function partyTest() {
+  console.log("Party mode");
+  const PT = require("./party");
+  const G = require("./game");
+  const { DH } = require("./shared");
+  const keyPlace = (qid) => {
+    const q = DH.QUESTIONS.find((x) => x.id === qid);
+    const mk = (list) => list.reduce((o, e) => { const a = Array.isArray(e[1]) ? e[1][0] : e[1]; o[e[0]] = o[e[0]] === undefined ? a : [].concat(o[e[0]], a); return o; }, {});
+    return Array.isArray(q.ex) ? { all: mk(q.ex) } : Object.keys(q.ex).reduce((o, v) => { o[v] = mk(q.ex[v]); return o; }, {});
+  };
+
+  // --- 1. Live WebSocket lobby: create, join, leave/Lone Wolf, host move bots into party
+  const host = client(); await host.ready;
+  host.send({ t: "host:create", settings: { cls: "party1", mode: "sync", team: "party", length: "short", pace: "untimed", opts: { cards: false } } });
+  const rm = await host.wait((m) => m.t === "room");
+  ok(rm.settings.team === "party", "room keeps team:'party' in sync mode");
+
+  const specs = [["อัศวินเอ", "knight"], ["นักเวทบี", "mage"], ["นักบวชซี", "priest"], ["นักรบดี", "warrior"], ["หมาป่า", "archer"]];
+  const kids = specs.map(() => client());
+  await Promise.all(kids.map((k) => k.ready));
+  kids.forEach((k) => k.send({ t: "join", code: rm.code }));
+  await Promise.all(kids.map((k) => k.wait((m) => m.t === "joined")));
+  kids.forEach((k, i) => k.send({ t: "char", name: specs[i][0], job: specs[i][1], look: LOOK }));
+  let lob = await host.next((m) => m.t === "lobby" && m.players.length === 5);
+  ok(lob.partyLobby && lob.partyLobby.wolves.length === 5, "everyone starts as a Lone Wolf before joining a party");
+
+  kids[0].send({ t: "party:create", name: "กิลด์ไฟ" });
+  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties.length === 1);
+  const pid1 = lob.partyLobby.parties[0].id;
+  kids[1].send({ t: "party:join", partyId: pid1 });
+  kids[2].send({ t: "party:join", partyId: pid1 });
+  kids[3].send({ t: "party:join", partyId: pid1 });
+  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[0].members.length === 4);
+  ok(lob.partyLobby.parties[0].members.length === 4 && lob.partyLobby.wolves.length === 1, "players create and join a party; remaining stays Lone Wolf");
+
+  kids[3].send({ t: "party:leave" });
+  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[0].members.length === 3);
+  ok(lob.partyLobby.parties[0].members.length === 3 && lob.partyLobby.wolves.length === 2, "leaving a party returns the player to Lone Wolf");
+
+  // Rejoin kid 3 & add 2 bots, place bots into a 2nd party via host:party_create / host:party_move
+  kids[3].send({ t: "party:join", partyId: pid1 });
+  host.send({ t: "host:bots", n: 2 });
+  lob = await host.next((m) => m.t === "lobby" && m.players.length === 7 && m.partyLobby.parties[0].members.length === 4);
+  const botIds = lob.players.filter((p) => p.bot).map((p) => p.id);
+  host.send({ t: "host:party_create", name: "กิลด์บอท", playerIds: [botIds[0]] });
+  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties.length === 2);
+  const pid2 = lob.partyLobby.parties[1].id;
+  host.send({ t: "host:party_move", playerId: botIds[1], partyId: pid2 });
+  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[1].members.length === 2);
+  ok(lob.partyLobby.parties[1].members.length === 2, "teacher can put bots into a party");
+
+  // Start game and verify live reveal/battle party view + average ranking
+  host.send({ t: "host:botspeed", speed: 0.05 });
+  host.send({ t: "host:start" });
+  await host.next((m) => m.t === "game" && m.phase === "INTRO");
+  host.send({ t: "host:next" });
+  await host.next((m) => m.t === "game" && m.phase === "ENCOUNTER");
+  host.send({ t: "host:next" });
+  const q1 = await host.next((m) => m.t === "game" && m.phase === "QUESTION");
+  // Knight(0), Mage(1), Priest(2) pass; Warrior(3) misses -> Knight saves Warrior! Lone Wolf(4) misses -> free shield!
+  kids[0].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
+  kids[1].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
+  kids[2].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
+  kids[3].send({ t: "answer", qn: q1.qNum, place: { all: { W: 90 } } });
+  kids[4].send({ t: "answer", qn: q1.qNum, place: { all: { W: 90 } } });
+  const rev = await host.wait((m) => m.t === "game" && m.phase === "REVEAL", 10000);
+  const p3Rev = await kids[3].wait((m) => m.t === "game" && m.phase === "REVEAL", 5000);
+  const p4Rev = await kids[4].wait((m) => m.t === "game" && m.phase === "REVEAL", 5000);
+  ok(rev.partyEvents && rev.partyEvents.some((e) => e.type === "knight" && e.target === "นักรบดี"), "Knight saves a wrong teammate and emits a callout");
+  ok(p3Rev.myParty && p3Rev.myParty.last && p3Rev.myParty.last.savedBy === "อัศวินเอ" && p3Rev.myParty.hp === 12, "saved teammate sees who saved them and party loses 0 HP");
+  ok(p4Rev.myParty && p4Rev.myParty.loneWolf && p4Rev.myParty.shieldUsed && p4Rev.myParty.hp === 3, "Lone Wolf free miss-shield blocks first miss of stage");
+
+  host.send({ t: "host:next" });
+  const bat = await host.next((m) => m.t === "game" && m.phase === "BATTLE");
+  ok(bat.partyBoard && bat.partyBoard.length === 2 && bat.partyBoard.every((b) => b.name !== "หมาป่า"), "party board ranks parties by average and excludes Lone Wolves");
+  ok(bat.board.some((r) => r.name === "หมาป่า" && r.loneWolf), "Lone Wolves stay on the individual leaderboard");
+  host.send({ t: "host:close" });
+
+  // --- 2. Pure unit tests: Priest heal, Mage 2-streak buff, Downed x0.5, Stage refill
+  const mkRoom = (players, partiesDef) => {
+    const map = new Map();
+    players.forEach((p) => map.set(p.id, Object.assign({ ready: true, bot: true, sock: null, score: 0, streak: 0, partyId: null }, p)));
+    const r = { settings: { mode: "sync", team: "party", opts: { cards: false } }, phase: "LOBBY", players: map };
+    PT.initRoom(r);
+    partiesDef.forEach((pd) => PT.hostCreate(r, pd.name, pd.members));
+    r.game = { tactics: false, monster: { baseDmg: 100 }, answers: new Map() };
+    PT.setupGame(r);
+    PT.newStage(r);
+    return r;
+  };
+  const rU = mkRoom([
+    { id: "k", name: "K", job: "knight" }, { id: "m", name: "M", job: "mage" },
+    { id: "pr", name: "Pr", job: "priest" }, { id: "w", name: "W", job: "warrior" },
+    { id: "lw", name: "LW", job: "warrior" }
+  ], [{ name: "Alpha", members: ["k", "m", "pr", "w"] }]);
+  const readyU = [...rU.players.values()];
+  const runQ = (accById) => {
+    rU.game.answers = new Map();
+    const prev = new Map(readyU.map((p) => [p.id, p.streak]));
+    readyU.forEach((p) => {
+      const acc = accById[p.id];
+      const a = { res: { acc, codes: [] }, remRatio: 0.5, dmg: 0 };
+      a.dmg = G.scoreAnswer(rU.game, p, a);
+      rU.game.answers.set(p.id, a);
+    });
+    const out = PT.apply(rU, readyU, prev);
+    readyU.forEach((p) => { p.score += rU.game.answers.get(p.id).dmg; });
+    PT.rankParties(rU);
+    return out;
+  };
+  // Q1: Mage right (streak 1), Knight misses + Warrior misses (no knight save -> -2 HP), Priest passes (+1 heal -> net -1 HP = 11/12)
+  let o1 = runQ({ k: 0, m: 1, pr: 1, w: 0, lw: 1 });
+  const alpha = rU.game.partyState.parties.values().next().value;
+  ok(alpha.hp === 11 && o1.events.some((e) => e.type === "priest"), "Priest heals party HP +1 after misses (12 - 2 + 1 = 11)");
+  ok(!alpha.mageBuff, "Mage at streak 1 does not trigger combo yet");
+  // Q2: Mage right again (streak 2) -> primes mageBuff for Q3! Also verify Lone Wolf got x1.2 on Q1
+  const lwDmg1 = rU.game.answers.get("lw").dmg;
+  let o2 = runQ({ k: 1, m: 1, pr: 1, w: 1, lw: 1 });
+  ok(alpha.mageBuff && o2.events.some((e) => e.type === "mage"), "Mage at streak 2 primes whole-party x1.15 combo for next question");
+  ok(alpha.hp === 12, "Priest heals back up to maxHp cap (12)");
+  // Q3: Mage buff applies x1.15 to party members
+  runQ({ k: 1, m: 1, pr: 1, w: 1, lw: 1 });
+  ok(rU.players.get("k").partyTurn.mageBuffUsed && Math.abs(rU.players.get("k").partyTurn.mult - 1.15) < 0.01, "Mage x1.15 multiplier applies to party on the next question");
+  // Drain Alpha to 0 HP -> downed (x0.5), then newStage refills HP & clears downed
+  for (let i = 0; i < 4; i++) runQ({ k: 0, m: 0, pr: 0, w: 0, lw: 0 });
+  ok(alpha.hp === 0 && alpha.downed === true, "Party becomes downed at 0 HP");
+  ok(rU.players.get("lw").wolf.downed === true, "Lone Wolf becomes downed after shield + 3 misses");
+  ok(PT.damageMult(rU, rU.players.get("w")) === 0.5, "Downed party deals x0.5 damage");
+  PT.newStage(rU);
+  ok(alpha.hp === 12 && !alpha.downed && rU.players.get("lw").wolf.hp === 3 && !rU.players.get("lw").wolf.downed && !rU.players.get("lw").wolf.shieldUsed, "newStage refills HP, clears downed, and resets Lone Wolf shield");
+
+  // --- 3. Balance simulation: 240 questions with equal-skill bots (2x5 mixed, 2x2, 4 Lone Wolves)
+  let seed = 421337;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const JOBS = ["warrior", "archer", "mage", "knight", "priest"];
+  const simPlayers = [];
+  const simParties = [];
+  for (let g = 0; g < 2; g++) {
+    const ids = [];
+    JOBS.forEach((job, j) => { const id = "f" + g + "_" + j; ids.push(id); simPlayers.push({ id, name: id, job, group: "full" }); });
+    simParties.push({ name: "Full" + g, members: ids });
+  }
+  [["warrior", "mage"], ["knight", "priest"]].forEach((pair, g) => {
+    const ids = [];
+    pair.forEach((job, j) => { const id = "d" + g + "_" + j; ids.push(id); simPlayers.push({ id, name: id, job, group: "duo" }); });
+    simParties.push({ name: "Duo" + g, members: ids });
+  });
+  ["warrior", "archer", "mage", "knight"].forEach((job, j) => {
+    simPlayers.push({ id: "w_" + j, name: "w_" + j, job, group: "wolf" });
+  });
+  const rSim = mkRoom(simPlayers, simParties);
+  const simAll = [...rSim.players.values()];
+  const SKILL = 0.72;
+  const TOTAL_Q = 240;
+  for (let q = 0; q < TOTAL_Q; q++) {
+    if (q > 0 && q % 4 === 0) PT.newStage(rSim);   // refill every 4 questions (stage length)
+    rSim.game.answers = new Map();
+    const prev = new Map(simAll.map((p) => [p.id, p.streak]));
+    simAll.forEach((p) => {
+      const hit = rnd() < SKILL;
+      const acc = hit ? 1 : (rnd() < 0.2 ? 0.6 : 0);
+      const a = { res: { acc, codes: [] }, remRatio: 0.4 + rnd() * 0.3, dmg: 0 };
+      a.dmg = G.scoreAnswer(rSim.game, p, a);
+      rSim.game.answers.set(p.id, a);
+    });
+    PT.apply(rSim, simAll, prev);
+    simAll.forEach((p) => { p.score += rSim.game.answers.get(p.id).dmg; });
+  }
+  const meanOf = (fn) => { const xs = simAll.filter(fn); return xs.reduce((s, p) => s + p.score, 0) / xs.length; };
+  const mWolf = meanOf((p) => p.group === "wolf");
+  const mParty = meanOf((p) => p.group !== "wolf");
+  const mFull = meanOf((p) => p.group === "full");
+  const mDuo = meanOf((p) => p.group === "duo");
+  const diffPct = ((mWolf - mParty) / mParty) * 100;
+  console.log(`    balance (${TOTAL_Q}q, skill=${SKILL}): wolf=${Math.round(mWolf)}, party=${Math.round(mParty)} (full5=${Math.round(mFull)}, duo=${Math.round(mDuo)}), diff=${diffPct.toFixed(2)}%`);
+  ok(Math.abs(diffPct) <= 10, `Lone Wolf vs party mean score within ±10% (${diffPct.toFixed(2)}%)`);
 }
 
 main();

@@ -4,6 +4,7 @@
 const crypto = require("crypto");
 const { DH } = require("./shared");
 const game = require("./game");
+const party = require("./party");
 const { cleanPack } = require("./packs");
 
 const MAX_ROOMS = 200;
@@ -66,10 +67,12 @@ function cleanLook(raw, job) {
 function cleanSettings(s) {
   s = s || {};
   const o = s.opts || {};
+  const mode = s.mode === "self" ? "self" : "sync";
   return {
     cls: String(s.cls || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 30),
     pack: String(s.pack || "std_all").slice(0, 40),
-    mode: s.mode === "self" ? "self" : "sync",
+    mode,
+    team: mode === "sync" && s.team === "party" ? "party" : "solo",
     length: ["short", "medium", "long"].indexOf(s.length) >= 0 ? s.length : "medium",
     pace: ["normal", "slow", "untimed"].indexOf(s.pace) >= 0 ? s.pace : "normal",
     opts: { cards: o.cards !== false, hideWrong: o.hideWrong !== false, autoNext: !!o.autoNext, sound: o.sound !== false }
@@ -96,6 +99,7 @@ class Room {
     this.pushTimer = null;
     this.progressTimer = null;
     this.game = null;
+    party.initRoom(this);
     rooms.set(this.code, this);
   }
 
@@ -105,16 +109,20 @@ class Room {
     let creating = 0;
     this.players.forEach((p) => {
       if (!p.ready) { creating++; return; }
-      list.push({ id: p.id, name: p.name, job: p.job, look: p.look, online: p.bot || !!p.sock, bot: !!p.bot });
+      list.push({ id: p.id, name: p.name, job: p.job, look: p.look, online: p.bot || !!p.sock, bot: !!p.bot, partyId: p.partyId || null });
     });
-    return { t: "lobby", code: this.code, phase: this.phase, settings: this.settings, players: list, creating };
+    const out = { t: "lobby", code: this.code, phase: this.phase, settings: this.settings, players: list, creating };
+    if (party.isActive(this)) out.partyLobby = party.lobbyView(this);
+    return out;
   }
 
   playerView(p) {
-    return {
+    const out = {
       t: "you", id: p.id, phase: this.phase, ready: p.ready, name: p.name, job: p.job, look: p.look,
-      cls: this.settings.cls, count: this.readyCount()
+      cls: this.settings.cls, count: this.readyCount(), team: this.settings.team, partyId: p.partyId || null
     };
+    if (party.isActive(this)) out.partyLobby = party.lobbyView(this);
+    return out;
   }
 
   readyCount() { let n = 0; this.players.forEach((p) => { if (p.ready) n++; }); return n; }
@@ -126,7 +134,13 @@ class Room {
       this.pushTimer = null;
       if (this.host) this.host.sendJson(this.hostView());
       const count = this.readyCount();
-      this.players.forEach((p) => { if (p.sock && p.ready) p.sock.sendJson({ t: "count", count }); });
+      const pl = this.phase === "LOBBY" && party.isActive(this) ? party.lobbyView(this) : null;
+      this.players.forEach((p) => {
+        if (!p.sock || !p.ready) return;
+        const msg = { t: "count", count };
+        if (pl) { msg.partyLobby = pl; msg.partyId = p.partyId || null; }
+        p.sock.sendJson(msg);
+      });
     }, 150);
   }
 
@@ -146,7 +160,7 @@ class Room {
     if (!p) {
       if (this.phase !== "LOBBY") return { error: "started" };
       if (this.players.size >= MAX_PLAYERS) return { error: "full" };
-      p = { id: "p" + this.nextId++, token: token(), name: "", job: "warrior", look: null, ready: false, sock: null, joinedAt: Date.now() };
+      p = { id: "p" + this.nextId++, token: token(), name: "", job: "warrior", look: null, ready: false, sock: null, partyId: null, joinedAt: Date.now() };
       this.players.set(p.id, p);
     }
     if (p.sock && p.sock !== sock) p.sock.close(4001);   // same student opened a second tab
@@ -176,13 +190,14 @@ class Room {
     p.sock = null;
     if (this.game) game.playerLeft(this);
     // Someone who never finished their character just drops out; others wait to reconnect.
-    if (!p.ready) this.players.delete(p.id);
+    if (!p.ready) { party.leave(this, p); this.players.delete(p.id); }
     this.push();
   }
 
   kick(id) {
     const p = this.players.get(id);
     if (!p) return;
+    party.leave(this, p);
     this.kicked.add(p.token);
     this.players.delete(id);
     if (p.sock) { p.sock.sendJson({ t: "kicked" }); p.sock.close(4002); }
@@ -238,7 +253,7 @@ class Room {
   backToLobby() {
     game.stop(this);
     this.phase = "LOBBY";
-    this.players.forEach((p) => { if (p.sock) p.sock.sendJson(this.playerView(p)); });
+    this.players.forEach((p) => { p.wolf = null; p.partyTurn = null; if (p.sock) p.sock.sendJson(this.playerView(p)); });
     this.push();
   }
 
@@ -302,8 +317,11 @@ function handle(sock, text) {
     else if (m.t === "host:settings") {
       // the question pack is fixed when the room is made (a teacher pack travels with host:create)
       room.settings = Object.assign(cleanSettings(m.settings), { pack: room.settings.pack, packName: room.settings.packName });
+      room.players.forEach((p) => { if (p.sock && room.phase === "LOBBY") p.sock.sendJson(room.playerView(p)); });
       room.push();
     }
+    else if (m.t === "host:party_move") { party.move(room, m.playerId, m.partyId); room.push(); }
+    else if (m.t === "host:party_create") { party.hostCreate(room, m.name, m.playerIds); room.push(); }
     else if (m.t === "host:close") room.close();
     return;
   }
@@ -313,7 +331,20 @@ function handle(sock, text) {
   else if ((m.t === "card" || m.t === "ult" || m.t === "draft") && room.game) game.act(room, p, m);
   else if (m.t === "next" && room.game) game.playerNext(room, p);
   else if (m.t === "char" && room.phase === "LOBBY") room.setChar(p, m);
-  else if (m.t === "unready" && room.phase === "LOBBY") { p.ready = false; sock.sendJson(room.playerView(p)); room.push(); }
+  else if (m.t === "unready" && room.phase === "LOBBY") { party.leave(room, p); p.ready = false; sock.sendJson(room.playerView(p)); room.push(); }
+  else if (m.t === "party:create" && room.phase === "LOBBY") {
+    const r = party.create(room, p, m.name);
+    if (r.error) sock.sendJson({ t: "party_error", message: r.error });
+    else { sock.sendJson(room.playerView(p)); room.push(); }
+  } else if (m.t === "party:join" && room.phase === "LOBBY") {
+    const r = party.join(room, p, m.partyId);
+    if (r.error) sock.sendJson({ t: "party_error", message: r.error });
+    else { sock.sendJson(room.playerView(p)); room.push(); }
+  } else if (m.t === "party:leave" && room.phase === "LOBBY") {
+    party.leave(room, p);
+    sock.sendJson(room.playerView(p));
+    room.push();
+  }
 }
 
 function onClose(sock) {

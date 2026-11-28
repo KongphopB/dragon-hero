@@ -13,6 +13,7 @@
 const { DH } = require("./shared");
 const T = require("./tactics");
 const S = require("./selfpaced");
+const PT = require("./party");
 
 const LENGTHS = { short: [1, 1, 1, 2, 3], medium: null, long: [3, 3, 3, 4, 5] };
 const PACE = { normal: 1, slow: 1.5, untimed: 0 };
@@ -110,6 +111,7 @@ function initStage(room) {
   };
   g.qInStage = 0;
   if (g.tactics) T.newStage(room);
+  if (g.partyState) PT.newStage(room);
 }
 
 function bossPhase(m) {
@@ -139,6 +141,7 @@ function setPhase(room, phase, autoMs, next) {
 function start(room) {
   room.game = newGame(room);
   if (room.settings.mode === "self") return S.start(room);
+  if (PT.isActive(room)) PT.setupGame(room);
   initStage(room);
   setPhase(room, "INTRO", INTRO_MS, () => encounter(room));
 }
@@ -243,14 +246,20 @@ function reveal(room) {
   let total = 0, full = 0, part = 0, wrong = 0, accSum = 0;
   const codeCount = {};
   // with tactics, cards / intent / hearts / class shield decide each answer's damage first
+  const prevStreaks = g.partyState ? new Map(ready.map((p) => [p.id, p.streak || 0])) : null;
   const tac = g.tactics ? T.resolveRound(room, ready) : null;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
     p.lastDmg = 0;
     p.lastRes = null;
     if (!a) { if (!tac) p.streak = 0; return; }
-    const dmg = tac ? a.dmg + (a.meteor || 0) : scoreAnswer(g, p, a);
-    a.dmg = dmg;
+    a.dmg = tac ? a.dmg + (a.meteor || 0) : scoreAnswer(g, p, a);
+  });
+  const partyOut = g.partyState ? PT.apply(room, ready, prevStreaks) : null;
+  ready.forEach((p) => {
+    const a = g.answers.get(p.id);
+    if (!a) return;
+    const dmg = a.dmg;
     p.lastDmg = dmg;
     p.lastRes = a;
     p.score += dmg;
@@ -276,7 +285,8 @@ function reveal(room) {
       code: c, count: codeCount[c], label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || ""
     })),
     arrows: classArrows(g),
-    tactics: tac
+    tactics: tac,
+    party: partyOut
   };
   g.history.push({ qNum: g.qNum, id: g.q.id, t: g.q.t, tg: g.q.tg, topic: g.q.topic, stage: m.stage, full, part, wrong, noAnswer: ready.length - n, avgAcc: g.reveal.avgAcc });
   g.battle = buildBattle(room, Math.max(0, total), tac);
@@ -356,6 +366,7 @@ function rank(room) {
   list.forEach((p) => { p.prevRank = p.rank || 0; });
   list.sort((a, b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name));
   list.forEach((p, i) => { p.rank = i + 1; });
+  if (room.game && room.game.partyState) PT.rankParties(room);
   return list;
 }
 
@@ -455,10 +466,16 @@ function standings(room) {
 }
 
 function leaderboard(room, n) {
-  return standings(room).slice(0, n).map((p) => ({
-    id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
-    lastDmg: p.lastDmg, correct: p.correct, answered: p.answered
-  }));
+  const ps = room.game && room.game.partyState;
+  return standings(room).slice(0, n).map((p) => {
+    const pt = ps && p.partyId ? ps.parties.get(p.partyId) : null;
+    const row = {
+      id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
+      lastDmg: p.lastDmg, correct: p.correct, answered: p.answered
+    };
+    if (ps) { row.partyId = pt ? pt.id : null; row.partyName = pt ? pt.name : null; row.loneWolf = !pt; }
+    return row;
+  });
 }
 
 // Teacher screen: everything about the class, plus the answer key once it is time to show it.
@@ -479,6 +496,12 @@ function hostView(room) {
     v.walkers = all.slice(0, 5).map((p) => ({ name: p.name, job: p.job, look: p.look }));
   }
   v.tactics = g.tactics;
+  if (g.partyState) {
+    v.team = "party";
+    v.parties = PT.partiesView(room);
+    if (ph === "REVEAL" || ph === "BATTLE") v.partyEvents = g.partyState.lastEvents;
+    if (ph === "BOARD" || ph === "BATTLE" || ph === "FINAL" || ph === "SUMMARY") v.partyBoard = g.partyState.board;
+  }
   if (g.tactics && (ph === "QUESTION" || ph === "REVEAL")) {
     v.intent = T.intentInfo(g);
     v.shieldNeed = T.SHIELD_RATE;
@@ -525,6 +548,10 @@ function playerView(room, p) {
     t: "game", phase: ph, now: now(), autoAt: g.autoAt, qNum: g.qNum, qTotal: g.qTotal, monster: monsterView(g.monster),
     score: p.score || 0, rank: p.rank || 0, players: [...room.players.values()].filter((x) => x.ready).length, streak: p.streak || 0
   };
+  if (g.partyState) {
+    v.team = "party";
+    v.myParty = PT.playerPartyView(room, p);
+  }
   if (g.tactics) {
     v.tac = T.playerTactics(room, p);
     if (ph === "REVEAL") { v.tac.last = p.tac; v.tac.round = g.reveal && g.reveal.tactics ? { shield: g.reveal.tactics.shield, shieldPct: g.reveal.tactics.shieldPct, effect: g.reveal.tactics.effect } : null; }

@@ -43,7 +43,7 @@ Write `docs/design/storyboard.md` (Thai for player text, English for notes):
 
 ## Milestone B — Classroom Party mode + 🐺 Lone Wolf
 
-## T4 [ ] Party rules on the server (size M)
+## T4 [x] Party rules on the server (size M)
 - New room setting `team: "solo" | "party"` (only used when `mode === "sync"`). Default `"solo"` = today, unchanged.
 - New `server/party.js`, pure functions, all numbers as constants at the top:
   - **Parties:** 2–5 players, formed in the lobby (create with a name / join / 🐺 Lone Wolf). Anyone not in a party

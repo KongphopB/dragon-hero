@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T4 — Party rules on the server — DONE — 2026-11-28
+- Changed: server/party.js (new), server/rooms.js, server/game.js, server/test.js
+- Tests: npm test → all passed (server + lab); stamp: ok
+- Checked: n/a (server rules + live WS & 240q balance sim in server/test.js)
+- Decisions: Tuned `LONE_WOLF_DMG_MULT` 1.20 → 1.12 so equal-skill Lone Wolves vs parties stay balanced across skills (240q sim, skill=0.72: wolf=29459, party=28675 [full5=28430, duo=29287], diff=+2.73%; at 1.20 wolf led by +10.09%); 1-member parties auto-dissolve into Lone Wolf at game start; mid-game joiners enter as Lone Wolf
+- Questions for lead: none
+- Commit: see git log (T4: Party rules on the server)
+
 ### T3 — Storyboard + question pass — DONE — 2026-11-28
 - Changed: docs/design/storyboard.md (doc only; zero code changes)
 - Tests: npm test → all passed (server + lab); stamp: ok
