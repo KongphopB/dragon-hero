@@ -804,3 +804,22 @@ body.danger-edge::after {
 .story-step { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
   background: rgba(245,197,66,.16); border: 1px solid rgba(245,197,66,.45); color: var(--gold, #f5c542); vertical-align: middle; }
 .boss-heal { margin-top: 6px; font-weight: 700; color: #fb7185; }
+
+/* Zone quest board (js/ui/screens/zone-board.js) and work quests */
+.zb-open { margin: 6px 0 8px; }
+.zb-progress { font-size: 13px; opacity: .9; margin: 4px 0 8px; }
+.zb-quest { position: relative; text-align: left; }
+.zb-quest.is-done { opacity: .55; }
+.zb-quest.is-locked { opacity: .35; }
+.zb-type { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-top: 3px; }
+.zb-type.is-work { background: rgba(74,222,128,.15); border: 1px solid rgba(74,222,128,.5); color: #86efac; }
+.zb-type.is-hunt { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.5); color: #fca5a5; }
+.zb-stamp { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #4ade80; transform: rotate(8deg); }
+.work-slot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.work-prop { width: 96px; height: 96px; image-rendering: pixelated; }
+.work-slot.work-done .work-prop { animation: work-done .6s ease-out both; }
+.work-slot.work-fail .work-prop { filter: grayscale(.6) brightness(.8); }
+@keyframes work-done { 0% { transform: translateY(0); } 40% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
+.work-fill { background: linear-gradient(90deg, #22c55e, #86efac) !important; }
+.quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
+.quest-reward.is-none { color: #94a3b8; font-weight: 600; }

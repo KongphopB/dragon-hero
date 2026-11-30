@@ -44,31 +44,19 @@
           '</div>' +
         '</div>' +
 
-        '<div class="gh-board-head">' +
-          '<b>📋 บอร์ดเควสกิลด์ — ด่านต่อไป: ' + DH.esc(nextSt.name.split(" (")[0]) + '</b>' +
-          '<span>เลือก 1 จาก 3 ใบเควส (โจทย์ด่านหน้าเหมือนกัน ต่างกันที่เรื่องย่อยและของรางวัล)</span>' +
-        '</div>' +
-        '<div class="gh-quests">' + notes.map(function (q, i) {
-          var meta = DH.QUESTS && DH.QUESTS.rewards[q.reward];
-          return '<button type="button" class="gh-quest-note" data-quest="' + DH.esc(q.id) + '" style="animation-delay:' + (i * 0.08) + 's">' +
-            '<div class="gh-q-top">' +
-              (DH.NPCS ? DH.NPCS.portraitHtml(q.who, { size: "sm" }) : '') +
-              '<div class="gh-q-head">' +
-                '<div class="gh-q-title">' + q.icon + ' ' + DH.esc(q.title) + '</div>' +
-                rewardTag(q.reward) +
-              '</div>' +
-            '</div>' +
-            '<div class="gh-q-flav">' + DH.esc(q.flavour) + '</div>' +
-            (meta ? '<div class="gh-q-desc">' + DH.esc(meta.desc) + '</div>' : '') +
-          '</button>';
-        }).join("") + '</div>' +
+        '<button type="button" class="btn-pri" id="btnLeaveGuild" style="width:100%;margin-top:12px">🗺️ ออกเดินทางสู่เขตถัดไป: ' + DH.esc(nextSt.subtitle.split(" · ")[0]) + ' ▶</button>' +
       '</div>';
     },
 
-    bind: function () {
-      document.querySelectorAll("[data-quest]").forEach(function (b) {
-        b.onclick = function () { DH.Game.pickQuest(b.dataset.quest); };
-      });
+    bind: function (g) {
+      var b = document.getElementById("btnLeaveGuild");
+      if (b) b.onclick = function () { DH.Game.leaveGuild(); };
+      // the rank-up scene plays once per visit to the guild
+      if (!g || g.rankScene === g.stageIdx || !DH.Cutscene || !DH.CUTSCENES || DH.Cutscene.playing) return;
+      g.rankScene = g.stageIdx;
+      var c = DH.Game.getChar();
+      DH.Cutscene.play(DH.CUTSCENES.rankUp(DH.STAGES[g.stageIdx].monsterId, g.rankFrom || g.rank, g.rankTo || g.rank, { name: c.name }),
+        { hero: { look: c.look, job: c.job, name: c.name } });
     }
   });
 })(window);

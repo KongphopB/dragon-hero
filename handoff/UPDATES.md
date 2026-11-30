@@ -14,6 +14,30 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### Lead: cutscenes, contact-point FBD, difficulty curve — 2026-11-30
+- Owner review: no cutscenes, wrong backgrounds (shop sign in the slime field), text-page prologue, friction drawn from the
+  centre, easy dragon questions. Fixed:
+  - FBD board: N and f start at the contact point (`forceOrigin` in fbd-board.js); drag angle still from the centre.
+  - Difficulty rubric (scratch script): stage averages 1.3 / 1.9 / 2.9 / 4.2 / 5.5 after rewriting 5 dragon questions as
+    tilted-axis decompositions / angles from the vertical / slanted pull with friction (same ids, graded 100% by key).
+  - Cutscene player `js/ui/cutscene.js` (+ css/cutscene.css): walk, talk, subtitles, browser Thai voice (file override via
+    DH.VOICE_FILES), title cards, camera, fx, skip; portrait phones put subtitles under the frame.
+  - Scripts `js/data/cutscenes.js`: opening film (replaces text pages), every quest's on-site intro (NPC leads you to the
+    problem) and outro (job done or failed, thanks, report to Mew / guild pigeon), rank-up at the guild by Brun.
+  - Locations `js/data/scenes.js`: painted guild hall; guild front = town-square art. New NPC: ผู้ใหญ่บ้านกระรอก.
+  - Townsfolk NPCs carry no weapon (`noWeapon`). Voice script for recording: docs/story/voice-script.md (98 lines).
+- Tests: all passed. Checked in the browser (desktop + 375px): film, shop sign, veg cart + report, slime/goblin hunts, rank-up.
+- Not done yet: boss intro/after scenes are still cards; classroom has no cutscenes.
+
+### Lead: zone quest boards replace the minion trails — 2026-11-30
+- Owner: "questions have nothing to do with the monster; what you take is what you meet; monster after monster is boring".
+- `js/data/zones.js`: per zone 3 quests (2 work with no monster + 1 hunt), pick 2, then the zone boss. Each quest and boss has
+  its own question pool (every question in play is assigned). Work quests show the quest object, have no monster intent,
+  skip the battle clip, ask every question in story order, and give their reward only on success.
+- New: ZONE_BOARD (zone-board.js), QUEST_DONE (stage-end.js); guild hall is rank-up only + "next zone". trails.js removed.
+- 5 new questions (veg cart, shop sign, snow wolf); in play 56. Tests: all passed (new "Zones" suite). Checked in the browser:
+  board, cart work quest, slime hunt, boss card, 375px board. Classroom unchanged.
+
 ### Lead: 22 new questions + zone sub-stages — 2026-11-30
 - Bank: 22 new questions for stages 2-5 (guild props, no monster pictures), each graded 100% by its own key and checked
   against typical mistakes (N_VERTICAL, FRICTION_DIR, EXTRA_FORCE, COMPONENT_SIGN). In play: 51 (11/10/10/10/10), parked 11.

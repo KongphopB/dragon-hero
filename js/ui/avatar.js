@@ -177,7 +177,7 @@
       var isPointBack = look.coat === "point";
       var ptRole = isPointBack ? "coat2skin" : undefined;
       var overOutfitBack = look.markings === "belly" || look.markings === "socks" || look.markings === "chest_v";
-      html += img(wKey, pal, "px-bob lyr-weapon", grip);
+      if (!opts.noWeapon) html += img(wKey, pal, "px-bob lyr-weapon", grip);
       html += walkLayer("body_back", pal, "px-bob lyr-torso");
       html += walkLayer(coatSprite(look.coat, true, true), pal, "px-bob lyr-torso", "coat");
       if (overOutfitBack) html += walkLayer(markSprite(look.markings, true), pal, "px-bob lyr-torso", "mark");
@@ -194,9 +194,11 @@
       if (look.ears && look.ears !== "elf") html += walkLayer(earSprite(look.ears, true), pal, "px-bob lyr-head", ptRole);
       html += walkLayer(hornSprite(look.horns, true), pal, "px-bob lyr-head");
       if (look.hat) html += walkLayer(pickSprite("hat_" + look.hat + "_back", "hat_" + look.hat), pal, "px-bob lyr-hat", "hat");
-      html += img(wKey + "_back", pal, "px-bob lyr-torso");
+      if (!opts.noWeapon) html += img(wKey + "_back", pal, "px-bob lyr-torso");
     } else {
       frontLayers(look, job).forEach(function (l) {
+        // opts.noWeapon: townsfolk in cutscenes and portraits carry no weapon
+        if (opts.noWeapon && (l.weapon || l.name === wKey + "_back")) return;
         var st = l.weapon ? grip : (l.style || "");
         if (l.blink) { if (!opts.walking && !opts.still) html += img(l.name, pal, l.cls, st, l.palRole, l.clearEyes); }
         else if (l.walk) html += walkLayer(l.name, pal, l.cls, l.palRole);

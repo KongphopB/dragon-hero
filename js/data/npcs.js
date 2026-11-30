@@ -25,7 +25,7 @@
     },
     // หัวหน้าบรุน: old brown bear with an eyepatch and heavy knight armour
     brun: {
-      id: "brun", name: "หัวหน้าบรุน", role: "หัวหน้ากิลด์", job: "knight",
+      id: "brun", armed: true, name: "หัวหน้าบรุน", role: "หัวหน้ากิลด์", job: "knight",
       look: v3({
         race: "bear", head: "bear", ears: "bear", tail: "bear",
         skin: "#7a5036", eyes: "sharp", eyeColor: "#483020", mouth: "flat",
@@ -36,7 +36,7 @@
     },
     // ปาร์ตี้ดาบเงิน: silver fox, owl, and rhino-like grey bear
     silver_fox: {
-      id: "silver_fox", name: "หัวหน้าดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "archer",
+      id: "silver_fox", armed: true, name: "หัวหน้าดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "archer",
       look: v3({
         race: "fox", head: "fox", ears: "fox", tail: "fox",
         skin: "#b8c6d8", eyes: "sharp", eyeColor: "#38a8f0", mouth: "smile",
@@ -44,7 +44,7 @@
       })
     },
     silver_owl: {
-      id: "silver_owl", name: "นักเวทดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "mage",
+      id: "silver_owl", armed: true, name: "นักเวทดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "mage",
       look: v3({
         race: "owl", head: "owl", ears: "owl", tail: "owl",
         skin: "#8c6244", eyes: "normal", eyeColor: "#e8b024", mouth: "smile",
@@ -52,7 +52,7 @@
       })
     },
     silver_rhino: {
-      id: "silver_rhino", name: "อัศวินดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "knight",
+      id: "silver_rhino", armed: true, name: "อัศวินดาบเงิน", role: "ปาร์ตี้ดาบเงิน (แรงก์ S)", job: "knight",
       look: v3({
         race: "bear", head: "bear", ears: "bear", tail: "bear", horns: "small",
         skin: "#788290", eyes: "sharp", eyeColor: "#384252", mouth: "flat",
@@ -68,6 +68,17 @@
         beard: "goatee", hairColor: "#dcd2be",
         hat: "leaf", hatColor: "#5e8c48",
         outfit: "tunic", main: "#5e8c48", trim: "#c89b52", accColor: "#c89b52"
+      })
+    },
+    // ผู้ใหญ่บ้านกระรอก: squirrel village chief (mouse face + big fluffy tail, ginger fur) — on-site NPC in the forest
+    squirrel_chief: {
+      id: "squirrel_chief", name: "ผู้ใหญ่บ้านกระรอก", role: "หมู่บ้านกระรอกบนต้นสน", job: "archer",
+      look: v3({
+        race: "mouse", head: "mouse", ears: "mouse", tail: "fluff",
+        skin: "#c8743a", coat: "urajiro", coatColor2: "#f6e3c6", eyes: "big", eyeColor: "#3b2412", mouth: "cat",
+        beard: "mustache", hairColor: "#e8d8c0",
+        hat: "leaf", hatColor: "#4d7c3a",
+        outfit: "bard", main: "#6b8e3d", trim: "#d9a441", accColor: "#d9a441"
       })
     },
     // เชเช: lizard/dragonkin merchant
@@ -111,7 +122,7 @@
   function onePortrait(npc, cls) {
     if (!npc || !DH.Avatar) return "";
     return '<span class="npc-portrait ' + (cls || "") + '" title="' + DH.esc(npc.name) + '">' +
-      DH.Avatar.render(npc.look, npc.job, { still: true, noPet: true }) +
+      DH.Avatar.render(npc.look, npc.job, { still: true, noPet: true, noWeapon: !npc.armed }) +
     '</span>';
   }
 

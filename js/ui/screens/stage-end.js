@@ -82,28 +82,40 @@
     }
   });
 
-  // TRAIL_CLEAR: a minion on the way to the zone boss fell or ran off (js/data/trails.js). One tap to go on.
-  DH.Screens.scene("TRAIL_CLEAR", {
+  // QUEST_DONE: a zone quest ended (js/data/zones.js). Back to the zone's quest board.
+  DH.Screens.scene("QUEST_DONE", {
     html: function (g, charDraft) {
-      var m = g.monster, won = !!g.trailWon;
-      var nextIsBoss = (m.trailIdx || 0) + 1 >= (m.trailLen || 0);
-      return '<div class="scene-stage stage-' + DH.esc(m.id) + '">' +
+      var m = g.monster, lq = g.lastQuest || {}, won = !!lq.won;
+      var z = DH.ZONES && DH.ZONES[m.zoneId];
+      var left = z ? Math.max(0, (z.pick || 2) - (g.zoneDone || []).length) : 0;
+      var target = m.work
+        ? '<div class="monster-slot work-slot ' + (won ? "work-done" : "work-fail") + '"><img class="work-prop" src="' + DH.esc(m.sprite) + '" alt=""><div class="monster-shadow"></div></div>'
+        : K.monsterHtml(m, won ? "anim-mon-dead" : "anim-mon-flee");
+      return '<div class="scene-stage stage-' + DH.esc(m.zoneId || m.id) + '">' +
           '<img class="scene-bg" src="' + DH.esc(m.bg) + '">' +
           '<div class="actors-row">' +
             '<div class="actor-unit anim-walk">' + DH.Avatar.render(charDraft.look, charDraft.job) + '<div class="actor-tag">' + DH.esc(charDraft.name) + '</div></div>' +
-            K.monsterHtml(m, won ? "anim-mon-dead" : "anim-mon-flee") +
+            target +
           '</div>' +
         '</div>' +
         '<div class="rpg-card ab-card" style="margin-top:10px;border-color:' + (won ? "var(--ok)" : "var(--warn)") + '">' +
-          '<div class="ab-head">' + (won ? '💥 <b>โค่น ' + DH.esc(m.name) + ' สำเร็จ!</b>' : '💨 <b>' + DH.esc(m.name) + ' หนีไปแล้ว</b>') + '</div>' +
+          '<div class="ab-head">' + (won ? '✅ <b>เควสสำเร็จ!</b> ' : '😓 <b>เควสไม่สำเร็จ</b> ') + DH.esc(m.subtitle) + '</div>' +
           '<div class="story-line">' + DH.esc(won ? m.winLine : m.escLine) + '</div>' +
-          '<button type="button" class="btn-pri" id="btnTrail" style="margin-top:10px;width:100%">' +
-            (nextIsBoss ? '🔥 มุ่งหน้าสู่บอส ▶' : '🗺️ เดินหน้าต่อ ▶') + '</button>' +
+          (lq.msg ? '<div class="quest-reward">🎁 ' + DH.esc(lq.msg) + '</div>' : (won ? '' : '<div class="quest-reward is-none">ไม่ได้รางวัลเควสนี้</div>')) +
+          '<button type="button" class="btn-pri" id="btnBoard" style="margin-top:10px;width:100%">' +
+            (left ? '📋 กลับบอร์ดเควส (เหลือ ' + left + ' เควส)' : '🔥 กลับบอร์ดเควส · บอสพร้อมแล้ว') + '</button>' +
         '</div>';
     },
-    bind: function () {
-      var b = document.getElementById("btnTrail");
-      if (b) b.onclick = function () { DH.Game.nextTrail(); };
+    bind: function (g) {
+      var b = document.getElementById("btnBoard");
+      if (b) b.onclick = function () { DH.Game.backToBoard(); };
+      var lq = g && g.lastQuest;
+      if (!lq || lq.played || !DH.Cutscene || !DH.CUTSCENES || DH.Cutscene.playing) return;
+      lq.played = true;
+      var zone = g.monster.zoneId, zq = DH.ZONES[zone].quests.filter(function (q) { return q.id === lq.id; })[0];
+      if (!zq) return;
+      var c = DH.Game.getChar();
+      DH.Cutscene.play(DH.CUTSCENES.questOutro(zone, zq, lq.won, lq.msg, { name: c.name }), { hero: { look: c.look, job: c.job, name: c.name } });
     }
   });
 })(window);

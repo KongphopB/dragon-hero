@@ -18,7 +18,7 @@
   var EXHAUSTED_MULT = 0.5;
   var SAVE_KEY = "dh_solo_run";
   // Phases worth resuming after a refresh; LOBBY/SUMMARY just start fresh.
-  var RESUMABLE = ["INTRO", "ENCOUNTER", "QUESTION", "REVEAL", "BATTLE", "MON_DEFEAT", "MON_ESCAPE", "TRAIL_CLEAR", "GUILD_HALL", "VICTORY", "DEFEAT"];
+  var RESUMABLE = ["INTRO", "ENCOUNTER", "QUESTION", "REVEAL", "BATTLE", "MON_DEFEAT", "MON_ESCAPE", "ZONE_BOARD", "QUEST_DONE", "GUILD_HALL", "VICTORY", "DEFEAT"];
   var lastSave = 0;
   var onRender = function () {};
   var onTick = function () {};
@@ -34,71 +34,138 @@
   function initStage(idx) {
     // Hearts carry over between stages: only the heal card and the priest's ultimate restore them.
     g.knightShieldUsed = false;
-    g.sub = 0;
-    buildEncounter(idx);
+    g.zoneDone = [];
+    g.zoneQuest = null;
+    g.lastQuest = null;
+    buildBoss(idx);
   }
 
-  // Sub-stages on the way to the zone boss (js/data/trails.js). Single-player only; the lab skips them.
-  function trailOf(idx) {
-    return (!g.lab && DH.TRAILS && DH.TRAILS[DH.STAGES[idx].monsterId]) || [];
+  // Zones (js/data/zones.js, single-player only): a quest board of 3 quests, pick 2, then the zone boss.
+  function zoneOf(idx) {
+    return (!g.lab && DH.ZONES && DH.ZONES[DH.STAGES[idx].monsterId]) || null;
   }
   function spriteOf(monId) {
     var hit = DH.STAGES.filter(function (x) { return x.monsterId === monId; })[0];
     return hit ? hit.sprite : "";
   }
 
-  // The current encounter of the zone: a minion while g.sub < trail length, then the zone's boss.
-  function buildEncounter(idx) {
+  function buildBoss(idx) {
     var st = DH.STAGES[idx];
-    var trail = trailOf(idx);
-    var tr = trail[g.sub || 0];
-    if (tr) {
-      var mHp = Math.round(tr.count * st.baseDmg * st.hpFactor);
-      g.monster = {
-        id: tr.mon || st.monsterId,
-        zoneId: st.monsterId,
-        stage: st.stage,
-        name: tr.name,
-        subtitle: tr.sub,
-        bg: st.bg,
-        sprite: tr.mon ? spriteOf(tr.mon) : st.sprite,
-        hp: mHp,
-        maxHp: mHp,
-        isBoss: false,
-        mini: true,
-        look: tr.look || null,
-        who: tr.who || "",
-        open: tr.open || "",
-        winLine: tr.win || "",
-        escLine: tr.escape || "",
-        trailIdx: g.sub || 0,
-        trailLen: trail.length,
-        phase: 1,
-        count: tr.count,
-        baseDmg: st.baseDmg
-      };
-    } else {
-      var maxHp = Math.round(st.count * st.baseDmg * st.hpFactor);
-      if (st.isBoss && g.bossBonusHp > 0) maxHp += g.bossBonusHp;
-      g.monster = {
-        id: st.monsterId,
-        zoneId: st.monsterId,
-        stage: st.stage,
-        name: st.name,
-        subtitle: st.subtitle,
-        bg: st.bg,
-        sprite: st.sprite,
-        hp: maxHp,
-        maxHp: maxHp,
-        isBoss: !!st.isBoss,
-        trailIdx: trail.length,
-        trailLen: trail.length,
-        phase: 1,
-        count: st.count,
-        baseDmg: st.baseDmg
-      };
-    }
+    var zone = zoneOf(idx);
+    var maxHp = Math.round(st.count * st.baseDmg * st.hpFactor);
+    if (st.isBoss && g.bossBonusHp > 0) maxHp += g.bossBonusHp;
+    g.monster = {
+      id: st.monsterId,
+      zoneId: st.monsterId,
+      stage: st.stage,
+      name: st.name,
+      subtitle: st.subtitle,
+      bg: st.bg,
+      sprite: st.sprite,
+      hp: maxHp,
+      maxHp: maxHp,
+      isBoss: !!st.isBoss,
+      zoneBoss: !!zone,
+      pool: zone && zone.boss ? zone.boss.pool.slice() : null,
+      phase: 1,
+      count: st.count,
+      baseDmg: st.baseDmg
+    };
     g.qInStage = 0;
+  }
+
+  // A quest from the zone board: "work" has no monster (the quest's object is the target), "hunt" is a minion fight.
+  function buildQuest(idx, zq) {
+    var st = DH.STAGES[idx];
+    var work = zq.type === "work";
+    var hp = Math.round((zq.n || 2) * st.baseDmg * st.hpFactor);
+    g.monster = {
+      id: work ? "task" : (zq.mon || st.monsterId),
+      zoneId: st.monsterId,
+      stage: st.stage,
+      name: work ? zq.title : (zq.name || zq.title),
+      subtitle: zq.icon + " " + zq.title,
+      bg: st.bg,
+      sprite: work ? ((DH.PROP_SPRITES && DH.PROP_SPRITES[zq.ob]) || "") : (zq.mon ? spriteOf(zq.mon) : st.sprite),
+      hp: hp,
+      maxHp: hp,
+      isBoss: false,
+      work: work,
+      mini: !work,
+      ob: zq.ob || "",
+      look: zq.look || null,
+      who: zq.who || "",
+      open: zq.open || "",
+      winLine: zq.win || "",
+      escLine: zq.fail || "",
+      questId: zq.id,
+      reward: zq.reward || "",
+      pool: (zq.pool || []).slice(),
+      phase: 1,
+      count: zq.n || 2,
+      baseDmg: st.baseDmg
+    };
+    g.qInStage = 0;
+  }
+
+  function enterZone() {
+    stopTimer();
+    if (zoneOf(g.stageIdx)) { g.phase = "ZONE_BOARD"; onRender(); }
+    else enterEncounter();
+  }
+
+  function startZoneQuest(qid) {
+    if (!g || g.phase !== "ZONE_BOARD") return;
+    var z = zoneOf(g.stageIdx);
+    if (!z) return;
+    var zq = z.quests.filter(function (q) { return q.id === qid; })[0];
+    if (!zq || g.zoneDone.indexOf(qid) >= 0 || g.zoneDone.length >= (z.pick || 2)) return;
+    g.zoneQuest = qid;
+    buildQuest(g.stageIdx, zq);
+    enterEncounter();
+  }
+
+  function startZoneBoss() {
+    if (!g || g.phase !== "ZONE_BOARD") return;
+    var z = zoneOf(g.stageIdx);
+    if (z && g.zoneDone.length < (z.pick || 2)) return;
+    g.zoneQuest = null;
+    buildBoss(g.stageIdx);
+    enterEncounter();
+  }
+
+  function backToBoard() {
+    if (!g || g.phase !== "QUEST_DONE") return;
+    g.zoneQuest = null;
+    g.phase = "ZONE_BOARD";
+    onRender();
+  }
+
+  // Quest rewards (zone quests and the older guild-hall notes): returns the line shown to the player.
+  function grantReward(kind) {
+    var msg = "";
+    if (kind === "card") {
+      var pool = DH.ALL_CARDS.filter(function (c) { return g.cards.indexOf(c) < 0; });
+      if (!pool.length) pool = DH.ALL_CARDS.slice();
+      var cid = pool[Math.floor(Math.random() * pool.length)];
+      if (g.cards.length >= DH.HAND_MAX) g.cards.shift();
+      g.cards.push(cid);
+      msg = "🃏 ได้รับการ์ด " + DH.CARDS[cid].icon + " " + DH.CARDS[cid].name;
+    } else if (kind === "heart") {
+      if (g.hearts < g.maxHearts) {
+        g.hearts = Math.min(g.maxHearts, g.hearts + 1);
+        msg = "❤️ ฟื้นหัวใจ +1 ดวง (" + g.hearts + "/" + g.maxHearts + ")";
+      } else {
+        g.maxHearts = Math.min(4, g.maxHearts + 1);
+        g.hearts = g.maxHearts;
+        msg = "❤️ พลังใจเต็มเปี่ยม! หัวใจสูงสุด " + g.maxHearts + " ดวง";
+      }
+    } else if (kind === "draft") {
+      g.extraDraft = (g.extraDraft || 0) + 1;
+      msg = "🎁 หีบสมบัติหลังชนะบอสจะให้เลือกการ์ดมากขึ้น +1 ใบ";
+    }
+    if (msg && DH.SFX && DH.SFX.card) DH.SFX.card();
+    return msg;
   }
 
   function updateBossPhase() {
@@ -115,7 +182,19 @@
     var pool = g.lab
       ? DH.BEAT_QUESTIONS.filter(function (q) { return q.stage === stNum && q.turn === g.turn; })
       : DH.QUESTIONS.filter(function (q) { return q.stage === stNum; });
-    var tier = !g.lab ? (g.qInStage === 1 ? 1 : (g.monster && g.qInStage >= g.monster.count ? 3 : null)) : null;
+    // Zone quests and zone bosses ask their own questions first; the rest of the stage is the fallback.
+    var mp = !g.lab && g.monster && g.monster.pool;
+    if (mp && mp.length) {
+      var own = pool.filter(function (q) { return mp.indexOf(q.id) >= 0 && g.usedQids.indexOf(q.id) < 0; });
+      // Work quests tell a story in order (pull the cart out of the goo, then push it home): ask them in pool order.
+      if (own.length && g.monster.work) {
+        var next = mp.filter(function (id) { return g.usedQids.indexOf(id) < 0; })[0];
+        var nq = own.filter(function (q) { return q.id === next; })[0];
+        if (nq) { g.usedQids.push(nq.id); g.curFocus = null; return nq; }
+      }
+      if (own.length) pool = own;
+    }
+    var tier = !g.lab && !mp ? (g.qInStage === 1 ? 1 : (g.monster && g.qInStage >= g.monster.count ? 3 : null)) : null;
     var picked = DH.Adaptive.pick(pool, g.usedQids, g.mistakes, { transfer: true, log: g.log, tier: tier });
     g.usedQids.push(picked.q.id);
     g.curFocus = picked.focusCode;
@@ -212,8 +291,8 @@
     if (DH.LAB) { g.lab = true; startStageIdx = 0; g.stageIdx = 0; }
     initStage(startStageIdx);
     if (g.lab) setupLabMonster();
-    if (startStageIdx > 0) {
-      enterEncounter();
+    if (startStageIdx > 0 || (zoneOf(startStageIdx) && storySeen())) {
+      enterZone();
     } else {
       g.phase = "INTRO";
       g.introLeft = 7.0;
@@ -227,7 +306,7 @@
         onTick();
         if (g.introLeft <= 0) {
           stopTimer();
-          enterEncounter();
+          enterZone();
         }
       }, 100);
     }
@@ -272,7 +351,7 @@
     if (g.lab) g.turn = DH.Beats.turnFor(g.qInStage);
     g.curQ = pickQuestion();
     g.phase = "QUESTION";
-    g.intent = g.lab ? null : rollIntent();
+    g.intent = (g.lab || g.monster.work) ? null : rollIntent();
     if (g.lab) {
       g.action = null;
       g.actionOrder = g.curQ.actions.map(function (a) { return a.id; }).sort(function () { return Math.random() - 0.5; });
@@ -550,7 +629,7 @@
 
   // After the reveal: normal game plays the attack (BATTLE); lab already played its outcome clip.
   function afterReveal() {
-    if (g.lab) afterBattle(); else enterBattle();
+    if (g.lab || (g.monster && g.monster.work)) afterBattle(); else enterBattle();
   }
 
   // Lab: the player's pick among the 3 actions (the screen highlights it; no re-render, so the scene keeps playing).
@@ -581,14 +660,17 @@
 
   function afterBattle() {
     var m = g.monster;
-    // A minion on the trail: no card draft, no HP added to the dragon, no rank change.
-    if (m.mini && (m.hp <= 0 || g.qInStage >= m.count)) {
-      g.trailWon = m.hp <= 0;
-      g.phase = "TRAIL_CLEAR";
-      if (g.trailWon && DH.SFX && DH.SFX.card) DH.SFX.card();
+    // A zone quest ends: reward only on success, no card draft, no HP added to the dragon, no rank change.
+    // Work quests always ask every question (they tell a story); hunts end early like any fight.
+    if (m.questId && (g.qInStage >= m.count || (m.hp <= 0 && !m.work))) {
+      var won = m.hp <= 0;
+      if (g.zoneDone.indexOf(m.questId) < 0) g.zoneDone.push(m.questId);
+      g.lastQuest = { id: m.questId, won: won, msg: won ? grantReward(m.reward) : "" };
+      g.phase = "QUEST_DONE";
       onRender();
       return;
     }
+    if (m.questId) { startQuestion(); return; }
     if (m.hp <= 0) {
       if (m.isBoss) {
         g.rankFrom = g.rank || "B";
@@ -652,15 +734,6 @@
     onRender();
   }
 
-  // Next sub-stage of the zone (minion -> minion -> boss).
-  function nextTrail() {
-    if (!g || g.phase !== "TRAIL_CLEAR") return;
-    g.sub = (g.sub || 0) + 1;
-    g.trailWon = null;
-    buildEncounter(g.stageIdx);
-    enterEncounter();
-  }
-
   function finishAfterBoss() {
     if (!g || g.phase !== "MON_DEFEAT" || g.afterBossDone) return;
     g.afterBossDone = true;
@@ -695,40 +768,28 @@
     }
   }
 
+  // Leaving the guild hall: the next zone's quest board (or its boss when there are no zones).
+  function leaveGuild() {
+    if (!g || g.phase !== "GUILD_HALL") return;
+    g.questNotes = null;
+    g.questRewardMsg = "";
+    g.stageIdx++;
+    initStage(g.stageIdx);
+    enterZone();
+  }
+
+  // Older guild-hall quest notes (kept for runs without zones): reward now, then the next stage.
   function pickQuest(qid) {
     if (!g || g.phase !== "GUILD_HALL") return;
     var list = g.questNotes || [];
     var q = list.filter(function (x) { return x.id === qid; })[0] || list[0];
-    if (!q) { nextStage(); return; }
+    if (!q) { leaveGuild(); return; }
     g.activeQuest = q;
-    g.questRewardMsg = "";
-    if (q.reward === "card") {
-      var pool = DH.ALL_CARDS.filter(function (c) { return g.cards.indexOf(c) < 0; });
-      if (!pool.length) pool = DH.ALL_CARDS.slice();
-      var cid = pool[Math.floor(Math.random() * pool.length)];
-      if (g.cards.length >= DH.HAND_MAX) g.cards.shift();
-      g.cards.push(cid);
-      g.questRewardMsg = "🃏 ได้รับการ์ด " + DH.CARDS[cid].icon + " " + DH.CARDS[cid].name;
-      if (DH.SFX && DH.SFX.card) DH.SFX.card();
-    } else if (q.reward === "heart") {
-      if (g.hearts < g.maxHearts) {
-        g.hearts = Math.min(g.maxHearts, g.hearts + 1);
-        g.questRewardMsg = "❤️ ฟื้นหัวใจ +1 ดวง (" + g.hearts + "/" + g.maxHearts + ")";
-      } else {
-        g.maxHearts = Math.min(4, g.maxHearts + 1);
-        g.hearts = g.maxHearts;
-        g.questRewardMsg = "❤️ พลังใจเต็มเปี่ยม! หัวใจสูงสุด " + g.maxHearts + " ดวง";
-      }
-      if (DH.SFX && DH.SFX.card) DH.SFX.card();
-    } else if (q.reward === "draft") {
-      g.extraDraft = (g.extraDraft || 0) + 1;
-      g.questRewardMsg = "🎁 หีบสมบัติหลังด่านหน้าจะให้เลือกการ์ดมากขึ้น +1 ใบ";
-      if (DH.SFX && DH.SFX.card) DH.SFX.card();
-    }
+    g.questRewardMsg = grantReward(q.reward);
     g.questNotes = null;
     g.stageIdx++;
     initStage(g.stageIdx);
-    enterEncounter();
+    enterZone();
   }
 
   // ---------- Save / resume (a phone reload must not wipe a 15-minute run) ----------
@@ -777,7 +838,7 @@
     if (g.phase === "GUILD_HALL" && (!g.questNotes || !g.questNotes.length) && DH.QUESTS && g.stageIdx + 1 < DH.STAGES.length) {
       g.questNotes = DH.QUESTS.forStage(DH.STAGES[g.stageIdx + 1].monsterId);
     }
-    if (g.phase === "INTRO") { enterEncounter(); return true; }
+    if (g.phase === "INTRO") { enterZone(); return true; }
     onRender();
     if (g.phase === "QUESTION") runQuestionTimer();
     else if (g.phase === "REVEAL") runRevealTimer();
@@ -793,6 +854,8 @@
     if (!g || g.phase !== "INTRO" || !g.introHold) return;
     g.introHold = false;
     try { localStorage.setItem("dh_story_seen", "1"); } catch (e) { /* ignore */ }
+    // The opening film ends at the guild's quest board, so zones skip the walk out of the town gate.
+    if (zoneOf(g.stageIdx)) { stopTimer(); enterZone(); return; }
     onRender();
   }
 
@@ -817,7 +880,11 @@
     useUltimate: useUltimate,
     pickDraft: pickDraft,
     finishAfterBoss: finishAfterBoss,
-    nextTrail: nextTrail,
+    enterZone: enterZone,
+    startZoneQuest: startZoneQuest,
+    startZoneBoss: startZoneBoss,
+    backToBoard: backToBoard,
+    leaveGuild: leaveGuild,
     enterGuildHall: nextStage,
     pickQuest: pickQuest,
     submitAnswer: submitAnswer,

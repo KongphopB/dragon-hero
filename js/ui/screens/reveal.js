@@ -34,14 +34,16 @@
       var r = g.lastRes;
       var good = r.acc >= 0.999;
       var partial = r.acc >= 0.5 && !good;
-      var resTitle = good ? (r.crit ? "⚡ CRIT! โจมตีคริติคอล ×1.3!" : "⚔️ โจมตีเข้าเป้าเต็มแรง!") : (partial ? "🟡 โจมตีเฉียด! (" + Math.round(r.acc * 100) + "%)" : (r.outcome === "shielded" ? "🛡️ โล่ป้องกันการโจมตีไว้ได้!" : "💥 พลาดท่า! เตรียมรับการสวนกลับ"));
+      var work = !!(g.monster && g.monster.work);
+      var resTitle = work ? (good ? (r.crit ? "⚡ CRIT! ทำงานได้ไวสุด ๆ ×1.3!" : "✅ ทำงานได้เต็มที่!") : (partial ? "🟡 งานเสร็จบางส่วน (" + Math.round(r.acc * 100) + "%)" : "💥 พลาด! งานไม่คืบหน้า")) :
+        good ? (r.crit ? "⚡ CRIT! โจมตีคริติคอล ×1.3!" : "⚔️ โจมตีเข้าเป้าเต็มแรง!") : (partial ? "🟡 โจมตีเฉียด! (" + Math.round(r.acc * 100) + "%)" : (r.outcome === "shielded" ? "🛡️ โล่ป้องกันการโจมตีไว้ได้!" : "💥 พลาดท่า! เตรียมรับการสวนกลับ"));
       var storyOutcome = (good || partial) ? r.q.win : r.q.lose;
       return '<div class="tbar"><i id="sTimerBar" style="width:100%"></i></div>' +
         K.monsterMiniHud(g.monster) +
         '<div class="rpg-card" style="border-left:6px solid ' + (good ? "var(--ok)" : (partial ? "var(--warn)" : "var(--bad)")) + '">' +
           '<div style="display:flex;justify-content:space-between;align-items:center">' +
             '<b style="font-size:1.05rem">' + (r.timedOut ? "⏱ หมดเวลา · " : "") + resTitle + '</b>' +
-            '<b style="font-size:1.15rem;color:' + (r.dmg >= 0 ? "var(--ok)" : "var(--bad)") + '">' + (r.dmg >= 0 ? "+" : "") + r.dmg + ' ดาเมจ</b>' +
+            '<b style="font-size:1.15rem;color:' + (r.dmg >= 0 ? "var(--ok)" : "var(--bad)") + '">' + (r.dmg >= 0 ? "+" : "") + r.dmg + (work ? ' แต้มงาน' : ' ดาเมจ') + '</b>' +
           '</div>' +
           (storyOutcome ? '<div class="rev-story ' + (good || partial ? "is-win" : "is-lose") + '">📖 ' + DH.esc(storyOutcome) + '</div>' : '') +
           revealTacticsHtml(g, r) +
@@ -60,7 +62,7 @@
           '<p style="background:var(--panel2);padding:10px;border-radius:10px;margin:8px 0;font-size:0.9rem">' + DH.esc(r.q.why).replace(/\n/g, "<br>") + '</p>' +
           '<div style="display:flex;gap:8px">' +
             '<button type="button" class="btn-sec" id="btnRevPause" style="flex:1">' + (g.revPaused ? "▶ นับเวลาต่อ" : "⏸ หยุดอ่านเฉลย") + '</button>' +
-            '<button type="button" class="btn-pri" id="btnGoBattle" style="flex:1">' + (g.lab ? "ไปต่อ ▶" : "ไปฉากต่อสู้ ▶") + '</button>' +
+            '<button type="button" class="btn-pri" id="btnGoBattle" style="flex:1">' + (g.lab || work ? "ไปต่อ ▶" : "ไปฉากต่อสู้ ▶") + '</button>' +
           '</div>' +
         '</div>';
     },

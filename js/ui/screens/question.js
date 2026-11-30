@@ -124,7 +124,7 @@
       var questCard = '<div class="rpg-card rpg-panel-quest">' +
         '<div class="quest-head-bar">' +
           '<span style="font-weight:800;color:var(--gold);font-size:0.86rem">' +
-            (beat ? '📜 จังหวะ ' : '📜 ภารกิจโจมตี · ข้อ ') +
+            (beat ? '📜 จังหวะ ' : (g.monster.work ? '📜 งานเควส · ข้อ ' : '📜 ภารกิจโจมตี · ข้อ ')) +
             g.qInStage + '/' + g.monster.count +
           '</span>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap"><span class="rpg-badge" style="font-size:0.75rem;padding:2px 8px">' + DH.esc(q.lv) + '</span><span class="rpg-badge" style="font-size:0.75rem;padding:2px 8px">' + DH.esc(q.tg) + '</span></div>' +
@@ -135,14 +135,14 @@
         '<div id="soloBoard"></div>' +
         (beat ? actionsHtml(g, charDraft) : '') +
         '<button type="button" class="btn-pri" id="btnSubmit" style="width:100%;margin-top:8px"' + (beat && !g.action ? " disabled" : "") + '>' +
-          (beat ? (g.action ? "⚔️ ส่ง!" : "เลือกท่าก่อนส่ง") : "⚔️ ส่งคำตอบโจมตี!") + '</button>' +
+          (beat ? (g.action ? "⚔️ ส่ง!" : "เลือกท่าก่อนส่ง") : (g.monster.work ? "✅ ส่งคำตอบ" : "⚔️ ส่งคำตอบโจมตี!")) + '</button>' +
       '</div>';
 
       var atkBar = charDraft.timed
         ? '<div class="matk-bar" id="sAtkWrap" style="--wind:0">' +
             '<div class="matk-ico-wrap"><img class="matk-ico" src="' + DH.esc(g.monster.sprite) + '" alt=""></div>' +
             '<div class="matk-mid">' +
-              '<div class="matk-head"><b id="sAtkLbl">⚔️ ' + DH.esc(g.monster.name.split(" (")[0]) + ' กำลังชาร์จโจมตี</b><span class="matk-bonus" id="sAtkBonus">⚡ โบนัสไว +50%</span></div>' +
+              '<div class="matk-head"><b id="sAtkLbl">' + (g.monster.work ? '⏳ เวลาทำงาน' : '⚔️ ' + DH.esc(g.monster.name.split(" (")[0]) + ' กำลังชาร์จโจมตี') + '</b><span class="matk-bonus" id="sAtkBonus">⚡ โบนัสไว +50%</span></div>' +
               '<div class="matk-track"><i id="sTimerBar" style="width:0%"></i><span class="matk-crit-mark" title="ตอบก่อนขีดนี้ (40%) มีสิทธิ์ CRIT ×1.3"></span></div>' +
             '</div>' +
             '<b class="matk-sec" id="sAtkSec">' + Math.ceil(g.timeLeft) + ' วิ</b>' +
@@ -226,7 +226,7 @@
         txt.textContent = "❄️ แช่แข็ง (" + Math.ceil(g.frozenLeft) + " วิ)";
         txt.style.color = "#38bdf8";
         if (wrap) { wrap.classList.add("is-frozen"); wrap.classList.remove("is-danger"); }
-        if (lblEl) lblEl.textContent = "❄️ แช่แข็งการชาร์จของมอน";
+        if (lblEl) lblEl.textContent = g.monster.work ? "❄️ แช่แข็งเวลา" : "❄️ แช่แข็งการชาร์จของมอน";
         if (secEl) secEl.textContent = "❄️ " + Math.ceil(g.frozenLeft) + " วิ";
         if (bonusEl) bonusEl.textContent = "⚡ โบนัสไวเต็ม";
         return;
@@ -243,7 +243,9 @@
         wrap.classList.remove("is-frozen");
         wrap.classList.toggle("is-danger", danger);
       }
-      if (lblEl) lblEl.textContent = danger ? "⚠️ มอนพร้อมโจมตีแล้ว! รีบส่ง!" : ("⚔️ " + g.monster.name.split(" (")[0] + " กำลังชาร์จโจมตี");
+      if (lblEl) lblEl.textContent = g.monster.work
+        ? (danger ? "⚠️ ใกล้หมดเวลาทำงาน! รีบส่ง!" : "⏳ เวลาทำงาน")
+        : (danger ? "⚠️ มอนพร้อมโจมตีแล้ว! รีบส่ง!" : ("⚔️ " + g.monster.name.split(" (")[0] + " กำลังชาร์จโจมตี"));
       if (secEl) secEl.textContent = sec + " วิ";
       if (bonusEl) {
         var maxSpd = charDraft.job === "archer" ? 60 : 50;

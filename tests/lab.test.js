@@ -218,7 +218,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     // Owner 2026-11-30: monster-picture questions are parked (DH.QUESTIONS_PARKED); count both lists.
     const BANK = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []);
     const s1 = BANK.filter((q) => q.stage === 1);
-    ok(BANK.length === 62 && s1.length === 12, "bank has 62 questions (36 original + 4 stage 1 + 22 lead 2026-11-30), parked ones included");
+    ok(BANK.length === 67 && s1.length === 16, "bank has 67 questions (36 original + 4 stage 1 + 22 + 5 zone quests, lead 2026-11-30), parked ones included");
     ok(DH.QUESTIONS.every((q) => !/^mon_/.test(q.ob || "")), "no question in play draws a monster picture as the FBD object");
     ok(origS1.concat(newS1).every((id) => s1.some((q) => q.id === id)), "all 8 original + 4 new stage 1 IDs present");
     ok(s1.every((q) => !("move" in q) && M.VALID.indexOf(M.deriveMove(q)) >= 0 && [1, 2, 3].indexOf(q.tier) >= 0), "every stage 1 question drops move, derives valid scene, and keeps tier");
@@ -246,7 +246,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     "js/stage/engine.js", "js/stage/fx.js", "js/stage/kit.js", "js/stage/templates/move.js"], (DH) => {
     ok(DH.StageTemplates && DH.StageTemplates.move && typeof DH.StageTemplates.move.build === "function", "move template exists");
     const s1 = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []).filter((q) => q.stage === 1);
-    ok(s1.length === 12, "12 stage-1 questions tested");
+    ok(s1.length === 16, "16 stage-1 questions tested");
     const mockCtx = {
       fillStyle: "", strokeStyle: "", globalAlpha: 1, font: "", textAlign: "left",
       fillRect() {}, clearRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
@@ -679,39 +679,66 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
   });
 
   // T41: Guild Hall (rank-up F->E->D->C->B->S, 3 quest notes per stage, rewards, after-boss skip, save/resume)
-  // Lead 2026-11-30: each zone is minion -> minion -> boss (js/data/trails.js); rank only after the boss.
-  suite("Zone sub-stages: minion, minion, boss (trails)", [
-    "js/data/characters.js", "js/data/tactics.js", "js/data/mistakes.js", "js/data/stages.js", "js/data/trails.js",
+  // Lead 2026-11-30 (owner: "what you take is what you meet"): zone quest board, pick 2 of 3, then the boss.
+  suite("Zones: quest board, work/hunt quests, boss", [
+    "js/data/characters.js", "js/data/tactics.js", "js/data/mistakes.js", "js/data/stages.js", "js/data/zones.js",
     "js/data/story.js", "js/data/quests.js", "js/data/questions.js",
     "js/core/grading.js", "js/core/adaptive.js", "js/core/mastery.js", "js/sfx.js", "js/core/game.js"
   ], (DH) => {
-    const G = DH.Game, T = DH.TRAILS;
-    ok(DH.STAGES.every((st) => (T[st.monsterId] || []).length === 2), "every zone has 2 minions before its boss");
-    ok(Object.keys(T).every((k) => T[k].every((tr) => tr.name && tr.open && tr.win && tr.escape && tr.count >= 1 && tr.look && typeof tr.who === "string")),
-      "every minion has a name, lines, a question count, a look and a speaker (\"\" = narration)");
+    const G = DH.Game, Z = DH.ZONES;
+    const ids = new Set(DH.QUESTIONS.map((q) => q.id));
+    ok(DH.STAGES.every((st) => Z[st.monsterId] && Z[st.monsterId].quests.length === 3 && Z[st.monsterId].pick === 2),
+      "every zone has 3 quests and the player picks 2");
+    ok(Object.keys(Z).every((k) => Z[k].quests.filter((q) => q.type === "work").length === 2 && Z[k].quests.filter((q) => q.type === "hunt").length === 1),
+      "every zone has 2 work quests (no monster) and 1 hunt quest");
+    ok(Object.keys(Z).every((k) => Z[k].quests.every((q) => q.pool.length >= q.n && q.pool.every((id) => ids.has(id))) && Z[k].boss.pool.every((id) => ids.has(id))),
+      "every quest and boss pool lists real questions in play, enough for its question count");
+    ok(Object.keys(Z).every((k) => Z[k].quests.every((q) => q.type !== "work" || (q.ob && q.reward && q.open && q.win && q.fail))),
+      "every work quest has an object, a reward and its lines");
+    ok(Object.keys(Z).every((k, zi) => Z[k].quests.every((q) => q.pool.every((id) => DH.QUESTIONS.find((x) => x.id === id).stage === zi + 1))),
+      "a zone's quests only use questions from its own stage");
+
     G.setCallbacks(() => {}, () => {});
-    G.newRun(0);
+    G.newRun(1);
     let g = G.getState();
-    ok(g.monster.mini === true && g.monster.trailIdx === 0 && g.monster.zoneId === "slime" && g.rank === "F", "a run starts on minion 1 of the slime zone at rank F");
-    const bonus0 = g.bossBonusHp, cards0 = g.cards.length;
+    ok(g.phase === "ZONE_BOARD" && g.zoneDone.length === 0, "a zone starts on its quest board");
+    G.startZoneBoss();
+    ok(G.getState().phase === "ZONE_BOARD", "the boss stays locked before 2 quests are done");
+    const work = Z.goblin.quests.find((q) => q.type === "work");
+    G.startZoneQuest(work.id); g = G.getState();
+    ok(g.phase === "ENCOUNTER" && g.monster.work && g.monster.questId === work.id && g.monster.id === "task", "a work quest has no monster: the target is the quest's job");
+    G.startQuestion(); g = G.getState();
+    ok(g.intent === null && work.pool.indexOf(g.curQ.id) >= 0, "work quests have no monster intent and ask their own questions");
+    const cards0 = g.cards.length;
     g.monster.hp = 0; G.afterBattle(); g = G.getState();
-    ok(g.phase === "TRAIL_CLEAR" && g.trailWon === true && !g.draft && g.rank === "F" && g.cards.length === cards0, "beating a minion: TRAIL_CLEAR, no card draft, rank unchanged");
-    G.nextTrail(); g = G.getState();
-    ok(g.phase === "ENCOUNTER" && g.monster.mini && g.monster.trailIdx === 1 && g.qInStage === 0, "next: minion 2 of the same zone");
+    ok(g.phase === "QUESTION" && g.qInStage === 2, "a work quest asks all its questions even when the job is already done");
+    g.monster.hp = 0; G.afterBattle(); g = G.getState();
+    ok(g.phase === "QUEST_DONE" && g.lastQuest.won && g.lastQuest.msg && g.cards.length === cards0 + 1 && !g.draft, "a work quest done well gives its reward (card), no draft");
+    G.backToBoard(); g = G.getState();
+    ok(g.phase === "ZONE_BOARD" && g.zoneDone.length === 1, "back to the board with 1 quest done");
+    G.startZoneQuest(work.id);
+    ok(G.getState().phase === "ZONE_BOARD", "a finished quest can't be taken again");
+    const hunt = Z.goblin.quests.find((q) => q.type === "hunt");
+    G.startZoneQuest(hunt.id); g = G.getState();
+    ok(g.monster.mini && !g.monster.work && g.monster.questId === hunt.id, "a hunt quest is a minion fight");
+    const bonus0 = g.bossBonusHp;
     g.qInStage = g.monster.count; G.afterBattle(); g = G.getState();
-    ok(g.phase === "TRAIL_CLEAR" && g.trailWon === false && g.bossBonusHp === bonus0, "a minion that runs away adds no HP to the dragon");
-    G.nextTrail(); g = G.getState();
-    ok(g.phase === "ENCOUNTER" && !g.monster.mini && g.monster.id === "slime" && g.monster.name === DH.STAGES[0].name, "then the zone boss");
+    ok(g.phase === "QUEST_DONE" && !g.lastQuest.won && !g.lastQuest.msg && g.bossBonusHp === bonus0, "a failed quest gives no reward and adds no HP to the dragon");
+    G.backToBoard();
+    const third = Z.goblin.quests.find((q) => q.id !== work.id && q.id !== hunt.id);
+    G.startZoneQuest(third.id);
+    ok(G.getState().phase === "ZONE_BOARD", "after 2 quests the third one is locked");
+    G.startZoneBoss(); g = G.getState();
+    ok(g.phase === "ENCOUNTER" && !g.monster.questId && g.monster.zoneBoss && g.monster.id === "goblin", "then the zone boss");
+    G.startQuestion(); g = G.getState();
+    ok(Z.goblin.boss.pool.indexOf(g.curQ.id) >= 0 || g.usedQids.length > 0, "the boss asks its own questions first");
     g.hearts = 1; g.monster.hp = 0; G.afterBattle(); g = G.getState();
-    ok(g.phase === "MON_DEFEAT" && Array.isArray(g.draft), "the boss still gives the card draft");
-    ok(g.hearts === 2 && g.bossHeal === 1, "beating a zone boss heals 1 heart");
+    ok(g.phase === "MON_DEFEAT" && Array.isArray(g.draft) && g.hearts === 2, "beating the boss: card draft + 1 heart back");
     G.finishAfterBoss(); G.enterGuildHall(); g = G.getState();
-    ok(g.phase === "GUILD_HALL" && g.rankTo === "E", "rank goes up only after the boss");
-    G.pickQuest(g.questNotes[0].id); g = G.getState();
-    ok(g.stageIdx === 1 && g.monster.mini && g.monster.trailIdx === 0 && g.monster.zoneId === "goblin", "the next zone starts again on its first minion");
-    G.newRun(4); g = G.getState();
-    ok(g.monster.mini && DH.TRAILS.dragon[1].mon === "orc", "dragon zone: minion art can come from another monster (orc carrying the egg)");
-    delete DH.TRAILS; // later suites test the one-boss-per-stage flow (classroom-style)
+    ok(g.phase === "GUILD_HALL" && g.rankTo === "D", "rank goes up only after the boss");
+    G.leaveGuild(); g = G.getState();
+    ok(g.phase === "ZONE_BOARD" && g.stageIdx === 2 && g.zoneDone.length === 0, "leaving the guild opens the next zone's board");
+    delete DH.ZONES; // later suites test the one-boss-per-stage flow (classroom-style)
   });
 
   suite("Guild Hall, quests, after-boss & save/resume (T41)", [

@@ -13,6 +13,11 @@
 
   // Monster = action wrapper (enter / lunge / hurt / dead) > rig with its own idle loop > overlapping layered parts.
   K.monsterHtml = function (m, animClass, extraStyle) {
+    if (m.work) {
+      return '<div class="monster-slot work-slot ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
+        '<img class="work-prop" src="' + DH.esc(m.sprite) + '" alt="' + DH.esc(m.name) + '">' +
+        '<div class="monster-shadow"></div></div>';
+    }
     var rig = (DH.MONSTER_RIGS && DH.MONSTER_RIGS[m.id]) || { parts: [], fx: [] };
     var fallbackSrc = DH.esc(m.sprite);
     var baseSrc = rig.baseSrc ? DH.esc(rig.baseSrc) : fallbackSrc;
@@ -67,6 +72,17 @@
 
   // Compact monster HP panel above the question / answer key.
   K.monsterMiniHud = function (m) {
+    if (m.work) {
+      var done = Math.max(0, Math.min(100, Math.round(100 * (1 - m.hp / Math.max(1, m.maxHp)))));
+      return '<div class="mon-mini">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+          '<b style="font-size:0.95rem;color:#fef08a">' + DH.esc(m.subtitle) + '</b>' +
+          '<span style="font-size:0.8rem;color:#cbd5e1;font-weight:700">งานเสร็จ ' + done + '%</span>' +
+        '</div>' +
+        '<div class="hp-track"><div class="hp-fill work-fill" style="width:' + done + '%"></div></div>' +
+        K.targetLine(DH.Game.getState()) +
+      '</div>';
+    }
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
     var bonusHp = (DH.Game.getState() || {}).bossBonusHp || 0;
     return '<div class="mon-mini">' +
@@ -83,21 +99,22 @@
   K.targetLine = function (g) {
     if (!g || !g.monster) return "";
     var m = g.monster;
+    var unit = m.work ? "แต้มงาน" : "ดาเมจ";
     var left = Math.max(0, m.count - g.qInStage + (g.phase === "QUESTION" ? 1 : 0));
     var cls, txt;
     if (m.hp <= 0) {
       cls = "ok";
-      txt = "🎯 โค่นได้แล้ว!";
+      txt = (m.work ? "✅ งานเสร็จแล้ว!" : "🎯 โค่นได้แล้ว!");
     } else if (left === 0) {
       cls = "bad";
-      txt = "🎯 ไม่เหลือข้อให้โจมตีแล้ว (ขาดอีก " + m.hp + " ดาเมจ)";
+      txt = "🎯 ไม่เหลือข้อให้โจมตีแล้ว (ขาดอีก " + m.hp + " " + unit + ")";
     } else {
       var per = Math.ceil(m.hp / left);
       var hint;
       if (per <= m.baseDmg) { cls = "ok"; hint = "ตอบถูกครบก็พอ"; }
       else if (per <= Math.round(m.baseDmg * 1.5)) { cls = "warn"; hint = "ต้องตอบถูกและเร็ว"; }
       else { cls = "bad"; hint = "ต้องตอบถูกเร็ว + ใช้การ์ดดาบคู่"; }
-      txt = "🎯 " + (m.isBoss ? "เป้าโค่นมังกร: " : "") + "ขาดอีก " + m.hp + " ดาเมจ ใน " + left + " ข้อ (≈" + per + "/ข้อ · " + hint + ")";
+      txt = "🎯 " + (m.isBoss ? "เป้าโค่นมังกร: " : "") + "ขาดอีก " + m.hp + " " + unit + " ใน " + left + " ข้อ (≈" + per + "/ข้อ · " + hint + ")";
     }
     return '<div class="target-line t-' + cls + '">' + txt + '</div>';
   };
@@ -171,26 +188,21 @@
     var tipHtml = '<div class="npc-line story-hooky">' + tipPic +
         '<div class="npc-line-body"><b>' + DH.esc(tipWho) + ':</b> ' + DH.esc(S.hooky) + '</div>' +
       '</div>';
-    // Zones with sub-stages (js/data/trails.js): the zone opening shows on the first minion, the boss line on the boss.
-    var steps = m.trailLen ? (m.trailLen + 1) : 0;
-    var stepTag = steps ? ' <span class="story-step">' + (m.mini ? "ด่านย่อย " : "บอส ") + ((m.trailIdx || 0) + 1) + '/' + steps + '</span>' : "";
-    if (m.mini) {
+    // Zones (js/data/zones.js): a quest card shows only its own story; the zone boss shows the boss line + tip.
+    if (m.questId) {
       var npc = DH.NPCS ? DH.NPCS.resolve(m.who) : null;
       var npcPic = DH.NPCS ? DH.NPCS.portraitHtml(m.who, { size: "sm" }) : "";
-      var first = !m.trailIdx;
       return '<div class="story-chapter">' +
-        '<div class="story-title">' + (first ? "📖 " : "🗺️ ") + DH.esc(S.title) + stepTag + '</div>' +
-        (first ? qHtml + '<div class="story-open">' + DH.esc(S.open) + '</div>' : '') +
+        '<div class="story-title">' + DH.esc(m.subtitle) + ' <span class="story-step">' + (m.work ? "งานเควส" : "เควสล่า") + '</span></div>' +
         '<div class="npc-line story-trail">' + npcPic +
           '<div class="npc-line-body">' + (npc ? '<b>' + DH.esc(npc.name) + ':</b> ' : '') + DH.esc(m.open) + '</div>' +
         '</div>' +
-        (first ? tipHtml : '') +
       '</div>';
     }
     return '<div class="story-chapter">' +
-      '<div class="story-title">📖 ' + DH.esc(S.title) + stepTag + '</div>' +
-      (steps ? '' : qHtml) +
-      (steps ? (bonusHp > 0 && S.openBonus ? '<div class="story-open">' + DH.esc(S.openBonus) + '</div>' : '')
+      '<div class="story-title">📖 ' + DH.esc(S.title) + (m.zoneBoss ? ' <span class="story-step">บอสประจำเขต</span>' : '') + '</div>' +
+      (m.zoneBoss ? '' : qHtml) +
+      (m.zoneBoss ? (bonusHp > 0 && S.openBonus ? '<div class="story-open">' + DH.esc(S.openBonus) + '</div>' : '')
              : '<div class="story-open">' + DH.esc(S.open) + (bonusHp > 0 && S.openBonus ? " " + DH.esc(S.openBonus) : "") + '</div>') +
       '<div class="story-boss">💬 "' + DH.esc(S.boss) + '"</div>' +
       tipHtml +

@@ -215,6 +215,19 @@
     };
   }
 
+  // Where a force acts on a single object (textbook FBD): contact forces N and f start at the contact point with the
+  // surface (the bottom of the object on a flat floor, the point touching the slope on an incline); W and everything
+  // else start at the centre. The angle a player drags is still measured from the centre, so aiming feels the same.
+  function forceOrigin(q, key) {
+    if (!q || isMulti(q) || (key !== "N" && key !== "f")) return [180, 135];
+    if (q.k === "flat") return [180, 175];
+    if (q.k === "inc") {
+      var r = (q.ia || 30) * Math.PI / 180;
+      return [180 + 40 * Math.sin(r), 135 + 40 * Math.cos(r)];
+    }
+    return [180, 135];
+  }
+
   function arrowSvg(type, a, dash, o, k, q, opacityOverride, tier) {
     o = o || [180, 135];
     k = k || 1;
@@ -611,7 +624,7 @@
       var ex = Array.isArray(q.ex) ? q.ex : ((q.ex && q.ex[view]) || []);
       if (showReveal && revealMode === "key") {
         layoutEntries(ex).forEach(function (it) {
-          lay += arrowSvg(it.key, it.ang, false, [180, 135], 1, q, null, it.tier);
+          lay += arrowSvg(it.key, it.ang, false, forceOrigin(q, it.key), 1, q, null, it.tier);
         });
       } else {
         activeLayout = layoutEntries(flattenPlaced(pl));
@@ -621,7 +634,7 @@
           var fb = fbMap[it.key];
           var isFallbackOk = fb && okA(fb.angle, it.ang, tol);
           var bad = showReveal && !(isDirectOk || isFallbackOk);
-          lay += arrowSvg(it.key, it.ang, bad, [180, 135], 1, q, null, it.tier);
+          lay += arrowSvg(it.key, it.ang, bad, forceOrigin(q, it.key), 1, q, null, it.tier);
         });
       }
     }
@@ -629,8 +642,9 @@
     var marks = "";
     if (showMarks && !(multi && view === "all")) {
       activeLayout.forEach(function (it) {
-        var gm = arrowGeom(it.ang, it.tier, [180, 135], 1);
-        var stPt = pt(it.ang, 18);
+        var fo = forceOrigin(q, it.key);
+        var gm = arrowGeom(it.ang, it.tier, fo, 1);
+        var stPt = pt(it.ang, 18, fo);
         var col = colorOf(it.key);
         // Wide transparent shaft target for double-tap 180° flip (sits beneath the ✕ delete button).
         marks += '<line data-flip-k="' + global.DH.esc(it.key) + '" data-flip-idx="' + it.idx + '" x1="' + stPt[0].toFixed(1) + '" y1="' + stPt[1].toFixed(1) + '" x2="' + gm.tip[0].toFixed(1) + '" y2="' + gm.tip[1].toFixed(1) + '" stroke="transparent" stroke-width="24" stroke-linecap="round" style="cursor:pointer"/>' +
