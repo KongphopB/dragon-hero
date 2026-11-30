@@ -702,8 +702,9 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(g.phase === "TRAIL_CLEAR" && g.trailWon === false && g.bossBonusHp === bonus0, "a minion that runs away adds no HP to the dragon");
     G.nextTrail(); g = G.getState();
     ok(g.phase === "ENCOUNTER" && !g.monster.mini && g.monster.id === "slime" && g.monster.name === DH.STAGES[0].name, "then the zone boss");
-    g.monster.hp = 0; G.afterBattle(); g = G.getState();
+    g.hearts = 1; g.monster.hp = 0; G.afterBattle(); g = G.getState();
     ok(g.phase === "MON_DEFEAT" && Array.isArray(g.draft), "the boss still gives the card draft");
+    ok(g.hearts === 2 && g.bossHeal === 1, "beating a zone boss heals 1 heart");
     G.finishAfterBoss(); G.enterGuildHall(); g = G.getState();
     ok(g.phase === "GUILD_HALL" && g.rankTo === "E", "rank goes up only after the boss");
     G.pickQuest(g.questNotes[0].id); g = G.getState();

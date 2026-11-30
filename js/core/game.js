@@ -600,6 +600,12 @@
         onRender();
         return;
       }
+      // Owner 2026-11-30: zones are longer now (minion, minion, boss), so beating a zone boss heals 1 heart.
+      g.bossHeal = 0;
+      if (!g.lab && g.hearts < g.maxHearts) {
+        g.hearts += 1;
+        g.bossHeal = 1;
+      }
       var draftN = (charDraft.job === "mage" ? 4 : 3) + (g.extraDraft || 0);
       g.extraDraft = 0;
       g.draft = drawDraft(Math.min(DH.ALL_CARDS.length, draftN));

@@ -803,3 +803,4 @@ body.danger-edge::after {
 /* Sub-stages (js/data/trails.js): step tag on the chapter card */
 .story-step { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
   background: rgba(245,197,66,.16); border: 1px solid rgba(245,197,66,.45); color: var(--gold, #f5c542); vertical-align: middle; }
+.boss-heal { margin-top: 6px; font-weight: 700; color: #fb7185; }

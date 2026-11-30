@@ -42,6 +42,7 @@
               '<div class="npc-line-body">' +
                 (winNpc ? '<div class="ab-who">' + DH.esc(winNpc.name) + '</div>' : '') +
                 '<div class="ab-text">' + DH.esc(winLine) + '</div>' +
+                (g.bossHeal ? '<div class="boss-heal">❤️ พักฟื้นหลังชนะบอส · หัวใจ +1 (' + g.hearts + '/' + g.maxHearts + ')</div>' : '') +
               '</div>' +
             '</div>' +
             '<button type="button" class="btn-pri" id="btnAfterBoss" style="margin-top:10px;width:100%">รับรางวัล &amp; ไปต่อ ▶ (แตะเพื่อข้าม)</button>' +
