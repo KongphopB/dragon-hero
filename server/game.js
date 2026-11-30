@@ -20,7 +20,8 @@ const PACE = { normal: 1, slow: 1.5, untimed: 0 };
 const INTRO_MS = 0;          // no auto-advance: the teacher pages through the story prologue, then presses next
 const REVEAL_AUTO_MS = 10000;
 const BATTLE_MS = 8000;
-const HP_FACTOR = 0.65;           // same as single-player: perfect play kills with ~1/3 to spare
+const HP_FACTOR = 1.50;           // class HP factor (T16/T30 real-bot tuning with crit)
+const PARTY_HP_FACTOR = 1.44;     // extra HP multiplier in party mode (covers combo / lone wolf / mage bonus)
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -38,6 +39,8 @@ function packQuestions(room) {
 function publicQuestion(q) {
   const out = clone(q);
   delete out.why;
+  delete out.win;
+  delete out.lose;
   delete out.fallbackForces;
   if (Array.isArray(q.ex)) delete out.ex;
   else out.ex = Object.keys(q.ex || {}).reduce((o, v) => { o[v] = []; return o; }, {});   // keeps the A/B views
@@ -63,13 +66,20 @@ function cleanPlace(raw) {
   return out;
 }
 
+function cleanMeta(msg) {
+  const edits = Math.max(0, Math.min(500, Math.round(Number(msg && msg.edits) || 0)));
+  const rawFirst = msg && msg.firstMs;
+  const firstMs = rawFirst != null && rawFirst !== "" && isFinite(Number(rawFirst)) ? Math.max(0, Math.min(600000, Math.round(Number(rawFirst)))) : null;
+  return { edits, firstMs };
+}
+
 // ---------------------------------------------------------------- game object
 function newGame(room) {
   const s = room.settings;
   const per = LENGTHS[s.length] || DH.STAGES.map((st) => st.count);
   const players = [...room.players.values()].filter((p) => p.ready);
   players.forEach((p) => {
-    p.score = 0; p.streak = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
+    p.score = 0; p.streak = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
     if (s.opts.cards) T.setupPlayer(p);
   });
   return {
@@ -103,7 +113,9 @@ function initStage(room) {
   const g = room.game;
   const st = DH.STAGES[g.stageIdx];
   const count = g.perStage[g.stageIdx];
-  let maxHp = Math.round(count * st.baseDmg * HP_FACTOR * g.n);
+  const mult = g.partyState ? PARTY_HP_FACTOR : 1;
+  const paceAdj = room.settings.pace === "untimed" ? 0.92 : 1; // untimed has no crits, so keep T16 untimed HP
+  let maxHp = Math.round(count * st.baseDmg * HP_FACTOR * mult * paceAdj * g.n);
   if (st.isBoss) maxHp += g.bossBonusHp;
   g.monster = {
     id: st.monsterId, name: st.name, subtitle: st.subtitle, bg: st.bg, sprite: st.sprite,
@@ -160,7 +172,10 @@ function startQuestion(room) {
     const stages = [...new Set(all.map((q) => q.stage))].sort((a, b) => Math.abs(a - st.stage) - Math.abs(b - st.stage));
     pool = all.filter((q) => q.stage === stages[0]);
   }
-  const picked = DH.Adaptive.pick(pool, g.usedQids, g.classMistakes);
+  const nextQ = g.qInStage + 1;
+  const sweepNext = PT.isSweep(nextQ, g.monster && g.monster.count);
+  const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
+  const picked = DH.Adaptive.pick(pool, g.usedQids, g.classMistakes, { tier });
   g.q = picked.q;
   g.focus = picked.focusCode;
   g.usedQids.push(g.q.id);
@@ -192,7 +207,8 @@ function answer(room, p, msg) {
     return;
   }
   const remRatio = g.timeTotal ? Math.max(0, Math.min(1, (g.endsAt - t) / (g.timeTotal * 1000))) : 0.4;
-  g.answers.set(p.id, { place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio });
+  const meta = cleanMeta(msg);
+  g.answers.set(p.id, { place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs });
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
   // Everyone who is here has answered: no need to wait for the clock.
@@ -204,13 +220,22 @@ function scoreAnswer(g, p, a) {
   const m = g.monster;
   const full = a.res.acc >= 0.999;
   const half = a.res.acc >= 0.5;
-  if (full) p.streak++; else p.streak = 0;
+  const prevStreak = p.streak || 0;
+  if (full) p.streak = prevStreak + 1; else p.streak = 0;
+  a.streakBroken = prevStreak >= 2 && p.streak === 0 ? prevStreak : 0;
+  a.crit = false;
   if (!half) return 0;
   const maxSpd = p.job === "archer" ? 0.6 : 0.5;
   const sSpeed = 1 + maxSpd * a.remRatio;
-  const mStreak = p.streak >= 5 ? 1.2 : (p.streak >= 3 ? 1.1 : (p.streak >= 2 ? 1.05 : 1));
+  const mStreak = DH.Combat.streakMult(p.streak);
   const mClass = (p.job === "warrior" && p.streak >= 3) ? 1.15 : 1;
-  return Math.round(m.baseDmg * a.res.acc * sSpeed * mStreak * mClass);
+  let dmg = Math.round(m.baseDmg * a.res.acc * sSpeed * mStreak * mClass);
+  const timed = (g.timeTotal || 0) > 0;
+  if (DH.Combat.isCrit(a.res.acc, a.remRatio, timed)) {
+    dmg = Math.round(dmg * DH.Combat.CRIT_MULT);
+    a.crit = true;
+  }
+  return dmg;
 }
 
 // Bucket every placed arrow so the teacher can see where the class put each force (feature 1).
@@ -243,22 +268,39 @@ function reveal(room) {
   if (room.phase !== "QUESTION") return;
   const m = g.monster;
   const ready = [...room.players.values()].filter((p) => p.ready);
-  let total = 0, full = 0, part = 0, wrong = 0, accSum = 0;
+  let total = 0, full = 0, part = 0, wrong = 0, crits = 0, accSum = 0;
   const codeCount = {};
   // with tactics, cards / intent / hearts / class shield decide each answer's damage first
-  const prevStreaks = g.partyState ? new Map(ready.map((p) => [p.id, p.streak || 0])) : null;
+  const prevStreaks = new Map(ready.map((p) => [p.id, p.streak || 0]));
   const tac = g.tactics ? T.resolveRound(room, ready) : null;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
     p.lastDmg = 0;
     p.lastRes = null;
-    if (!a) { if (!tac) p.streak = 0; return; }
+    p.lastStreakBroken = 0;
+    if (!a) {
+      if (!tac) {
+        const prev = prevStreaks.get(p.id) || 0;
+        p.streak = 0;
+        p.lastStreakBroken = prev >= 2 ? prev : 0;
+      } else {
+        p.lastStreakBroken = (p.tac && p.tac.streakBroken) || 0;
+      }
+      return;
+    }
     a.dmg = tac ? a.dmg + (a.meteor || 0) : scoreAnswer(g, p, a);
+    p.lastStreakBroken = tac ? ((p.tac && p.tac.streakBroken) || 0) : (a.streakBroken || 0);
   });
   const partyOut = g.partyState ? PT.apply(room, ready, prevStreaks) : null;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
-    if (!a) return;
+    if (!a) {
+      if (p.bot || p.sock) {
+        p.log = p.log || [];
+        p.log.push({ n: p.log.length + 1, qid: g.q.id, stage: m.stage, topic: g.q.topic || "general", codes: [], acc: 0, ok: false, crit: false, ms: (g.timeTotal || 0) * 1000, firstMs: null, edits: 0 });
+      }
+      return;
+    }
     const dmg = a.dmg;
     p.lastDmg = dmg;
     p.lastRes = a;
@@ -266,6 +308,7 @@ function reveal(room) {
     p.answered++;
     p.accSum += a.res.acc;
     if (a.res.acc >= 0.999) { p.correct++; full++; } else if (a.res.acc >= 0.5) part++; else wrong++;
+    if (a.crit) { p.crits = (p.crits || 0) + 1; crits++; }
     accSum += a.res.acc;
     total += dmg;
     a.res.codes.forEach((c) => {
@@ -276,10 +319,25 @@ function reveal(room) {
     const ts = g.topicStats[g.q.topic] = g.topicStats[g.q.topic] || { ok: 0, total: 0 };
     ts.total++;
     if (a.res.acc >= 0.999) ts.ok++;
+    p.log = p.log || [];
+    p.log.push({
+      n: p.log.length + 1,
+      qid: g.q.id,
+      stage: m.stage,
+      topic: g.q.topic || "general",
+      codes: a.res.codes.slice(),
+      acc: a.res.acc,
+      ok: a.res.acc >= 0.5,
+      crit: !!a.crit,
+      ms: Math.max(0, Math.round((a.secs || 0) * 1000)),
+      firstMs: a.firstMs != null ? a.firstMs : null,
+      edits: a.edits || 0
+    });
   });
   const n = g.answers.size;
+  const noAnswer = ready.length - n;
   g.reveal = {
-    answered: n, players: ready.length, full, part, wrong, noAnswer: ready.length - n,
+    answered: n, players: ready.length, full, part, wrong, noAnswer, crits,
     avgAcc: n ? accSum / n : 0, damage: total,
     mistakes: Object.keys(codeCount).sort((a, b) => codeCount[b] - codeCount[a]).slice(0, 3).map((c) => ({
       code: c, count: codeCount[c], label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || ""
@@ -312,7 +370,8 @@ function buildBattle(room, total, tac) {
   const card = (r, hit) => {
     const c = {
       id: r.p.id, name: hit || !hide ? r.p.name : "???", job: r.p.job, look: r.p.look,
-      hit, dmg: r.a.dmg || 0, secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
+      hit, dmg: r.a.dmg || 0, crit: !!r.a.crit, streak: r.p.streak || 0, streakBroken: r.p.lastStreakBroken || 0,
+      secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
       card: r.p.tac ? r.p.tac.card : null, ult: r.p.tac ? r.p.tac.ult : null, meteor: r.a.meteor || 0
     };
     if (ps) {
@@ -322,11 +381,13 @@ function buildBattle(room, total, tac) {
     }
     return c;
   };
-  return {
+  const out = {
     attackers: hitters.map((r) => card(r, true)).concat(missers.map((r) => card(r, false))), total,
-    shield: !!(tac && tac.shield), effect: tac ? tac.effect : null, intent: room.game.intent,
+    effect: tac ? tac.effect : null, intent: room.game.intent,
     ults: tac ? tac.ults : [], meteor: tac ? tac.meteor : 0
   };
+  if (ps) out.teamWaves = PT.buildTeamWaves(room);
+  return out;
 }
 
 function battle(room) {
@@ -351,7 +412,11 @@ function afterBattle(room) {
   const m = g.monster;
   if (m.hp <= 0) {
     if (m.isBoss) { g.result = "win"; return setPhase(room, "VICTORY"); }
-    if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
+    if (g.tactics) {
+      if (!g.partyState) T.stageClearHeal(room);
+      T.offerDrafts(room);
+      botsPickDrafts(room);
+    }
     return setPhase(room, "MON_DEFEAT");
   }
   if (g.qInStage >= m.count) {
@@ -466,7 +531,7 @@ function act(room, p, msg) {
 
 // ---------------------------------------------------------------- views
 function monsterView(m) {
-  return m && { id: m.id, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
+  return m && { id: m.id, stage: m.stage, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
 }
 
 // Current standings without re-ranking (rank() runs once per battle so the up/down arrows survive).
@@ -498,10 +563,13 @@ function hostView(room) {
     players: [...room.players.values()].filter((p) => p.ready).length,
     // who stands on the battlefield between battles: the current top 5
     party: standings(room).slice(0, 5).map((p) => {
-      const o = { id: p.id, name: p.name, job: p.job, look: p.look };
+      const o = { id: p.id, name: p.name, job: p.job, look: p.look, streak: p.streak || 0 };
       if (g.partyState) o.loneWolf = !(p.partyId && g.partyState.parties.has(p.partyId));
       return o;
-    })
+    }),
+    topStreaks: [...room.players.values()].filter((p) => p.ready && (p.streak || 0) >= 2)
+      .sort((a, b) => (b.streak || 0) - (a.streak || 0) || b.score - a.score)
+      .slice(0, 4).map((p) => ({ name: p.name, streak: p.streak }))
   };
   if (ph === "INTRO") {
     const all = [...room.players.values()].filter((p) => p.ready);
@@ -517,7 +585,9 @@ function hostView(room) {
   }
   if (g.tactics && (ph === "QUESTION" || ph === "REVEAL")) {
     v.intent = T.intentInfo(g);
-    v.shieldNeed = T.SHIELD_RATE;
+  }
+  if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
+    v.sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (g.tactics && ph === "MON_DEFEAT") v.drafts = T.draftProgress(room);
   if (ph === "QUESTION" || ph === "REVEAL") {
@@ -543,12 +613,23 @@ function hostView(room) {
 function summary(room) {
   const g = room.game;
   const cm = g.classMistakes;
+  const classCurve = DH.Mastery.rollingAccuracy(
+    (g.history || []).map((q, i) => ({ n: q.qNum || (i + 1), acc: q.avgAcc || 0, ok: (q.avgAcc || 0) >= 0.5 })),
+    3
+  );
+  const studentGrid = standings(room).map((p) => ({
+    id: p.id, name: p.name, job: p.job, score: p.score,
+    topics: DH.Mastery.levels(p.log || []).topics,
+    telemetry: DH.Mastery.telemetrySummary(p.log || [])
+  }));
   return {
     mistakes: Object.keys(cm).sort((a, b) => cm[b] - cm[a]).slice(0, 6).map((c) => ({
       code: c, count: cm[c], label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || ""
     })),
     topics: Object.keys(g.topicStats).map((t) => ({ topic: t, label: DH.TOPIC_LABELS[t] || t, ok: g.topicStats[t].ok, total: g.topicStats[t].total })),
-    questions: g.history
+    questions: g.history,
+    classCurve,
+    studentGrid
   };
 }
 
@@ -567,8 +648,11 @@ function playerView(room, p) {
   }
   if (g.tactics) {
     v.tac = T.playerTactics(room, p);
-    if (ph === "REVEAL") { v.tac.last = p.tac; v.tac.round = g.reveal && g.reveal.tactics ? { shield: g.reveal.tactics.shield, shieldPct: g.reveal.tactics.shieldPct, effect: g.reveal.tactics.effect } : null; }
+    if (ph === "REVEAL") { v.tac.last = p.tac; v.tac.round = g.reveal && g.reveal.tactics ? { effect: g.reveal.tactics.effect } : null; }
     if (ph === "MON_DEFEAT") { v.draft = p.draft; v.draftPicked = p.draftPicked; }
+  }
+  if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
+    v.sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (ph === "QUESTION") {
     v.q = publicQuestion(g.q);
@@ -580,14 +664,19 @@ function playerView(room, p) {
   if (ph === "REVEAL") {
     const a = g.answers.get(p.id);
     v.q = g.q;
-    v.mine = a ? { place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0, secs: Math.round(a.secs * 10) / 10 } : null;
+    v.mine = a ? {
+      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0,
+      crit: !!a.crit, secs: Math.round(a.secs * 10) / 10
+    } : null;
     v.classAcc = g.reveal.avgAcc;
   }
   if (ph === "BATTLE") {
     // the phone replays this student's own blow (or the monster's counter-attack on them)
     const a = p.lastRes, t = p.tac || {};
-    v.my = { answered: !!a, acc: a ? a.res.acc : 0, protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0 };
-    v.shield = !!g.battle.shield;
+    v.my = {
+      answered: !!a, acc: a ? a.res.acc : 0, crit: !!(a && a.crit), streakBroken: p.lastStreakBroken || 0,
+      protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0
+    };
     v.effect = g.battle.effect;
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
@@ -599,8 +688,12 @@ function playerView(room, p) {
   if (ph === "FINAL" || ph === "SUMMARY" || ph === "VICTORY" || ph === "DEFEAT") {
     v.result = g.result;
     if (g.self && p.run) { v.self = true; v.myResult = p.run.result; }
+    const pLog = p.log || [];
     v.me = {
       answered: p.answered, correct: p.correct, acc: p.answered ? p.accSum / p.answered : 0,
+      log: pLog.map((e) => ({ n: e.n, acc: e.acc, ok: e.ok, topic: e.topic })),
+      tiers: DH.Mastery.levels(pLog).topics,
+      telemetry: DH.Mastery.telemetrySummary(pLog),
       mistakes: Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ({
         label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || "", count: p.mistakes[c]
       }))
@@ -614,20 +707,30 @@ function csv(room) {
   const list = standings(room);
   const ps = room.game && room.game.partyState;
   const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
-  const head = ps
-    ? ["อันดับ", "ชื่อ", "อาชีพ", "ปาร์ตี้", "ฉายเดี่ยว", "ดาเมจรวม", "ถูกเต็ม", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
-    : ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"];
+  const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
+  const head = (ps
+    ? ["อันดับ", "ชื่อ", "อาชีพ", "ปาร์ตี้", "ฉายเดี่ยว", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
+    : ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
+  ).concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
     const pt = ps && p.partyId ? ps.parties.get(p.partyId) : null;
+    const pLog = p.log || [];
+    const lv = DH.Mastery.levels(pLog).topics;
+    const tel = DH.Mastery.telemetrySummary(pLog);
     const base = [
       p.rank, p.name, (DH.JOBS[p.job] || {}).name || p.job
     ];
     if (ps) base.push(pt ? pt.name : "", pt ? "ไม่" : "ใช่");
     base.push(
-      p.score, p.correct, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
+      p.score, p.correct, p.crits || 0, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
       p.answered ? Math.round(100 * p.accSum / p.answered) : 0,
       Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ((DH.MISTAKE_META[c] || {}).label || c) + " ×" + p.mistakes[c]).join("; ")
     );
+    DH.Mastery.TOPICS.forEach((tp) => {
+      const tm = DH.Mastery.TIER_META[lv[tp] || "unseen"] || DH.Mastery.TIER_META.unseen;
+      base.push(tm.label);
+    });
+    base.push(tel.avgMs, tel.avgEdits);
     return base;
   });
   return "\uFEFF" + [head].concat(rows).map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
@@ -635,5 +738,5 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
-  packQuestions, cleanPlace, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
-  start, next, answer, act, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS };
+  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  start, next, answer, act, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, PARTY_HP_FACTOR };

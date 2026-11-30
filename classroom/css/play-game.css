@@ -70,7 +70,12 @@
 
 /* tactics on the phone (milestone 3); card / intent / ultimate styles come from ../css/tactics.css */
 .pt-hearts { font-size: 0.8rem; letter-spacing: -1px; }
-.pt-shield { font-size: 0.78rem; color: #93c5fd; padding: 4px 10px; border-radius: 8px; background: rgba(56, 189, 248, 0.08); border: 1px dashed rgba(56, 189, 248, 0.45); }
+.pg-sweep {
+  padding: 8px 12px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; color: #fef3c7;
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0.42), rgba(217, 119, 6, 0.32));
+  border: 1.5px solid #f97316; box-shadow: 0 0 12px rgba(249, 115, 22, 0.22);
+}
+.pg-sweep b { color: #fde047; }
 .pt-retry { padding: 8px 12px; border-radius: 10px; font-size: 0.86rem; font-weight: 700; color: #fde047; background: rgba(245, 158, 11, 0.12); border: 1px solid #f59e0b; }
 .pg .cards-tray { margin-bottom: 0; }
 
@@ -123,9 +128,42 @@
 
 .pg-pt-rev { display: flex; flex-direction: column; gap: 5px; margin: 6px 0 8px; }
 .pg-pt-ev { padding: 7px 10px; border-radius: 10px; font-size: 0.84rem; font-weight: 700; border: 1.5px solid #475569; background: #0f172a; }
+.pg-pt-ev.is-combo { border-color: #fbbf24; background: rgba(234, 179, 8, 0.22); color: #fef08a; }
+.pg-pt-ev.is-combo-miss { border-color: #f59e0b; background: rgba(217, 119, 6, 0.18); color: #fde68a; }
+.pg-pt-ev.is-sweep { border-color: #f97316; background: rgba(194, 65, 12, 0.28); color: #ffedd5; }
 .pg-pt-ev.is-knight { border-color: #60a5fa; background: rgba(37, 99, 235, 0.2); color: #dbeafe; }
 .pg-pt-ev.is-wolf { border-color: #94a3b8; background: rgba(100, 116, 139, 0.22); color: #e2e8f0; }
 .pg-pt-ev.is-mage { border-color: #c084fc; background: rgba(147, 51, 234, 0.22); color: #f3e8ff; }
 .pg-pt-ev.is-down { border-color: #ef4444; background: rgba(185, 28, 28, 0.25); color: #fecaca; }
 .pg-final-pt { font-size: 0.86rem; font-weight: 700; padding: 6px 12px; border-radius: 10px; background: rgba(59, 130, 246, 0.14); border: 1px solid #60a5fa; color: #dbeafe; }
 .pg-final-pt.is-wolf { background: rgba(100, 116, 139, 0.16); border-color: #64748b; color: #cbd5e1; }
+
+/* ---------- T31: Thin Phone Monster Attack Bar (zero extra height) ---------- */
+.pg-matk {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 3px 8px; border-radius: 9px;
+  background: rgba(15, 23, 42, 0.92); border: 1.5px solid #475569;
+}
+.pg-matk.is-sweep {
+  border-color: #f97316;
+  background: linear-gradient(90deg, rgba(153, 27, 27, 0.45), rgba(15, 23, 42, 0.94));
+}
+.pg-matk.is-danger { border-color: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.55); }
+.pg-matk-top { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; line-height: 1.1; }
+.pg-matk-top > b:first-child { flex: 1; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pg-matk.is-sweep .pg-matk-top > b:first-child { color: #fed7aa; }
+.pg-matk.is-danger .pg-matk-top > b:first-child { color: #fca5a5; }
+.pg-matk-top > span { color: #7dd3fc; font-weight: 800; white-space: nowrap; }
+.pg-matk-top > b:last-child { min-width: 36px; text-align: right; color: #f8fafc; white-space: nowrap; }
+.pg-matk.is-danger .pg-matk-top > b:last-child { color: #fca5a5; }
+.pg-matk-track {
+  position: relative; height: 7px; border-radius: 99px; overflow: hidden;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(34, 197, 94, 0.4));
+}
+.pg-matk-track i {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, #f59e0b, #f97316, #ef4444);
+  transition: width 0.2s linear;
+}
+.pg-matk.is-sweep .pg-matk-track i { background: linear-gradient(90deg, #dc2626, #ef4444, #f97316); }
+.pg-matk.is-danger .pg-matk-track i { background: linear-gradient(90deg, #ef4444, #dc2626, #fde047); }

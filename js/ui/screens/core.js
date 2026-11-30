@@ -12,8 +12,14 @@
   }
 
   function render() {
+    if (global.document && global.document.body) global.document.body.classList.remove("danger-edge");
     var g = DH.Game.getState();
-    if (!g) { DH.Creator.render(); return; }
+    if (!g) {
+      if (DH.Music && DH.Music.stop) DH.Music.stop();
+      DH.Creator.render();
+      return;
+    }
+    if (DH.Music && DH.Music.sync) DH.Music.sync(g.phase, g.monster);
     var charDraft = DH.Game.getChar();
     var s = scenes[g.phase];
     if (!app) app = document.getElementById("app");

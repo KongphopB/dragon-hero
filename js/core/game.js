@@ -18,7 +18,7 @@
   var EXHAUSTED_MULT = 0.5;
   var SAVE_KEY = "dh_solo_run";
   // Phases worth resuming after a refresh; LOBBY/SUMMARY just start fresh.
-  var RESUMABLE = ["INTRO", "ENCOUNTER", "QUESTION", "REVEAL", "BATTLE", "MON_DEFEAT", "MON_ESCAPE", "VICTORY", "DEFEAT"];
+  var RESUMABLE = ["INTRO", "ENCOUNTER", "QUESTION", "REVEAL", "BATTLE", "MON_DEFEAT", "MON_ESCAPE", "TRAIL_CLEAR", "GUILD_HALL", "VICTORY", "DEFEAT"];
   var lastSave = 0;
   var onRender = function () {};
   var onTick = function () {};
@@ -32,26 +32,73 @@
   }
 
   function initStage(idx) {
-    var st = DH.STAGES[idx];
-    var maxHp = Math.round(st.count * st.baseDmg * st.hpFactor);
-    if (st.isBoss && g.bossBonusHp > 0) maxHp += g.bossBonusHp;
-    var hp = maxHp;
-    g.monster = {
-      id: st.monsterId,
-      name: st.name,
-      subtitle: st.subtitle,
-      bg: st.bg,
-      sprite: st.sprite,
-      hp: hp,
-      maxHp: maxHp,
-      isBoss: !!st.isBoss,
-      phase: 1,
-      count: st.count,
-      baseDmg: st.baseDmg
-    };
-    g.qInStage = 0;
     // Hearts carry over between stages: only the heal card and the priest's ultimate restore them.
     g.knightShieldUsed = false;
+    g.sub = 0;
+    buildEncounter(idx);
+  }
+
+  // Sub-stages on the way to the zone boss (js/data/trails.js). Single-player only; the lab skips them.
+  function trailOf(idx) {
+    return (!g.lab && DH.TRAILS && DH.TRAILS[DH.STAGES[idx].monsterId]) || [];
+  }
+  function spriteOf(monId) {
+    var hit = DH.STAGES.filter(function (x) { return x.monsterId === monId; })[0];
+    return hit ? hit.sprite : "";
+  }
+
+  // The current encounter of the zone: a minion while g.sub < trail length, then the zone's boss.
+  function buildEncounter(idx) {
+    var st = DH.STAGES[idx];
+    var trail = trailOf(idx);
+    var tr = trail[g.sub || 0];
+    if (tr) {
+      var mHp = Math.round(tr.count * st.baseDmg * st.hpFactor);
+      g.monster = {
+        id: tr.mon || st.monsterId,
+        zoneId: st.monsterId,
+        stage: st.stage,
+        name: tr.name,
+        subtitle: tr.sub,
+        bg: st.bg,
+        sprite: tr.mon ? spriteOf(tr.mon) : st.sprite,
+        hp: mHp,
+        maxHp: mHp,
+        isBoss: false,
+        mini: true,
+        look: tr.look || null,
+        who: tr.who || "",
+        open: tr.open || "",
+        winLine: tr.win || "",
+        escLine: tr.escape || "",
+        trailIdx: g.sub || 0,
+        trailLen: trail.length,
+        phase: 1,
+        count: tr.count,
+        baseDmg: st.baseDmg
+      };
+    } else {
+      var maxHp = Math.round(st.count * st.baseDmg * st.hpFactor);
+      if (st.isBoss && g.bossBonusHp > 0) maxHp += g.bossBonusHp;
+      g.monster = {
+        id: st.monsterId,
+        zoneId: st.monsterId,
+        stage: st.stage,
+        name: st.name,
+        subtitle: st.subtitle,
+        bg: st.bg,
+        sprite: st.sprite,
+        hp: maxHp,
+        maxHp: maxHp,
+        isBoss: !!st.isBoss,
+        trailIdx: trail.length,
+        trailLen: trail.length,
+        phase: 1,
+        count: st.count,
+        baseDmg: st.baseDmg
+      };
+    }
+    g.qInStage = 0;
   }
 
   function updateBossPhase() {
@@ -68,7 +115,8 @@
     var pool = g.lab
       ? DH.BEAT_QUESTIONS.filter(function (q) { return q.stage === stNum && q.turn === g.turn; })
       : DH.QUESTIONS.filter(function (q) { return q.stage === stNum; });
-    var picked = DH.Adaptive.pick(pool, g.usedQids, g.mistakes);
+    var tier = !g.lab ? (g.qInStage === 1 ? 1 : (g.monster && g.qInStage >= g.monster.count ? 3 : null)) : null;
+    var picked = DH.Adaptive.pick(pool, g.usedQids, g.mistakes, { transfer: true, log: g.log, tier: tier });
     g.usedQids.push(picked.q.id);
     g.curFocus = picked.focusCode;
     return picked.q;
@@ -83,6 +131,7 @@
       qGlobal: 0,
       score: 0,
       streak: 0,
+      crits: 0,
       hearts: 3,
       maxHearts: 3,
       cards: []
@@ -103,8 +152,19 @@
       qGlobal: 0,
       score: 0,
       streak: 0,
+      crits: 0,
       hearts: 3,
       maxHearts: 3,
+      rank: DH.QUESTS ? DH.QUESTS.rankForStage(startStageIdx) : "F",
+      rankFrom: DH.QUESTS ? DH.QUESTS.rankForStage(startStageIdx) : "F",
+      rankTo: DH.QUESTS ? DH.QUESTS.rankForStage(startStageIdx) : "F",
+      extraDraft: 0,
+      activeQuest: null,
+      questNotes: null,
+      questPicked: null,
+      questRewardMsg: "",
+      afterBossDone: false,
+      lastStageDefeated: false,
       cards: [jb.startCard, c2],
       intent: null,
       ult: 0,
@@ -112,11 +172,21 @@
       fortress: 0,
       draft: null,
       draftPicked: null,
+      extraDraft: 0,
+      rank: (DH.QUESTS && DH.QUESTS.RANKS[Math.min(startStageIdx, 4)]) || "F",
+      rankFrom: null,
+      rankTo: null,
+      afterBossDone: false,
+      lastStageDefeated: false,
+      questNotes: null,
+      activeQuest: null,
+      questRewardMsg: "",
       cardMsg: "",
       usedQids: [],
       mistakes: {},
       topicStats: {},
       qLog: [],
+      log: [],
       curFocus: null,
       accSum: 0,
       qTotal: 0,
@@ -210,6 +280,7 @@
     g.armedCard = null;
     g.ultArmed = false;
     g.draftPlace = {};
+    g.qStartAt = Date.now();
     g.timeTotal = (g.curQ.tm || 25) + (g.lab ? 8 : 0);
     g.hasteLost = 0;
     if (g.intent === "haste") {
@@ -309,25 +380,30 @@
     // --- hearts and streak: what protects you this turn
     var lost = 0;
     var protectedBy = null;
-    // lab: only a wrong action on the monster's beat hurts; normal game: less than half right
-    if (lab ? (g.turn === "defend" && !actionOk) : !half) {
+    // lab: wrong action on defend beat hurts; normal game: a heart is lost only when accuracy < 0.5
+    var takesHit = lab ? (g.turn === "defend" && !actionOk) : !half;
+    if (takesHit) {
       var wouldLose = intent === "heavy" ? 2 : 1;
       if (card === "shield") protectedBy = "shield";
       else if (g.fortress > 0) { g.fortress--; protectedBy = "fortress"; }
       else if (job === "knight" && !g.knightShieldUsed) { g.knightShieldUsed = true; protectedBy = "knight"; }
       if (!protectedBy) lost = wouldLose;
     }
+    var prevStreak = g.streak || 0;
     if (full) g.streak++;
     else if (!(card === "shield" || protectedBy)) g.streak = 0;
+    var streakBroken = prevStreak >= 2 && g.streak === 0 ? prevStreak : 0;
     var shieldSaved = !!protectedBy;
 
     // --- damage
-    var remRatio = charDraft.timed ? Math.max(0, Math.min(1, g.timeLeft / Math.max(1, g.timeTotal))) : 0.4;
+    var realRem = charDraft.timed ? Math.max(0, Math.min(1, g.timeLeft / Math.max(1, g.timeTotal))) : 0;
+    var remRatio = charDraft.timed ? realRem : 0.4;
     var maxSpd = job === "archer" ? 0.6 : 0.5;
     if (ult === "archer") remRatio = 1;
     var sSpeed = half ? (1 + maxSpd * remRatio) : 1;
-    var mStreak = g.streak >= 5 ? 1.2 : (g.streak >= 3 ? 1.1 : (g.streak >= 2 ? 1.05 : 1));
+    var mStreak = DH.Combat ? DH.Combat.streakMult(g.streak) : (g.streak >= 5 ? 1.2 : (g.streak >= 3 ? 1.1 : (g.streak >= 2 ? 1.05 : 1)));
     var mClass = (job === "warrior" && g.streak >= 3) ? 1.15 : 1;
+    var crit = !lab && !!(DH.Combat && DH.Combat.isCrit(res.acc, realRem, !!charDraft.timed));
     var dmg = 0;
 
     if (lab) {
@@ -347,6 +423,7 @@
 
     var pierce = card === "breaker" || ult === "warrior" || ult === "archer";
     if (dmg > 0) {
+      if (crit) { dmg = Math.round(dmg * DH.Combat.CRIT_MULT); g.crits = (g.crits || 0) + 1; }
       if (ult === "warrior") dmg = Math.round(dmg * 3);
       if (ult === "archer") dmg = Math.round(dmg * 1.6);
       if (ult === "knight" || ult === "priest") dmg = Math.round(dmg * 1.5);
@@ -371,6 +448,21 @@
     g.topicStats[tp].total++;
     if (full) g.topicStats[tp].ok++;
     res.codes.forEach(function (c) { g.mistakes[c] = (g.mistakes[c] || 0) + 1; });
+    var meta = (place && place._meta) || {};
+    g.log = g.log || [];
+    g.log.push({
+      n: g.log.length + 1,
+      qid: q.id,
+      stage: DH.STAGES[g.stageIdx].stage,
+      topic: tp,
+      codes: res.codes.slice(),
+      acc: res.acc,
+      ok: half,
+      crit: crit,
+      ms: Math.max(0, Date.now() - (g.qStartAt || Date.now())),
+      firstMs: meta.firstMs != null ? Math.max(0, Math.round(Number(meta.firstMs))) : null,
+      edits: Math.max(0, Math.round(Number(meta.edits) || 0))
+    });
     g.qLog.push({
       stage: DH.STAGES[g.stageIdx].stage,
       acc: res.acc,
@@ -413,6 +505,9 @@
       acc: res.acc,
       outcome: shieldSaved && !half ? "shielded" : res.outcome,
       dmg: dmg,
+      crit: crit,
+      streak: g.streak,
+      streakBroken: streakBroken,
       meteor: meteor,
       codes: res.codes,
       rows: res.rows,
@@ -453,7 +548,7 @@
     runRevealTimer();
   }
 
-  // After the reveal: the normal game plays the attack (BATTLE); the lab already played its outcome.
+  // After the reveal: normal game plays the attack (BATTLE); lab already played its outcome clip.
   function afterReveal() {
     if (g.lab) afterBattle(); else enterBattle();
   }
@@ -486,9 +581,30 @@
 
   function afterBattle() {
     var m = g.monster;
+    // A minion on the trail: no card draft, no HP added to the dragon, no rank change.
+    if (m.mini && (m.hp <= 0 || g.qInStage >= m.count)) {
+      g.trailWon = m.hp <= 0;
+      g.phase = "TRAIL_CLEAR";
+      if (g.trailWon && DH.SFX && DH.SFX.card) DH.SFX.card();
+      onRender();
+      return;
+    }
     if (m.hp <= 0) {
-      if (m.isBoss) { g.phase = "VICTORY"; g.result = "win"; DH.SFX.win(); onRender(); return; }
-      g.draft = drawDraft(charDraft.job === "mage" ? 4 : 3);
+      if (m.isBoss) {
+        g.rankFrom = g.rank || "B";
+        g.rank = "S";
+        g.rankTo = "S";
+        g.phase = "VICTORY";
+        g.result = "win";
+        DH.SFX.win();
+        onRender();
+        return;
+      }
+      var draftN = (charDraft.job === "mage" ? 4 : 3) + (g.extraDraft || 0);
+      g.extraDraft = 0;
+      g.draft = drawDraft(Math.min(DH.ALL_CARDS.length, draftN));
+      g.afterBossDone = !!g.lab;
+      g.lastStageDefeated = true;
       g.phase = "MON_DEFEAT";
       onRender();
       return;
@@ -496,6 +612,7 @@
     if (g.qInStage >= m.count) {
       if (m.isBoss) { g.phase = "DEFEAT"; g.result = "lose"; DH.SFX.lose(); onRender(); return; }
       g.bossBonusHp += m.hp;
+      g.lastStageDefeated = false;
       g.phase = "MON_ESCAPE";
       onRender();
       return;
@@ -529,10 +646,40 @@
     onRender();
   }
 
+  // Next sub-stage of the zone (minion -> minion -> boss).
+  function nextTrail() {
+    if (!g || g.phase !== "TRAIL_CLEAR") return;
+    g.sub = (g.sub || 0) + 1;
+    g.trailWon = null;
+    buildEncounter(g.stageIdx);
+    enterEncounter();
+  }
+
+  function finishAfterBoss() {
+    if (!g || g.phase !== "MON_DEFEAT" || g.afterBossDone) return;
+    g.afterBossDone = true;
+    onRender();
+  }
+
   function nextStage() {
     g.draft = null;
     g.draftPicked = null;
     if (!g.lab && g.stageIdx + 1 < DH.STAGES.length) {
+      if (DH.QUESTS && g.phase !== "GUILD_HALL") {
+        var defeated = !!g.lastStageDefeated;
+        var prevRank = g.rank || (DH.QUESTS.RANKS[Math.min(g.stageIdx, 4)] || "F");
+        var rInfo = DH.QUESTS.rankAfterStage(g.stageIdx, defeated);
+        g.rankFrom = prevRank;
+        g.rankTo = defeated ? rInfo.to : prevRank;
+        g.rank = g.rankTo;
+        var nextSt = DH.STAGES[g.stageIdx + 1];
+        g.questNotes = DH.QUESTS.forStage(nextSt.monsterId);
+        g.questRewardMsg = "";
+        g.phase = "GUILD_HALL";
+        if (defeated && DH.SFX && DH.SFX.win) DH.SFX.win();
+        onRender();
+        return;
+      }
       g.stageIdx++;
       initStage(g.stageIdx);
       enterEncounter();
@@ -540,6 +687,42 @@
       g.phase = "SUMMARY";
       onRender();
     }
+  }
+
+  function pickQuest(qid) {
+    if (!g || g.phase !== "GUILD_HALL") return;
+    var list = g.questNotes || [];
+    var q = list.filter(function (x) { return x.id === qid; })[0] || list[0];
+    if (!q) { nextStage(); return; }
+    g.activeQuest = q;
+    g.questRewardMsg = "";
+    if (q.reward === "card") {
+      var pool = DH.ALL_CARDS.filter(function (c) { return g.cards.indexOf(c) < 0; });
+      if (!pool.length) pool = DH.ALL_CARDS.slice();
+      var cid = pool[Math.floor(Math.random() * pool.length)];
+      if (g.cards.length >= DH.HAND_MAX) g.cards.shift();
+      g.cards.push(cid);
+      g.questRewardMsg = "🃏 ได้รับการ์ด " + DH.CARDS[cid].icon + " " + DH.CARDS[cid].name;
+      if (DH.SFX && DH.SFX.card) DH.SFX.card();
+    } else if (q.reward === "heart") {
+      if (g.hearts < g.maxHearts) {
+        g.hearts = Math.min(g.maxHearts, g.hearts + 1);
+        g.questRewardMsg = "❤️ ฟื้นหัวใจ +1 ดวง (" + g.hearts + "/" + g.maxHearts + ")";
+      } else {
+        g.maxHearts = Math.min(4, g.maxHearts + 1);
+        g.hearts = g.maxHearts;
+        g.questRewardMsg = "❤️ พลังใจเต็มเปี่ยม! หัวใจสูงสุด " + g.maxHearts + " ดวง";
+      }
+      if (DH.SFX && DH.SFX.card) DH.SFX.card();
+    } else if (q.reward === "draft") {
+      g.extraDraft = (g.extraDraft || 0) + 1;
+      g.questRewardMsg = "🎁 หีบสมบัติหลังด่านหน้าจะให้เลือกการ์ดมากขึ้น +1 ใบ";
+      if (DH.SFX && DH.SFX.card) DH.SFX.card();
+    }
+    g.questNotes = null;
+    g.stageIdx++;
+    initStage(g.stageIdx);
+    enterEncounter();
   }
 
   // ---------- Save / resume (a phone reload must not wipe a 15-minute run) ----------
@@ -583,6 +766,11 @@
     if (g.draft) g.draft = g.draft.filter(known);
     g.ult = g.ult || 0;
     g.fortress = g.fortress || 0;
+    g.rank = g.rank || "F";
+    g.extraDraft = g.extraDraft || 0;
+    if (g.phase === "GUILD_HALL" && (!g.questNotes || !g.questNotes.length) && DH.QUESTS && g.stageIdx + 1 < DH.STAGES.length) {
+      g.questNotes = DH.QUESTS.forStage(DH.STAGES[g.stageIdx + 1].monsterId);
+    }
     if (g.phase === "INTRO") { enterEncounter(); return true; }
     onRender();
     if (g.phase === "QUESTION") runQuestionTimer();
@@ -622,6 +810,10 @@
     useCard: useCard,
     useUltimate: useUltimate,
     pickDraft: pickDraft,
+    finishAfterBoss: finishAfterBoss,
+    nextTrail: nextTrail,
+    enterGuildHall: nextStage,
+    pickQuest: pickQuest,
     submitAnswer: submitAnswer,
     enterBattle: enterBattle,
     afterBattle: afterBattle,

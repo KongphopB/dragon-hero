@@ -36,7 +36,20 @@
     if (!mp) return "";
     var last = mp.last || {};
     var rows = [];
-    if (last.savedBy) rows.push('<div class="pg-pt-ev is-knight">🛡️ <b>' + esc(last.savedBy) + '</b> ใช้โล่อัศวินกันให้คุณ! (ไม่เสีย HP ปาร์ตี้ · สตรีคไม่หลุด)</div>');
+    if (!mp.loneWolf && last.comboFired) {
+      rows.push('<div class="pg-pt-ev is-combo">⚡ <b>ปาร์ตี้ติดคอมโบ!</b> ดาเมจทั้งทีม <b>×' + last.comboMult + '</b></div>');
+    } else if (!mp.loneWolf && last.comboShort > 0) {
+      rows.push('<div class="pg-pt-ev is-combo-miss">⚡ ขาดอีก <b>' + last.comboShort + '</b> คนจะติดคอมโบ!</div>');
+    }
+    if (last.sweep) {
+      if (!mp.loneWolf) {
+        if (last.sweepLoss > 0) rows.push('<div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: ปาร์ตี้ −' + last.sweepLoss + ' HP</div>');
+        else rows.push('<div class="pg-pt-ev is-knight">🛡️ ท่าใหญ่: อัศวินกันให้ปาร์ตี้ครบ!</div>');
+      } else if (last.sweepLoss > 0) {
+        rows.push('<div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: คุณ −' + last.sweepLoss + ' HP</div>');
+      }
+    }
+    if (last.savedBy && !last.shielded) rows.push('<div class="pg-pt-ev is-knight">🛡️ <b>' + esc(last.savedBy) + '</b> ใช้โล่อัศวินกันให้คุณ! (ไม่เสีย HP ปาร์ตี้ · สตรีคไม่หลุด)</div>');
     if (last.shielded) rows.push('<div class="pg-pt-ev is-wolf">🐺 <b>เกราะฉายเดี่ยว</b>กันพลาดให้คุณ! (ไม่เสีย HP · สตรีคไม่หลุด)</div>');
     if (last.mageBuffUsed) rows.push('<div class="pg-pt-ev is-mage">🔮 ได้รับคอมโบนักเวทปาร์ตี้ <b>×1.15</b> ในข้อนี้!</div>');
     if (last.downedUsed) rows.push('<div class="pg-pt-ev is-down">💥 กำลังล้ม (ดาเมจ ×0.5 จนถึงด่านถัดไป)</div>');
@@ -45,10 +58,18 @@
     return '<div class="pg-pt-rev">' + rows.join("") + '</div>';
   }
 
+  function soloSweepReveal(passed) {
+    if (v.myParty || !v.sweep || !v.tac || !v.tac.last) return "";
+    if (v.tac.last.lost) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: เสีย −' + v.tac.last.lost + ' หัวใจ</div></div>';
+    if (passed) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-knight">🛡️ ท่าใหญ่: วาด FBD ถูก กันไว้ได้!</div></div>';
+    return "";
+  }
+
   function hud() {
     var me = ctx.me(), jb = DH.JOBS[me.job] || DH.JOBS.warrior;
+    var st = (v.streak >= 2 && DH.Combat) ? ' ' + DH.Combat.streakBadge(v.streak) : '';
     return '<div class="pg-hud">' +
-      '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac ? ' ' + PT.hearts(v.tac) : '') + '</span>' +
+      '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac ? ' ' + PT.hearts(v.tac) : '') + st + '</span>' +
       (v.self && v.stageIdx != null ? '<span class="pg-stagechip">ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</span>' : '') +
       '<span class="pg-score">⚔️ ' + (v.score || 0).toLocaleString() + '</span>' +
       (v.rank ? '<span class="pg-rank">#' + v.rank + '<small>/' + v.players + '</small></span>' : '') +
@@ -102,7 +123,7 @@
     ENCOUNTER: function () {
       var m = v.monster, S = storyOf(m);
       var chapter = S ? '<div class="pg-story"><b>📖 ' + esc(S.title) + '</b>' + (v.self ? '<span>' + esc(S.open) + '</span>' : '') +
-        '<span class="pg-boss-line">💬 "' + esc(S.boss) + '"</span>' + (v.self ? '<span>🦉 ฮูกี้: ' + esc(S.hooky) + '</span>' : '') + '</div>' : '';
+        '<span class="pg-boss-line">💬 "' + esc(S.boss) + '"</span>' + (v.self ? '<span>' + esc((DH.STORY.who && DH.STORY.who.tip) || "🐱 ป้ามิว") + ': ' + esc(S.hooky) + '</span>' : '') + '</div>' : '';
       if (v.self) {
         return onStage(scene({ monAnim: "anim-mon-enter" }), chapter +
           (m.isBoss ? '🔥 <b>ถึงถ้ำมังกรแล้ว!</b> ' + monName() : '⚠️ <b>พบศัตรูขวางทาง!</b> ' + monName()) +
@@ -143,7 +164,7 @@
       return onStage(scene({ monAnim: "anim-mon-lunge", heroAnim: "anim-hurt", bgStyle: "filter:brightness(0.65) saturate(1.3)",
           overlay: '<div class="' + (eat ? "dragon-eat-overlay" : "dragon-fire-overlay") + '"></div>' }),
         (eat ? '🐉 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ถูกเปลวไฟมังกรเผาวอด!') +
-        '<div class="pg-story"><span>🦉 ฮูกี้: "' + esc(DH.STORY.endings.retry) + '"</span></div>' +
+        '<div class="pg-story"><span>' + esc((DH.STORY.who && DH.STORY.who.retry) || "🐱 ป้ามิว") + ': "' + esc(DH.STORY.endings.retry) + '"</span></div>' +
         (v.self ? '' : '<div class="pg-sub">ดูจอหน้าห้องเพื่อดูอันดับ</div>'), "is-bad", v.self ? goBtn("🏁 จบการผจญภัย ▶") : "");
     },
     DONE: function () {
@@ -160,8 +181,13 @@
   };
 
   function timerBar() {
-    if (!v.timeTotal) return '<div class="pg-timer is-untimed">⏱ ไม่จับเวลา</div>';
-    return '<div class="pg-timer"><div class="pg-ttrack"><i id="pgTbar"></i></div><b id="pgTsec"></b></div>';
+    if (!v.timeTotal) return "";
+    var cls = "pg-matk" + (v.sweep ? " is-sweep" : "");
+    var lbl = v.sweep ? "⚠️ ท่าใหญ่กำลังชาร์จ!" : "⚔️ มอนกำลังชาร์จ";
+    return '<div class="' + cls + '" id="pgAtkWrap">' +
+      '<div class="pg-matk-top"><b id="pgAtkLbl">' + lbl + '</b><span id="pgAtkBonus">⚡ +50%</span><b id="pgTsec"></b></div>' +
+      '<div class="pg-matk-track"><i id="pgTbar" style="width:0%"></i><span class="matk-crit-mark"></span></div>' +
+    '</div>';
   }
 
   function question() {
@@ -171,30 +197,36 @@
         '<div class="rpg-card pg-watch pg-sent"><div class="pl-big-ico">✅</div><b>ส่งคำตอบแล้ว!</b><span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' + hero({ large: true }) + '</div>';
     }
     var me = ctx.me();
-    return hud() + monsterMini() + timerBar() +
-      (v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '') +
-      '<div class="rpg-card pg-q">' +
+    var qCard = '<div class="rpg-card pg-q">' +
         '<div class="pg-qhead"><span>📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span></div>' +
         '<p class="pg-qtext">' + esc(q.t) + '</p>' +
         '<div id="pgBoard"></div>' +
-        '<button type="button" class="btn-pri" id="pgSubmit" style="width:100%;margin-top:10px">⚔️ ส่งคำตอบ!</button>' +
+        '<button type="button" class="btn-pri" id="pgSubmit" style="width:100%;margin-top:8px">⚔️ ส่งคำตอบ!</button>' +
       '</div>';
+    var tacHtml = v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
+    return hud() + monsterMini() + timerBar() +
+      (!v.timeTotal && v.sweep ? '<div class="pg-sweep">⚠️ <b>มอนกำลังชาร์จท่าใหญ่!</b> วาด FBD ถูก = โดนน้อยลง</div>' : '') +
+      tacHtml + qCard;
   }
 
   function resultTitle(mine) {
     if (!mine) return ["⏱", "หมดเวลา · ไม่ได้ส่งคำตอบ", "bad"];
-    if (mine.acc >= 0.999) return ["⚔️", "ถูกครบ! โจมตีเต็มแรง", "ok"];
+    if (mine.acc >= 0.999) return mine.crit ? ["⚡", "CRIT! ถูกครบและไว (×1.3)", "ok"] : ["⚔️", "ถูกครบ! โจมตีเต็มแรง", "ok"];
     if (mine.acc >= 0.5) return ["🟡", "ถูกบางส่วน (" + Math.round(mine.acc * 100) + "%)", "part"];
     return ["💥", "ยังไม่ถูก", "bad"];
   }
 
   function reveal() {
     var mine = v.mine, t = resultTitle(mine);
+    var passed = !!(mine && mine.acc >= 0.5);
+    var storyOutcome = v.q ? (passed ? v.q.win : v.q.lose) : "";
     return hud() +
       '<div class="rpg-card pg-res is-' + t[2] + '">' +
         '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.dmg ? '+' + mine.dmg.toLocaleString() : '+0') + ' ดาเมจ</b></div>' +
+        (storyOutcome ? '<div class="rev-story ' + (passed ? "is-win" : "is-lose") + '">📖 ' + esc(storyOutcome) + '</div>' : '') +
         (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%</div>' : '') +
         (v.tac ? PT.revealLog(v.tac, ctx.me().job) : '') +
+        soloSweepReveal(passed) +
         partyRevealBox() +
         '<div id="pgRevBoard"></div>' +
         (mine ? '<ul class="fb-list">' + mine.rows.map(function (row) {
@@ -206,6 +238,19 @@
         '<p class="pg-why">' + esc(v.q.why).replace(/\n/g, "<br>") + '</p>' +
         (v.self ? goBtn("⚔️ ไปฉากต่อสู้ ▶") : '') +
       '</div>';
+  }
+
+  function phoneCurveHtml(me) {
+    if (!DH.Mastery || !me) return "";
+    var pts = DH.Mastery.rollingAccuracy(me.log || [], 3);
+    var tel = me.telemetry || { avgMs: 0, avgEdits: 0, count: 0 };
+    return '<div class="rpg-card pg-curve">' +
+      '<div class="lc-head"><h3>📈 กราฟพัฒนาการของคุณ</h3><span class="lc-key">🟢 ผ่าน · 🔴 พลาด</span></div>' +
+      DH.Mastery.chartSvg(pts) +
+      DH.Mastery.topicBadgesHtml(me.tiers || {}) +
+      '<div class="lc-legend">🟢 คล่องแล้ว · 🔵 ถูกแล้ว รอวัดซ้ำ · 🟡 กำลังดีขึ้น · 🔴 ยังไม่นิ่ง · ⚪ ยังไม่เจอ</div>' +
+      (tel.count ? '<div class="lc-meta">⏱ เฉลี่ย ' + (tel.avgMs / 1000).toFixed(1) + ' วิ/ข้อ · ✏️ แก้ลูกศรเฉลี่ย ' + tel.avgEdits + ' ครั้ง/ข้อ</div>' : '') +
+    '</div>';
   }
 
   function finalScreen() {
@@ -225,6 +270,7 @@
           '<span>' + (me.correct || 0) + '/' + (me.answered || 0) + '<small>ถูกครบ</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
       '</div>' +
+      phoneCurveHtml(me) +
       '<div class="rpg-card pg-mistakes"><h3>🧠 จุดที่คุณควรระวัง</h3>' +
         ((me.mistakes || []).length ? me.mistakes.map(function (m) {
           return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span><div>💡 ' + esc(m.tip) + '</div></div>';
@@ -249,8 +295,9 @@
       if ($("ptUlt")) $("ptUlt").onclick = function () { $("ptUlt").disabled = true; ctx.send({ t: "ult", qn: v.qNum }); };
       $("pgSubmit").onclick = function () {
         var place = board ? board.getState() : draft;
+        var meta = (board && board.getMeta) ? board.getMeta() : ((place && place._meta) || {});
         sentQn = v.qNum;
-        ctx.send({ t: "answer", qn: v.qNum, place: place });
+        ctx.send({ t: "answer", qn: v.qNum, place: place, edits: meta.edits || 0, firstMs: meta.firstMs != null ? meta.firstMs : null });
         if (navigator.vibrate) navigator.vibrate(30);
         draw();
       };
@@ -277,6 +324,7 @@
   function draw() {
     var f = SCREENS[v.phase];
     if (!f) return;
+    document.body.classList.remove("danger-edge");
     app().innerHTML = '<div class="pg">' + f() + '</div>';
     if (app().querySelector(".actors-row")) DH.PlayScene.after();
     afterDraw();
@@ -284,12 +332,21 @@
   }
 
   function clock() {
-    var bar = $("pgTbar"), sec = $("pgTsec");
-    if (!bar || !v.timeTotal) return;
+    var bar = $("pgTbar"), sec = $("pgTsec"), wrap = $("pgAtkWrap"), bonus = $("pgAtkBonus");
+    if (!bar || !v.timeTotal) { document.body.classList.remove("danger-edge"); return; }
     var s = left(v.endsAt);
-    bar.style.width = (100 * s / v.timeTotal) + "%";
-    bar.classList.toggle("is-low", s <= 5);
-    sec.textContent = Math.ceil(s) + " วิ";
+    var rem = Math.max(0, Math.min(1, s / v.timeTotal));
+    var fill = 1 - rem;
+    var active = !(v.answered || sentQn === v.qNum);
+    var danger = active && s <= 5 && s > 0;
+    bar.style.width = (fill * 100).toFixed(1) + "%";
+    if (wrap) wrap.classList.toggle("is-danger", danger);
+    if (sec) sec.textContent = Math.ceil(s) + " วิ";
+    if (bonus) {
+      var maxSpd = (ctx && ctx.me && ctx.me().job === "archer") ? 60 : 50;
+      bonus.textContent = (rem >= 0.6 ? "⚡CRIT " : "⚡") + "+" + Math.round(maxSpd * rem) + "%";
+    }
+    document.body.classList.toggle("danger-edge", danger);
   }
 
   function show(view, context) {
@@ -318,5 +375,5 @@
     if (c) c.textContent = m.answered + "/" + m.players;
   }
 
-  DH.PlayGame = { show: show, progress: progress, active: function () { return !!v; }, reset: function () { v = null; clearInterval(tick); } };
+  DH.PlayGame = { show: show, progress: progress, active: function () { return !!v; }, reset: function () { v = null; clearInterval(tick); document.body.classList.remove("danger-edge"); } };
 })();

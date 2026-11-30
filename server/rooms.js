@@ -21,11 +21,15 @@ const token = () => crypto.randomBytes(12).toString("base64url");
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------------------------------------------------------------- validation
+function hasBadWord(flat) {
+  return BAD_WORDS.some((w) => (w === "หี" ? /หี(?!บ)/.test(flat) : flat.includes(w)));
+}
+
 function cleanName(raw) {
   let s = String(raw || "").replace(/[\u0000-\u001f\u007f<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 18);
   if (!s) return { error: "ใส่ชื่อก่อนนะ" };
   const flat = s.toLowerCase().replace(/[\s._\-*]/g, "");
-  if (BAD_WORDS.some((w) => flat.includes(w))) return { error: "ชื่อนี้ใช้ไม่ได้ ลองตั้งชื่ออื่น" };
+  if (hasBadWord(flat)) return { error: "ชื่อนี้ใช้ไม่ได้ ลองตั้งชื่ออื่น" };
   return { name: s };
 }
 
@@ -33,30 +37,52 @@ const ids = (list) => list.map((o) => o.id);
 function oneOf(v, allowed, dflt) { return allowed.indexOf(v) >= 0 ? v : dflt; }
 function idx(v, n) { v = Math.floor(Number(v)); return v >= 0 && v < n ? v : 0; }
 
-// Anything a phone sends is rebuilt from the catalogue, so a tampered look can't break other screens.
+// Anything a phone sends is rebuilt from the catalogue (Look v3: free #rrggbb colours + mix-and-match parts),
+// so a tampered look can't break other screens.
 function cleanLook(raw, job) {
-  const A = DH.AVATAR, P = DH.AVATAR_PALETTES;
-  const l = A.normalize(JSON.parse(JSON.stringify(raw || {})), job);
+  const A = DH.AVATAR, P = DH.AVATAR_PALETTES || {};
+  const src = raw && typeof raw === "object" ? JSON.parse(JSON.stringify(raw)) : {};
+  const l = A.normalize(src, job);
   const race = A.races.filter((r) => r.id === l.race)[0] || A.races[0];
+  const preset = A.jobPreset[job] || A.jobPreset.warrior;
+  const dSkin = A.palHex(P.skin, 0, "#fde2c8");
+  const dHair = A.palHex(P.hair, 0, "#2c344a");
+  const dEye  = A.palHex(P.eye,  0, "#385698");
+  const dMain = A.palHex(P.cloth, preset.main, "#d62c2c");
+  const dTrim = A.palHex(P.cloth, preset.trim, "#e6b333");
+  const hexOr = (v, fb) => A.isHex(v) ? v.toLowerCase() : fb;
+  const main = hexOr(l.main, dMain);
+  const trim = hexOr(l.trim, dTrim);
   const weapons = {};
   Object.keys(A.weapons).forEach((j) => {
     if (l.weapons && ids(A.weapons[j]).indexOf(l.weapons[j]) >= 0) weapons[j] = l.weapons[j];
   });
   return {
-    v: 2,
+    v: 3,
     race: race.id,
     raceVar: race.variants ? oneOf(l.raceVar, ids(race.variants), race.variants[0].id) : "",
-    skin: idx(l.skin, P.skin.length),
+    head: oneOf(l.head, ids(A.heads), "human"),
+    ears: oneOf(l.ears, ids(A.ears), ""),
+    tail: oneOf(l.tail, ids(A.tails), ""),
+    horns: oneOf(l.horns, ids(A.horns), ""),
+    coat: oneOf(l.coat, ids(A.coats), "solid"),
+    coatColor2: hexOr(l.coatColor2, "#f5efe6"),
+    coatColor3: hexOr(l.coatColor3, "#242630"),
+    markings: oneOf(l.markings, ids(A.markings), ""),
+    skin: hexOr(l.skin, dSkin),
     eyes: oneOf(l.eyes, ids(A.eyes), "normal"),
-    eyeColor: idx(l.eyeColor, (P.eye || [0]).length),
+    eyeColor: hexOr(l.eyeColor, dEye),
     mouth: oneOf(l.mouth, ids(A.mouths), "smile"),
     beard: oneOf(l.beard, ids(A.beards), ""),
     blush: !!l.blush,
     hair: oneOf(l.hair, ids(A.hair), "short"),
-    hairColor: idx(l.hairColor, P.hair.length),
+    hairColor: hexOr(l.hairColor, dHair),
+    markColor: hexOr(l.markColor, "#f5efe6"),
     outfit: oneOf(l.outfit, ids(A.outfits), "tunic"),
-    main: idx(l.main, P.cloth.length),
-    trim: idx(l.trim, P.cloth.length),
+    main,
+    trim,
+    hatColor: hexOr(l.hatColor, main),
+    accColor: hexOr(l.accColor, main),
     weapons,
     hat: oneOf(String(l.hat || ""), ids(A.hats), ""),
     acc: oneOf(l.acc, ids(A.accs), ""),

@@ -17,13 +17,16 @@
     return DH.AvatarColor.ready.then(function () {
       var pal = DH.Avatar.palette(look, job);
       var layers = DH.Avatar.layers(look, job).filter(function (l) { return !l.blink && DH.AvatarColor.has(l.name); });
-      return Promise.all(layers.map(function (l) { return loadImg(DH.AvatarColor.url(l.name, pal)); }));
-    }).then(function (imgs) {
+      return Promise.all(layers.map(function (l) {
+        var u = DH.Avatar.layerUrl ? DH.Avatar.layerUrl(l, pal) : DH.AvatarColor.url(l.name, pal);
+        return loadImg(u).then(function (im) { return { im: im, dy: l.offsetY || 0 }; });
+      }));
+    }).then(function (items) {
       var c = document.createElement("canvas");
       c.width = 64;
       c.height = 64;
       var ctx = c.getContext("2d");
-      imgs.forEach(function (im) { if (im) ctx.drawImage(im, 0, 0); });
+      items.forEach(function (it) { if (it.im) ctx.drawImage(it.im, 0, it.dy); });
       return { img: c, url: c.toDataURL() };
     });
   }

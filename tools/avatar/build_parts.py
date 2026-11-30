@@ -30,8 +30,15 @@ BUNDLE = ROOT / "js" / "data" / "avatar-sprites.js"     # what the game loads
 
 # Base colours offered in the creator (indexes saved in the player's look).
 def build_palettes():
-    skin = [[253, 226, 200], [240, 190, 147], [209, 143, 94], [148, 90, 56],   # 4 human tones
-            [236, 214, 204], [212, 88, 88], [150, 112, 212], [94, 140, 212]]
+    skin = [
+        [253, 226, 200], [240, 190, 147], [209, 143, 94], [148, 90, 56],   # 0..3: 4 human tones
+        [236, 214, 204], [212, 88, 88], [150, 112, 212], [94, 140, 212],   # 4..7: elf + 3 demon tones
+        # 8..21: animal fur & scale tones (white, cream, light grey, grey, dark grey, black, orange, ginger, brown, dark brown, golden, green, dark green, blue-grey)
+        [246, 245, 247], [246, 232, 202], [206, 210, 218], [142, 148, 162],
+        [82, 86, 100], [44, 46, 56], [228, 116, 40], [232, 152, 76],
+        [164, 104, 62], [96, 62, 44], [226, 182, 64], [82, 184, 72],
+        [46, 126, 72], [112, 138, 166],
+    ]
     hair = [[44, 52, 74], [128, 74, 36], [226, 178, 40], [200, 48, 44], [86, 80, 210], [222, 226, 236],
             [236, 112, 168], [64, 168, 98], [168, 176, 194], [60, 184, 216]]
     eye = [
@@ -46,8 +53,13 @@ def build_palettes():
         [230, 102, 160], # rose pink
         [48, 52, 68],    # obsidian dark slate
     ]
-    cloth = [(214, 44, 44), (232, 96, 24), (222, 168, 20), (106, 166, 28), (32, 160, 84), (20, 148, 136),
-             (20, 142, 186), (44, 104, 226), (88, 78, 222), (146, 60, 220), (214, 52, 128), (84, 96, 120)]
+    cloth = [
+        (214, 44, 44), (232, 96, 24), (222, 168, 20), (106, 166, 28), (32, 160, 84), (20, 148, 136),
+        (20, 142, 186), (44, 104, 226), (88, 78, 222), (146, 60, 220), (214, 52, 128), (84, 96, 120),
+        # +8 tones (>= 16 outfit colours): black, white, silver-grey, dark navy, dark crimson, pastel pink, pastel mint, pastel lavender
+        (40, 44, 56), (238, 240, 246), (138, 146, 162), (38, 52, 92),
+        (134, 34, 44), (244, 168, 196), (154, 226, 196), (192, 176, 242),
+    ]
     return {"skin": skin, "hair": hair, "eye": eye, "cloth": [list(c) for c in cloth]}
 
 
@@ -76,10 +88,13 @@ def main():
     BUNDLE.write_text(js, encoding="utf-8")
     print("wrote %d parts to %s (%d KB)" % (len(parts), BUNDLE, len(js) // 1024))
     if "--preview" in sys.argv:
-        from preview import preview
+        from preview import mixed_preview, preview
         p = Path(__file__).with_name("preview.png")
         preview(parts, pals).save(p)
         print("preview:", p)
+        mp = Path(__file__).with_name("mixed_preview.png")
+        mixed_preview(parts, pals).save(mp)
+        print("mixed_preview:", mp)
 
 
 if __name__ == "__main__":

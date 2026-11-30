@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Questions v2 Mock — Dragon Hero (T19)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/theme.css">
+  <link rel="stylesheet" href="../../../css/fbd.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 14px; background: #090e1a; color: #f1f5f9; font-family: 'Noto Sans Thai', sans-serif; }
+    .mk-shell { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    .mk-top {
+      display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px;
+      background: linear-gradient(180deg, #162038, #10182b); border: 1.5px solid #3b4d74;
+    }
+    .mk-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .mk-title h1 { margin: 0; font-size: 1.08rem; color: #fde68a; }
+    .mk-sub { font-size: 0.82rem; color: #94a3b8; }
+    .mk-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mk-lbl { font-size: 0.8rem; font-weight: 800; color: #94a3b8; margin-right: 2px; }
+    .mk-pill {
+      font: inherit; font-size: 0.84rem; font-weight: 700; padding: 6px 11px; border-radius: 999px;
+      background: #1e293b; color: #cbd5e1; border: 1.5px solid #475569; cursor: pointer;
+    }
+    .mk-pill:hover { border-color: #94a3b8; color: #fff; }
+    .mk-pill.is-on { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+    .mk-pill.is-opt.is-on { background: #b45309; border-color: #fbbf24; color: #fef9c3; }
+
+    /* Preview frame (switches between Phone 390px and Projector 920px) */
+    .mk-stage-wrap { display: flex; justify-content: center; }
+    .mk-card {
+      width: 100%; max-width: 390px; padding: 12px; border-radius: 18px;
+      background: linear-gradient(180deg, #17223b, #11192d); border: 2.5px solid #f59e0b;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); display: flex; flex-direction: column; gap: 8px;
+    }
+    .mk-card.is-proj { max-width: 920px; padding: 16px 20px; }
+    .mk-card.is-proj .mk-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 18px; align-items: start; }
+
+    .mk-beat {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.76rem; font-weight: 800; color: #fde68a; background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.45); width: fit-content;
+    }
+    .mk-qhead { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 0.82rem; font-weight: 800; color: #fde68a; }
+    .mk-chip { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; background: #0f172a; border: 1px solid #334155; color: #cbd5e1; }
+    .mk-qtext { margin: 4px 0 6px; font-size: 0.94rem; font-weight: 700; line-height: 1.48; color: #f8fafc; }
+    .mk-card.is-proj .mk-qtext { font-size: 1.12rem; }
+
+    /* Option 1: Story Strip above clean FBD board */
+    .v2-strip {
+      position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid #475569;
+      background: #0b1220; line-height: 0;
+    }
+    .v2-strip svg { width: 100%; height: auto; display: block; }
+    .v2-focus-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding: 6px 10px; font-size: 0.76rem; font-weight: 800; line-height: 1.4; color: #93c5fd;
+      background: #0b1220; border-top: 1px solid #1e293b;
+    }
+    .v2-focus-bar b { color: #fde047; }
+
+    /* Option 2: Live World Inside FBD Board + drag dimming */
+    .v2-opt2-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 0.76rem; font-weight: 700; color: #93c5fd; margin-bottom: 4px;
+    }
+    .v2-opt2-bar button {
+      font: inherit; font-size: 0.74rem; padding: 2px 8px; border-radius: 999px;
+      background: #1e293b; color: #e2e8f0; border: 1px solid #475569; cursor: pointer;
+    }
+    .v2-world-layer { transition: opacity 0.18s ease; pointer-events: none; }
+    .is-dragging .v2-world-layer { opacity: 0.26 !important; }
+    .is-full-scene .v2-world-layer { opacity: 0.96 !important; }
+
+    .mk-actions { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
+    .mk-btn {
+      flex: 1; font: inherit; font-weight: 800; font-size: 0.92rem; padding: 9px 14px; border-radius: 12px;
+      border: 0; cursor: pointer; background: linear-gradient(180deg, #f59e0b, #d97706); color: #0b1220;
+    }
+    .mk-btn.is-sec { flex: 0 0 auto; background: #1e293b; color: #e2e8f0; border: 1px solid #475569; }
+    .mk-res {
+      margin-top: 6px; padding: 8px 10px; border-radius: 10px; font-size: 0.84rem; font-weight: 700;
+      background: #0f172a; border: 1.5px solid #334155;
+    }
+    .mk-res.is-ok { border-color: #22c55e; color: #86efac; }
+    .mk-res.is-bad { border-color: #ef4444; color: #fca5a5; }
+    .mk-note { font-size: 0.78rem; color: #94a3b8; line-height: 1.45; padding: 8px 10px; border-radius: 10px; background: rgba(15, 23, 42, 0.7); border: 1px dashed #334155; }
+  </style>
+</head>
+<body>
+  <div class="mk-shell">
+    <div class="mk-top">
+      <div class="mk-title">
+        <h1>🎨 Questions v2 — เปรียบเทียบ 2 รูปแบบโจทย์ (T19 Mock)</h1>
+        <span class="mk-sub">ลากลูกศรและกดตรวจคำตอบได้จริง · เปิดแบบ file:// ได้ · ใช้ตัวละครเงากลางชั่วคราว</span>
+      </div>
+      <div class="mk-row" id="optRow">
+        <span class="mk-lbl">รูปแบบ:</span>
+        <button type="button" class="mk-pill is-opt is-on" data-opt="1">1️⃣ แถบฉากเหนือกระดาน (Story Strip)</button>
+        <button type="button" class="mk-pill is-opt" data-opt="2">2️⃣ ฉากโลกจริงในกระดาน (Live World + Dim)</button>
+      </div>
+      <div class="mk-row" id="qRow">
+        <span class="mk-lbl">โจทย์ตัวอย่าง:</span>
+        <button type="button" class="mk-pill is-on" data-qid="s1_flat_pull_smooth">ด่าน 1 · ลานเมือกลื่น</button>
+        <button type="button" class="mk-pill" data-qid="s1_hang_wall_push">ด่าน 1 · เส้นเมือกเหวี่ยง</button>
+        <button type="button" class="mk-pill" data-qid="s2_inc_30_smooth_rope">ด่าน 2 · ทางลาดน้ำมัน 30°</button>
+      </div>
+      <div class="mk-row" id="sizeRow">
+        <span class="mk-lbl">ขนาดจอจำลอง:</span>
+        <button type="button" class="mk-pill is-on" data-size="phone">📱 มือถือ 390px</button>
+        <button type="button" class="mk-pill" data-size="proj">🖥️ จอครูหน้าห้อง</button>
+      </div>
+    </div>
+
+    <div class="mk-stage-wrap">
+      <div class="mk-card" id="mkCard">
+        <div id="mkBeat" class="mk-beat"></div>
+        <div class="mk-body" id="mkBody">
+          <div class="mk-left">
+            <div class="mk-qhead" id="mkHead"></div>
+            <p class="mk-qtext" id="mkText"></p>
+            <div id="mkStripSlot"></div>
+            <div class="mk-note" id="mkOptNote"></div>
+          </div>
+          <div class="mk-right">
+            <div id="mkOpt2Bar"></div>
+            <div id="mkBoard"></div>
+            <div class="mk-actions">
+              <button type="button" class="mk-btn" id="mkCheck">⚔️ ตรวจคำตอบ (FBD จริง)</button>
+              <button type="button" class="mk-btn is-sec" id="mkReset">↺ ล้าง</button>
+            </div>
+            <div id="mkRes" hidden></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reuse the real game data, prop sprites, grading and FBD board (file:// safe) -->
+  <script src="../../../js/data/characters.js"></script>
+  <script src="../../../js/data/mistakes.js"></script>
+  <script src="../../../js/data/questions.js"></script>
+  <script src="../../../js/data/prop-sprites.js"></script>
+  <script src="../../../js/core/grading.js"></script>
+  <script src="../../../js/ui/fbd-board.js"></script>
+  <script>
+  (function () {
+    var DH = window.DH;
+    var opt = "1";
+    var curQid = "s1_flat_pull_smooth";
+    var viewSize = "phone";
+    var board = null;
+
+    // Optional v2 scene metadata for the 3 mock questions (never breaks existing engine)
+    var V2_META = {
+      s1_flat_pull_smooth: {
+        biome: "slime",
+        beat: "บทที่ 1 · ช่วงที่ 2/4 — ราชาสไลม์พ่นเมือกท่วมทาง!",
+        focus: "ลูกสไลม์ (5 kg) บนพื้นเมือกลื่น",
+        threat: "กำลังจะไหลกลับไปรวมร่าง!",
+        monster: "mon_slime",
+        landmark: "meadow_goo",
+        heroAction: "pull_right",
+        tOverride: "ราชาสไลม์พ่นเมือกท่วมทางจนพื้นลื่นมาก (ไม่คิดแรงเสียดทาน) คุณรีบคล้องเชือกลากลูกสไลม์มวล 5 kg ไปทางขวาด้วยแรง F ในแนวราบจนมันเร่งไถลหนี!"
+      },
+      s1_hang_wall_push: {
+        biome: "slime",
+        beat: "บทที่ 1 · ช่วงที่ 3/4 — กับดักเส้นเมือกกลางอากาศ!",
+        focus: "ลูกสไลม์ที่ห้อยเส้นเมือก (60°)",
+        threat: "กำลังเหวี่ยงพุ่งลงมาใส่!",
+        monster: "mon_slime",
+        landmark: "branch_web",
+        heroAction: "whip_right"
+      },
+      s2_inc_30_smooth_rope: {
+        biome: "goblin",
+        beat: "บทที่ 2 · ช่วงที่ 3/4 — ทางลาดน้ำมันของราชาก๊อบลิน!",
+        focus: "ก้อนหินยักษ์บนทางลาดลื่น 30°",
+        threat: "ราชาก๊อบลินกำลังจะตัดเชือก!",
+        monster: "mon_goblin",
+        landmark: "oil_ridge",
+        heroAction: "brace_low"
+      }
+    };
+
+    function getQ(id) {
+      return DH.QUESTIONS.filter(function (q) { return q.id === id; })[0];
+    }
+
+    // Neutral silhouette for the hero (animal characters are not designed yet).
+    function heroSilhouette(x, y, scale, flip) {
+      var sc = scale || 1;
+      var sx = (flip ? -1 : 1) * sc;
+      return '<g transform="translate(' + x + ',' + y + ')">' +
+        '<g transform="scale(' + sx + ',' + sc + ')">' +
+          '<ellipse cx="0" cy="2" rx="13" ry="3.5" fill="#020617" opacity="0.45"/>' +
+          '<path d="M-9,-30 Q-14,-14 -12,0 L11,0 Q13,-14 8,-30 Z" fill="#1e293b" stroke="#93c5fd" stroke-width="1.4"/>' +
+          '<circle cx="0" cy="-37" r="9.5" fill="#1e293b" stroke="#93c5fd" stroke-width="1.4"/>' +
+          '<rect x="2" y="-39" width="5" height="2.4" rx="1.2" fill="#38bdf8"/>' +
+          '<path d="M-8,-28 Q-19,-22 -16,-6 L-9,-8 Z" fill="#334155" opacity="0.9"/>' +
+        '</g>' +
+        '<text x="0" y="' + Math.round(-50 * sc) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#bae6fd" style="paint-order:stroke;stroke:#0b1220;stroke-width:2.5px">ฮีโร่</text>' +
+      '</g>';
+    }
+
+    function propImg(key, x, y, w, h, flip) {
+      var src = DH.PROP_SPRITES && DH.PROP_SPRITES[key];
+      if (!src) return "";
+      if (flip) {
+        return '<g transform="translate(' + (x + w / 2) + ',0) scale(-1,1) translate(' + (-(x + w / 2)) + ',0)">' +
+          '<image href="' + src + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" style="image-rendering:pixelated"/>' +
+        '</g>';
+      }
+      return '<image href="' + src + '" x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" style="image-rendering:pixelated"/>';
+    }
+
+    // ---------------------------------------------------------------- OPTION 1: 16:5 Story Strip
+    function renderStoryStrip(q, meta) {
+      var isGob = meta.biome === "goblin";
+      var sky = isGob
+        ? '<linearGradient id="stSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#221338"/><stop offset="65%" stop-color="#6b2d52"/><stop offset="100%" stop-color="#c25e44"/></linearGradient>'
+        : '<linearGradient id="stSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1e4d8c"/><stop offset="65%" stop-color="#4e9ed6"/><stop offset="100%" stop-color="#b9e2c6"/></linearGradient>';
+      var scene = "";
+
+      if (meta.landmark === "meadow_goo") {
+        // Meadow + village fence + King Slime spraying goo + target baby slime + hero pulling right
+        scene =
+          '<path d="M0,84 Q75,64 160,78 T360,74 L360,112 L0,112 Z" fill="#2d6a36"/>' +
+          '<rect x="0" y="86" width="360" height="26" fill="#4f311b"/>' +
+          '<rect x="0" y="86" width="360" height="7" fill="#3fa340"/>' +
+          // Glowing goo puddle across center
+          '<rect x="74" y="85" width="210" height="8" rx="4" fill="#14b8a6" opacity="0.92"/>' +
+          '<rect x="82" y="86" width="190" height="3" rx="1.5" fill="#99f6e4"/>' +
+          // Goo spray droplets from King Slime
+          '<path d="M76,66 Q114,56 146,84" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="5 4"/>' +
+          propImg("mon_slime", 18, 36, 62, 54, true) +
+          // Highlight ring on the FBD target object
+          '<rect x="150" y="50" width="54" height="40" rx="8" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 3"/>' +
+          propImg("slime", 158, 56, 38, 32, false) +
+          // Pull rope from target slime to hero on right
+          '<line x1="196" y1="74" x2="290" y2="72" stroke="#f59e0b" stroke-width="2.5"/>' +
+          '<path d="M210,64 L256,64" stroke="#ef4444" stroke-width="2.5" stroke-dasharray="4 3"/>' +
+          '<polygon points="262,64 254,60 254,68" fill="#ef4444"/>' +
+          '<text x="234" y="59" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fca5a5">แรงลาก F →</text>' +
+          heroSilhouette(304, 88, 0.92, true);
+      } else if (meta.landmark === "branch_web") {
+        // Pine tree branch + King Slime launching goo web + hanging target slime + hero whipping right
+        scene =
+          '<path d="M0,86 Q90,68 180,82 T360,76 L360,112 L0,112 Z" fill="#2d6a36"/>' +
+          '<rect x="0" y="88" width="360" height="24" fill="#4f311b"/>' +
+          '<rect x="0" y="88" width="360" height="6" fill="#3fa340"/>' +
+          // Overhead tree trunk & branch on left
+          '<rect x="0" y="0" width="18" height="90" fill="#4a2c16"/>' +
+          '<path d="M12,18 Q95,12 162,22" stroke="#5c361b" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+          // Goo thread 120° from branch down-right to target slime
+          '<line x1="138" y1="20" x2="180" y2="62" stroke="#2dd4bf" stroke-width="3"/>' +
+          propImg("mon_slime", 26, 38, 56, 50, true) +
+          '<rect x="158" y="42" width="44" height="40" rx="8" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 3"/>' +
+          propImg("slime_awake", 162, 46, 36, 32, false) +
+          // Horizontal whip / pull right to hero
+          '<line x1="196" y1="62" x2="292" y2="66" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="5 3"/>' +
+          '<text x="242" y="57" text-anchor="middle" font-size="9" font-weight="800" fill="#fca5a5">ดึงตรึง F →</text>' +
+          heroSilhouette(304, 90, 0.9, true);
+      } else {
+        // Stage 2: 30° oil-slick slope, Goblin King at top about to cut rope, boulder in middle, hero bracing below
+        scene =
+          '<polygon points="14,96 28,48 42,96" fill="#1e2923" opacity="0.8"/>' +
+          '<polygon points="318,86 334,36 350,86" fill="#1e2923" opacity="0.8"/>' +
+          // 30° incline rising to the right
+          '<polygon points="75,104 360,26 360,112 0,112 0,104" fill="#3f2716"/>' +
+          '<line x1="75" y1="104" x2="360" y2="26" stroke="#b45309" stroke-width="7"/>' +
+          '<line x1="75" y1="104" x2="360" y2="26" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="12 6"/>' +
+          // Rope anchored up-slope to Goblin King
+          '<line x1="204" y1="54" x2="286" y2="32" stroke="#fde68a" stroke-width="2.5"/>' +
+          propImg("mon_goblin", 282, 4, 54, 48, false) +
+          // Target boulder highlighted on the slope
+          '<rect x="166" y="34" width="46" height="44" rx="8" fill="none" stroke="#fde047" stroke-width="1.8" stroke-dasharray="4 3"/>' +
+          propImg("boulder", 170, 38, 38, 36, false) +
+          // Impending downhill roll arrow
+          '<path d="M164,66 L122,78" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 3"/>' +
+          '<polygon points="116,80 124,74 126,81" fill="#f97316"/>' +
+          heroSilhouette(56, 102, 0.9, false);
+      }
+
+      var badge =
+        '<g><rect x="6" y="6" width="166" height="17" rx="8.5" fill="rgba(11,17,32,0.86)" stroke="#f97316" stroke-width="1"/>' +
+        '<text x="14" y="18" font-size="9" font-weight="800" fill="#fde68a">⚠️ ' + DH.esc(meta.threat) + '</text></g>';
+
+      return '<div class="v2-strip">' +
+        '<svg viewBox="0 0 360 112" xmlns="http://www.w3.org/2000/svg">' +
+          '<defs>' + sky + '</defs>' +
+          '<rect width="360" height="112" fill="url(#stSky)"/>' +
+          scene + badge +
+        '</svg>' +
+        '<div class="v2-focus-bar"><span>🔍 โฟกัส FBD ที่: <b>' + DH.esc(meta.focus) + '</b></span><span>วาดแรงในกระดานด้านล่าง</span></div>' +
+      '</div>';
+    }
+
+    // ---------------------------------------------------------------- OPTION 2: Live World Inside FBD SVG
+    function buildWorldLayerMarkup(meta) {
+      var inner = "";
+      if (meta.landmark === "meadow_goo") {
+        inner =
+          // King Slime looming in far-left margin (r > 96 from center 180,135)
+          '<g opacity="0.88">' +
+            propImg("mon_slime", 8, 120, 68, 58, true) +
+            '<path d="M72,150 Q106,142 132,164" fill="none" stroke="#2dd4bf" stroke-width="3" stroke-dasharray="5 4" opacity="0.8"/>' +
+            heroSilhouette(322, 174, 1.0, true) +
+          '</g>';
+      } else if (meta.landmark === "branch_web") {
+        inner =
+          '<g opacity="0.88">' +
+            '<rect x="0" y="0" width="22" height="215" fill="#3f2210"/>' +
+            '<path d="M16,24 Q86,18 148,30" stroke="#5c3419" stroke-width="11" fill="none" stroke-linecap="round"/>' +
+            propImg("mon_slime", 18, 152, 64, 54, true) +
+            heroSilhouette(324, 206, 1.0, true) +
+          '</g>';
+      } else {
+        inner =
+          '<g opacity="0.88">' +
+            propImg("mon_goblin", 284, 30, 62, 56, false) +
+            heroSilhouette(34, 212, 0.96, false) +
+          '</g>';
+      }
+      // Subtle outer "magic eye" radial dim frame + corner threat tag
+      return '<g class="v2-world-layer" opacity="0.78">' +
+        inner +
+        '<rect x="8" y="8" width="174" height="20" rx="10" fill="rgba(11,17,32,0.82)" stroke="#f97316" stroke-width="1"/>' +
+        '<text x="17" y="21.5" font-size="10" font-weight="800" fill="#fde68a">⚠️ ' + DH.esc(meta.threat) + '</text>' +
+      '</g>';
+    }
+
+    function injectOption2World(host, meta) {
+      var svg = host.querySelector("svg.fbd-svg") || host.querySelector("svg");
+      if (!svg) return;
+      var old = svg.querySelector(".v2-world-layer");
+      if (old) old.remove();
+      // Insert right after the backdrop rect (index ~3) so compass, object, and arrows stay on top!
+      var wrap = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      wrap.innerHTML = buildWorldLayerMarkup(meta);
+      var layer = wrap.firstChild;
+      var compass = svg.querySelector("circle[stroke-dasharray]");
+      var insertBefore = compass ? compass.parentNode : null;
+      if (insertBefore && insertBefore.parentNode === svg) svg.insertBefore(layer, insertBefore);
+      else svg.appendChild(layer);
+
+      // Auto-dim world layer while dragging an arrow so vectors & angles stay razor-sharp!
+      var setDrag = function (on) { host.classList.toggle("is-dragging", on); };
+      svg.addEventListener("pointerdown", function () { setDrag(true); });
+      window.addEventListener("pointerup", function () { setDrag(false); });
+      window.addEventListener("pointercancel", function () { setDrag(false); });
+    }
+
+    function render() {
+      var raw = getQ(curQid);
+      var meta = V2_META[curQid];
+      var q = JSON.parse(JSON.stringify(raw));
+      if (meta.tOverride) q.t = meta.tOverride;
+
+      var card = document.getElementById("mkCard");
+      card.classList.toggle("is-proj", viewSize === "proj");
+
+      document.getElementById("mkBeat").textContent = "📖 " + meta.beat;
+      document.getElementById("mkHead").innerHTML =
+        '<span>📜 ด่าน ' + q.stage + '</span>' +
+        '<span class="mk-chip">' + DH.esc(q.lv) + '</span>' +
+        '<span class="mk-chip">' + DH.esc(q.tg) + '</span>' +
+        '<span class="mk-chip">' + (opt === "1" ? "Option 1: Story Strip" : "Option 2: Live World") + '</span>';
+      document.getElementById("mkText").textContent = q.t;
+
+      var stripSlot = document.getElementById("mkStripSlot");
+      var opt2Bar = document.getElementById("mkOpt2Bar");
+      var noteEl = document.getElementById("mkOptNote");
+      var boardHost = document.getElementById("mkBoard");
+      boardHost.classList.remove("is-dragging", "is-full-scene");
+
+      if (opt === "1") {
+        stripSlot.innerHTML = renderStoryStrip(q, meta);
+        opt2Bar.innerHTML = "";
+        noteEl.innerHTML = "<b>Option 1 (Story Strip + Clean FBD):</b> แยกฉากเหตุการณ์ไว้แถบบน กระดาน FBD ด้านล่างสะอาด ไม่มีภาพซ้อนกับลูกศรหรือองศา ลากง่ายสุดบนมือถือ 390px และมองชัดจากหลังห้อง";
+      } else {
+        stripSlot.innerHTML = "";
+        opt2Bar.innerHTML = '<div class="v2-opt2-bar"><span>👁️ ตาเวทมองเห็นแรง · ฉากจะจางลงอัตโนมัติตอนลากลูกศร</span><button type="button" id="mkFullScene">👁️ ค้างฉากชัด</button></div>';
+        noteEl.innerHTML = "<b>Option 2 (Live World Inside Board):</b> รวมมอนสเตอร์+ฮีโร่+สถานที่ไว้ในกระดาน FBD เดียว ไม่เพิ่มความสูงจอมือถือ และลดความเข้มฉากอัตโนมัติขณะลากลูกศร";
+      }
+
+      document.getElementById("mkRes").hidden = true;
+      board = window.FBD.mount(boardHost, q, { biome: meta.biome });
+      if (opt === "2") {
+        injectOption2World(boardHost, meta);
+        var fbtn = document.getElementById("mkFullScene");
+        if (fbtn) fbtn.onclick = function () {
+          var on = boardHost.classList.toggle("is-full-scene");
+          fbtn.textContent = on ? "👁️ ค้างฉากชัด ✓" : "👁️ ค้างฉากชัด";
+        };
+      }
+    }
+
+    document.getElementById("mkCheck").onclick = function () {
+      var q = getQ(curQid);
+      var st = board ? board.getState() : {};
+      var res = DH.Grading.gradeAnswer(q, st);
+      var box = document.getElementById("mkRes");
+      box.hidden = false;
+      var ok = res.acc >= 0.999;
+      box.className = "mk-res " + (ok ? "is-ok" : "is-bad");
+      box.innerHTML = (ok ? "✅ ถูกครบ 100%! — " + DH.esc(q.win || "") : "💥 ความแม่นยำ " + Math.round(res.acc * 100) + "% — " + DH.esc(q.lose || "")) +
+        '<div style="font-weight:600;color:#cbd5e1;margin-top:4px;font-size:0.78rem">' + DH.esc(q.why) + '</div>';
+    };
+    document.getElementById("mkReset").onclick = render;
+
+    document.getElementById("optRow").onclick = function (e) {
+      var b = e.target.closest("[data-opt]");
+      if (!b) return;
+      opt = b.dataset.opt;
+      document.querySelectorAll("[data-opt]").forEach(function (x) { x.classList.toggle("is-on", x.dataset.opt === opt); });
+      render();
+    };
+    document.getElementById("qRow").onclick = function (e) {
+      var b = e.target.closest("[data-qid]");
+      if (!b) return;
+      curQid = b.dataset.qid;
+      document.querySelectorAll("[data-qid]").forEach(function (x) { x.classList.toggle("is-on", x.dataset.qid === curQid); });
+      render();
+    };
+    document.getElementById("sizeRow").onclick = function (e) {
+      var b = e.target.closest("[data-size]");
+      if (!b) return;
+      viewSize = b.dataset.size;
+      document.querySelectorAll("[data-size]").forEach(function (x) { x.classList.toggle("is-on", x.dataset.size === viewSize); });
+      render();
+    };
+
+    render();
+  })();
+  </script>
+</body>
+</html>

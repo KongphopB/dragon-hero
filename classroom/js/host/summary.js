@@ -6,6 +6,31 @@
   function pct(a, b) { return b ? Math.round(100 * a / b) : 0; }
   function color(p) { return p >= 80 ? "var(--ok)" : (p >= 50 ? "var(--warn)" : "var(--bad)"); }
 
+  function masteryHtml(s) {
+    if (!DH.Mastery) return "";
+    var topics = DH.Mastery.TOPICS;
+    var curve = '<section class="lc-box" style="margin-bottom:0">' +
+      '<div class="lc-head"><h3>📈 กราฟพัฒนาการทั้งห้อง</h3><span class="lc-key">เฉลี่ย 3 ข้อล่าสุด</span></div>' +
+      DH.Mastery.chartSvg(s.classCurve || [], { classMode: true }) +
+    '</section>';
+    var rows = (s.studentGrid || []).map(function (st) {
+      return '<tr><td title="' + K.esc(st.name) + '">' + K.esc(st.name) + '</td>' +
+        topics.map(function (tp) {
+          var tier = (st.topics && st.topics[tp]) || "unseen";
+          var tm = DH.Mastery.TIER_META[tier] || DH.Mastery.TIER_META.unseen;
+          return '<td><span class="hs-cell ' + tm.cls + '" title="' + K.esc(DH.Mastery.TOPIC_SHORT[tp] + ": " + tm.label) + '">' + tm.icon + '</span></td>';
+        }).join("") +
+      '</tr>';
+    }).join("");
+    var grid = '<section class="lc-box" style="margin-bottom:0">' +
+      '<div class="lc-head"><h3>🎯 ระดับความเข้าใจรายคน × หัวข้อ</h3><span class="lc-key">🟢 คล่อง · 🔵 รอวัดซ้ำ · 🟡 ดีขึ้น · 🔴 ยังไม่นิ่ง · ⚪ ยังไม่เจอ</span></div>' +
+      '<div class="hs-grid-wrap"><table class="hs-mgrid"><thead><tr><th>นักเรียน</th>' +
+        topics.map(function (tp) { return '<th>' + K.esc(DH.Mastery.TOPIC_SHORT[tp]) + '</th>'; }).join("") +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '</section>';
+    return '<div class="hs-mastery">' + curve + grid + '</div>';
+  }
+
   DH.HostGame.scene("SUMMARY", {
     enter: function (v) {
       var s = v.summary, c = K.ctx();
@@ -15,6 +40,7 @@
       L.innerHTML =
         '<div class="hs-card">' +
           '<div class="hs-title">📊 สรุปผลทั้งห้อง <span>' + (v.self ? "🏃 ต่างคนต่างทำ · ปราบมังกรได้ " + v.selfWins + "/" + v.selfTotal + " คน" : (v.result === "win" ? "🎉 ปราบมังกรสำเร็จ" : "🐉 ยังไม่ชนะมังกร")) + ' · ' + v.board.length + ' คน · ' + s.questions.length + ' ข้อ</span></div>' +
+          masteryHtml(s) +
           '<div class="hs-grid">' +
             '<section><h3>🧠 จุดที่ห้องพลาดบ่อย</h3>' +
               (s.mistakes.length ? s.mistakes.map(function (m, i) {

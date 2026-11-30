@@ -26,7 +26,7 @@ PAGES = ["index.html", "preview.html", "classroom/index.html", "classroom/host.h
 LINK = re.compile(r'((?:href|src)=")((?:\.\./)*(?:css|js)/[^"?]+)(\?v=[^"]*)?(")')
 # folder -> pages that must load every .js/.css inside it
 COVERAGE = {
-    "js": ["index.html"],
+    "js": ["index.html", "stage-lab.html"],
     "css": ["index.html"],
     "classroom/js": ["classroom/index.html", "classroom/host.html", "classroom/play.html"],
     "classroom/css": ["classroom/index.html", "classroom/host.html", "classroom/play.html", "classroom/editor.html"],

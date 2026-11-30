@@ -58,9 +58,59 @@
     return [o[0] + r * Math.cos(d), o[1] - r * Math.sin(d)];
   }
 
+  function angDist(a, b) {
+    var d = Math.abs((((a - b) % 360) + 360) % 360);
+    return d > 180 ? 360 - d : d;
+  }
+
   function okA(a, b, tol) {
-    var d = Math.abs(a - b) % 360;
-    return Math.min(d, 360 - d) <= (tol || 12);
+    return angDist(a, b) <= (tol || 12);
+  }
+
+  // Fixed global lock angles (T34) — identical for EVERY question (never built from q.ex, gives zero hints):
+  // all 24 multiples of 15° + 3-4-5 family (37, 53, 127, 143, 217, 233, 307, 323) + 67° (from s5_boss_fbd_inc_rope_vert).
+  var LOCK_ANGLES = (function () {
+    var set = {};
+    for (var a = 0; a < 360; a += 15) set[a] = 1;
+    [37, 53, 67, 113, 127, 143, 217, 233, 247, 293, 307, 323].forEach(function (x) { set[x] = 1; });
+    return Object.keys(set).map(Number).sort(function (x, y) { return x - y; });
+  })();
+  var SNAP_PULL = 4;   // enter lock within ±4° (so 37° and 30° never fight)
+  var SNAP_HOLD = 7;   // stay locked until pointer moves 7° away (hysteresis, zero jitter)
+
+  function snapAngle(deg, lockedDeg) {
+    var norm = ((deg % 360) + 360) % 360;
+    if (typeof lockedDeg === "number" && isFinite(lockedDeg)) {
+      if (angDist(norm, lockedDeg) < SNAP_HOLD) {
+        return { angle: lockedDeg, snapped: true };
+      }
+    }
+    var best = null, bestD = Infinity;
+    for (var i = 0; i < LOCK_ANGLES.length; i++) {
+      var d = angDist(norm, LOCK_ANGLES[i]);
+      if (d < bestD) { bestD = d; best = LOCK_ANGLES[i]; }
+    }
+    if (best !== null && bestD <= SNAP_PULL) {
+      return { angle: best, snapped: true };
+    }
+    return { angle: Math.round(norm) % 360, snapped: false };
+  }
+
+  // Flip an angle by 180° (T32 / a15).
+  function flipAngle(deg) {
+    return ((Math.round(deg) + 180) % 360 + 360) % 360;
+  }
+
+  function flipPlaced(pl, k, idx) {
+    if (!pl || pl[k] === undefined || pl[k] === null) return null;
+    if (Array.isArray(pl[k])) {
+      var i = idx || 0;
+      if (pl[k][i] === undefined || pl[k][i] === null) return null;
+      pl[k][i] = flipAngle(pl[k][i]);
+      return pl[k][i];
+    }
+    pl[k] = flipAngle(pl[k]);
+    return pl[k];
   }
 
   function isMulti(q) {
@@ -580,11 +630,49 @@
     if (showMarks && !(multi && view === "all")) {
       activeLayout.forEach(function (it) {
         var gm = arrowGeom(it.ang, it.tier, [180, 135], 1);
+        var stPt = pt(it.ang, 18);
         var col = colorOf(it.key);
-        marks += '<circle cx="' + gm.xPos[0] + '" cy="' + gm.xPos[1] + '" r="8" fill="' + col + '" stroke="#0f172a" stroke-width="1.5"/>' +
+        // Wide transparent shaft target for double-tap 180° flip (sits beneath the ✕ delete button).
+        marks += '<line data-flip-k="' + global.DH.esc(it.key) + '" data-flip-idx="' + it.idx + '" x1="' + stPt[0].toFixed(1) + '" y1="' + stPt[1].toFixed(1) + '" x2="' + gm.tip[0].toFixed(1) + '" y2="' + gm.tip[1].toFixed(1) + '" stroke="transparent" stroke-width="24" stroke-linecap="round" style="cursor:pointer"/>' +
+          '<circle cx="' + gm.xPos[0] + '" cy="' + gm.xPos[1] + '" r="8" fill="' + col + '" stroke="#0f172a" stroke-width="1.5"/>' +
           '<text x="' + gm.xPos[0] + '" y="' + (gm.xPos[1] + 3.5) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#fff" pointer-events="none">✕</text>' +
           '<circle data-k="' + global.DH.esc(it.key) + '" data-idx="' + it.idx + '" cx="' + gm.xPos[0] + '" cy="' + gm.xPos[1] + '" r="18" fill="transparent" style="cursor:pointer"/>';
       });
+    }
+
+    // Glowing drag ring around the object while dragging (T32 / a12) — force colour only, never right/wrong.
+    var dragRing = "";
+    if (opts.dragging && !(multi && view === "all")) {
+      var dCol = colorOf(opts.dragForce || "");
+      dragRing = '<g class="fbd-drag-ring" pointer-events="none">' +
+        '<circle cx="180" cy="135" r="88" fill="none" stroke="' + dCol + '" stroke-width="8" opacity="0.22"/>' +
+        '<circle cx="180" cy="135" r="88" fill="none" stroke="' + dCol + '" stroke-width="2.2" opacity="0.9"/>';
+      for (var da = 0; da < 360; da += 15) {
+        var maj = (da % 45 === 0);
+        var dp1 = pt(da, maj ? 80 : 84), dp2 = pt(da, 93);
+        dragRing += '<line x1="' + dp1[0].toFixed(1) + '" y1="' + dp1[1].toFixed(1) + '" x2="' + dp2[0].toFixed(1) + '" y2="' + dp2[1].toFixed(1) + '" stroke="' + (maj ? "#f8fafc" : dCol) + '" stroke-width="' + (maj ? 2 : 1.1) + '" opacity="' + (maj ? 0.85 : 0.65) + '"/>';
+      }
+      if (opts.liveAngle != null) {
+        var bp = pt(opts.liveAngle, 88);
+        dragRing += '<circle cx="' + bp[0].toFixed(1) + '" cy="' + bp[1].toFixed(1) + '" r="7" fill="' + dCol + '" stroke="#fff" stroke-width="2.2"/>';
+      }
+      dragRing += '</g>';
+    }
+
+    // Force-type drop / flip spark burst in the force's own colour (T32 / a13).
+    var sparkSvg = "";
+    if (opts.dropSpark && !(multi && view === "all")) {
+      var sp = opts.dropSpark;
+      var sc = sp.color || "#38bdf8";
+      var so = sp.angle != null ? pt(sp.angle, 48) : [180, 135];
+      sparkSvg = '<g class="fbd-spark-burst" data-spark-id="' + sp.id + '" pointer-events="none">' +
+        '<circle class="fbd-sp-ring" cx="' + so[0].toFixed(1) + '" cy="' + so[1].toFixed(1) + '" r="14" fill="none" stroke="' + sc + '" stroke-width="3"/>';
+      for (var si = 0; si < 8; si++) {
+        var sang = si * 45 + 15;
+        var pA = pt(sang, 8, so), pB = pt(sang, 26, so);
+        sparkSvg += '<line class="fbd-sp-ray" x1="' + pA[0].toFixed(1) + '" y1="' + pA[1].toFixed(1) + '" x2="' + pB[0].toFixed(1) + '" y2="' + pB[1].toFixed(1) + '" stroke="' + sc + '" stroke-width="3" stroke-linecap="round"/>';
+      }
+      sparkSvg += '</g>';
     }
 
     var badge = "";
@@ -595,11 +683,11 @@
     }
 
     var liveBadge = opts.liveAngle != null
-      ? '<rect x="8" y="8" width="84" height="24" rx="12" fill="rgba(15,23,42,0.9)" stroke="#fbbf24" stroke-width="1.5"/>' +
-        '<text x="50" y="24" text-anchor="middle" font-size="12" font-weight="800" fill="#fbbf24">มุม ' + opts.liveAngle + '°</text>'
+      ? '<rect x="8" y="8" width="90" height="28" rx="14" fill="rgba(15,23,42,0.92)" stroke="' + colorOf(opts.dragForce || "") + '" stroke-width="2"/>' +
+        '<text x="53" y="27" text-anchor="middle" font-size="15" font-weight="900" fill="#fef08a">' + opts.liveAngle + '°</text>'
       : '';
 
-    return '<svg viewBox="0 0 360 270" class="fbd-svg">' + backdrop + bgSvg + guides + axesSvg + ovlRoom + '<g class="fbd-lay">' + lay + '</g>' + marks + badge + liveBadge + '</svg>';
+    return '<svg viewBox="0 0 360 270" class="fbd-svg">' + backdrop + bgSvg + guides + dragRing + axesSvg + ovlRoom + '<g class="fbd-lay">' + lay + '</g>' + sparkSvg + marks + badge + liveBadge + '</svg>';
   }
 
   function mount(container, q, opts) {
@@ -610,45 +698,90 @@
     var qtype = q.type || "A";
     var multi = isMulti(q);
 
-    var state = opts.initialState || { all: {}, A: {}, B: {} };
+    var initRaw = opts.initialState || { all: {}, A: {}, B: {} };
+    var state = {
+      all: initRaw.all ? JSON.parse(JSON.stringify(initRaw.all)) : {},
+      A: initRaw.A ? JSON.parse(JSON.stringify(initRaw.A)) : {},
+      B: initRaw.B ? JSON.parse(JSON.stringify(initRaw.B)) : {}
+    };
+    var prevMeta = (initRaw && initRaw._meta) || opts.initialMeta || null;
+    var mountedAt = (prevMeta && prevMeta.mountedAt) || Date.now();
+    var firstTouchAt = (prevMeta && prevMeta.firstTouchAt) || null;
+    var edits = (prevMeta && Number(prevMeta.edits)) || 0;
     var curView = multi ? "A" : "all";
     var selForce = null;
     var revMode = (revealData && revealData.revealMode) || "key";
     var liveAngle = null;
+    var draggingForce = null;
+    var dropSpark = null;
+    var sparkSeq = 0;
+    var sparkTimer = 0;
+    var lastTap = null;
+
+    function playSnap() {
+      if (global.DH && global.DH.SFX && global.DH.SFX.snap) global.DH.SFX.snap();
+    }
+    function triggerSpark(k, angle) {
+      clearTimeout(sparkTimer);
+      dropSpark = { color: colorOf(k), angle: angle, id: ++sparkSeq };
+      sparkTimer = setTimeout(function () {
+        dropSpark = null;
+        var el = container.querySelector(".fbd-spark-burst");
+        if (el) el.remove();
+      }, 450);
+    }
+
+    function touchNow() {
+      if (!firstTouchAt) firstTouchAt = Date.now();
+    }
+    function recordEdit(n) {
+      touchNow();
+      edits += (n == null ? 1 : n);
+    }
+    function getMeta() {
+      return {
+        edits: edits,
+        firstMs: firstTouchAt ? Math.max(0, firstTouchAt - mountedAt) : null,
+        firstTouchAt: firstTouchAt,
+        mountedAt: mountedAt
+      };
+    }
 
     function currentPl() {
       return state[curView] || (state[curView] = {});
     }
 
     function getStateForSubmit() {
-      return JSON.parse(JSON.stringify(state));
+      var out = JSON.parse(JSON.stringify(state));
+      out._meta = getMeta();
+      return out;
     }
 
-    function snapAngleForQuestion(rawDeg) {
-      var targets = [0, 90, 180, 270];
-      if (q.ia) {
-        targets.push(q.ia, (90 + q.ia) % 360, (180 + q.ia) % 360, (270 + q.ia) % 360);
-      }
-      if (q.rp && q.rp.length) {
-        q.rp.forEach(function (a) { targets.push(a); });
-      }
-      for (var i = 0; i < targets.length; i++) {
-        if (okA(rawDeg, targets[i], 9)) return targets[i];
-      }
-      return rawDeg;
-    }
-
-    function calcAngle(ev) {
+    function calcAngleInfo(ev, lockedDeg) {
       var sv = container.querySelector(".fbd-svg");
       if (!sv) return null;
-      var r = sv.getBoundingClientRect();
-      if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return null;
-      var s = r.width / 360;
-      var dx = ev.clientX - (r.left + 180 * s);
-      var dy = ev.clientY - (r.top + 135 * s);
-      if (Math.hypot(dx, dy) < 16 * s) return null;
-      var raw = ((Math.round(Math.atan2(-dy, dx) * 36 / Math.PI) * 5) % 360 + 360) % 360;
-      return snapAngleForQuestion(raw);
+      // Map the pointer into the SVG's own 360×270 units. getScreenCTM() follows the real drawing even when CSS
+      // gives the <svg> box another aspect ratio (max-height letterboxing), so the arrow stays under the pointer.
+      var ctm = sv.getScreenCTM && sv.getScreenCTM();
+      var dx, dy;
+      if (ctm && sv.createSVGPoint) {
+        var pt = sv.createSVGPoint();
+        pt.x = ev.clientX; pt.y = ev.clientY;
+        pt = pt.matrixTransform(ctm.inverse());
+        if (pt.x < 0 || pt.x > 360 || pt.y < 0 || pt.y > 270) return null;
+        dx = pt.x - 180;
+        dy = pt.y - 135;
+        if (Math.hypot(dx, dy) < 16) return null;
+      } else {
+        var r = sv.getBoundingClientRect();
+        if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) return null;
+        var s = r.width / 360;
+        dx = ev.clientX - (r.left + 180 * s);
+        dy = ev.clientY - (r.top + 135 * s);
+        if (Math.hypot(dx, dy) < 16 * s) return null;
+      }
+      var raw = ((Math.atan2(-dy, dx) * 180 / Math.PI) % 360 + 360) % 360;
+      return snapAngle(raw, lockedDeg);
     }
 
     function placeForce(pl, k, a) {
@@ -673,23 +806,45 @@
     function startDragForce(e, k) {
       if (readOnly || (multi && curView === "all")) return;
       e.preventDefault();
+      touchNow();
       var pl = currentPl();
       var rep = isRepeatable(q, k);
       var prev = pl[k] !== undefined ? JSON.parse(JSON.stringify(pl[k])) : undefined;
       var moved = false;
+      var lastSnapTick = null;
+      var lockedAngle = null;
+      var lastDroppedAngle = null;
       var g = document.createElement("div");
       g.className = "fbd-ghost";
-      g.textContent = nm(k, q);
-      g.style.background = colorOf(k);
+      g.style.setProperty("--fc", colorOf(k));
+      g.innerHTML = '<span class="fbd-ghost-tag">' + global.DH.esc(lab(k, q)) + '</span><b class="fbd-ghost-deg">ลากวาง</b>';
       g.style.left = e.clientX + "px";
       g.style.top = e.clientY + "px";
       document.body.appendChild(g);
       selForce = k;
+      draggingForce = k;
+      render();
 
-      function put(ev) {
-        var a = calcAngle(ev);
+      function put(ev, isMove) {
+        var info = calcAngleInfo(ev, lockedAngle);
+        var a = info ? info.angle : null;
+        lockedAngle = (info && info.snapped) ? info.angle : null;
         liveAngle = a;
-        g.textContent = nm(k, q) + (a !== null ? " · " + a + "°" : "");
+        lastDroppedAngle = a;
+        var degEl = g.querySelector(".fbd-ghost-deg");
+        if (degEl) degEl.textContent = a !== null ? (a + "°") : "วางรอบวัตถุ";
+        g.classList.toggle("is-snapped", !!(info && info.snapped));
+        if (isMove) {
+          if (info && info.snapped) {
+            if (lastSnapTick !== info.angle) {
+              lastSnapTick = info.angle;
+              playSnap();
+              if (navigator.vibrate) navigator.vibrate(8);
+            }
+          } else {
+            lastSnapTick = null;
+          }
+        }
         if (rep) {
           var base = Array.isArray(prev) ? prev.slice() : (prev !== undefined ? [prev] : []);
           if (a !== null) {
@@ -709,7 +864,7 @@
         moved = true;
         g.style.left = ev.clientX + "px";
         g.style.top = ev.clientY + "px";
-        put(ev);
+        put(ev, true);
         render();
       }
       function up(ev) {
@@ -718,7 +873,20 @@
         window.removeEventListener("pointercancel", up);
         g.remove();
         liveAngle = null;
-        if (moved) { put(ev); selForce = null; liveAngle = null; }
+        draggingForce = null;
+        if (moved) {
+          put(ev, false);
+          selForce = null;
+          liveAngle = null;
+          var after = pl[k] !== undefined ? JSON.stringify(pl[k]) : undefined;
+          if (after !== (prev !== undefined ? JSON.stringify(prev) : undefined)) {
+            recordEdit(1);
+            if (lastDroppedAngle !== null) {
+              triggerSpark(k, lastDroppedAngle);
+              playSnap();
+            }
+          }
+        }
         onChange(getStateForSubmit());
         render();
       }
@@ -749,11 +917,14 @@
         overlayArrows: opts.overlayArrows || [],
         angleGuides: opts.angleGuides || [],
         showMarks: !readOnly && !(multi && curView === "all"),
-        liveAngle: liveAngle
+        liveAngle: liveAngle,
+        dragging: !!draggingForce,
+        dragForce: draggingForce,
+        dropSpark: dropSpark
       }) + '</div>';
 
       if (!readOnly && !(multi && curView === "all")) {
-        html += '<p class="fbd-hint">' + (selForce ? 'เลือก <b>' + global.DH.esc(nm(selForce, q)) + '</b> แล้ว แตะรอบวัตถุเพื่อวางลูกศร' : 'ลากปุ่ม' + (qtype === "D" ? 'แรง / cos-sin ' : 'แรง') + 'ขึ้นไปวางรอบวัตถุ · แตะ ✕ เพื่อลบและคืนปุ่ม') + '</p>';
+        html += '<p class="fbd-hint">' + (selForce ? 'เลือก <b>' + global.DH.esc(nm(selForce, q)) + '</b> แล้ว แตะรอบวัตถุเพื่อวางลูกศร' : 'ลากปุ่ม' + (qtype === "D" ? 'แรง / cos-sin ' : 'แรง') + 'ขึ้นไปวางรอบวัตถุ · แตะสองครั้งที่ลูกศรเพื่อกลับด้าน 180° · แตะ ✕ เพื่อลบ') + '</p>';
         var palKeys = qtype === "D" ? (q.btComp || []) : (q.bt || ["W", "N", "T", "f"]);
         if (opts.hideDecoys) {
           var exp = Array.isArray(q.ex) ? q.ex : ((q.ex && q.ex[curView]) || []);
@@ -810,14 +981,39 @@
           if (rm) {
             var ridx = +(e.target.getAttribute("data-idx") || 0);
             removeForce(pl, rm, ridx);
+            lastTap = null;
+            recordEdit(1);
             onChange(getStateForSubmit());
             render();
             return;
           }
+          var fk = e.target.getAttribute && e.target.getAttribute("data-flip-k");
+          if (fk && !selForce) {
+            var fidx = +(e.target.getAttribute("data-flip-idx") || 0);
+            var nowMs = Date.now();
+            if (lastTap && lastTap.key === fk && lastTap.idx === fidx && (nowMs - lastTap.at) <= 420) {
+              var flipped = flipPlaced(pl, fk, fidx);
+              lastTap = null;
+              if (flipped !== null) {
+                recordEdit(1);
+                triggerSpark(fk, flipped);
+                playSnap();
+                if (navigator.vibrate) navigator.vibrate(14);
+                onChange(getStateForSubmit());
+                render();
+              }
+            } else {
+              lastTap = { key: fk, idx: fidx, at: nowMs };
+            }
+            return;
+          }
           if (!selForce) return;
-          var a = calcAngle(e);
-          if (a === null) return;
-          placeForce(pl, selForce, a);
+          var info = calcAngleInfo(e);
+          if (!info) return;
+          placeForce(pl, selForce, info.angle);
+          triggerSpark(selForce, info.angle);
+          playSnap();
+          recordEdit(1);
           selForce = null;
           onChange(getStateForSubmit());
           render();
@@ -826,6 +1022,7 @@
       var clr = container.querySelector(".fbd-clr");
       if (clr) {
         clr.onclick = function () {
+          if (Object.keys(state[curView] || {}).length) recordEdit(1);
           state[curView] = {};
           selForce = null;
           onChange(getStateForSubmit());
@@ -837,6 +1034,7 @@
     render();
     return {
       getState: getStateForSubmit,
+      getMeta: getMeta,
       setState: function (ns) { state = ns; render(); }
     };
   }
@@ -844,6 +1042,10 @@
   global.FBD = {
     mount: mount,
     renderSceneSvg: renderSceneSvg,
+    LOCK_ANGLES: LOCK_ANGLES,
+    snapAngle: snapAngle,
+    flipAngle: flipAngle,
+    flipPlaced: flipPlaced,
     BIOMES: BIOMES          // stage colours, also used by the battle stage (js/stage/engine.js)
   };
 })(window);

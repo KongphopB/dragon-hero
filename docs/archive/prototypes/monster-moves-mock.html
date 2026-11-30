@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <title>Monster Moves Mock — Dragon Hero (T20)</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../../css/theme.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: #090f1d; color: #f1f5f9;
+      font-family: 'Noto Sans Thai', sans-serif;
+      overscroll-behavior: contain;
+    }
+    .mm-app {
+      max-width: 1240px; margin: 0 auto; padding: 8px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    /* Compact battle HUD */
+    .mm-hud {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
+      padding: 7px 10px; border-radius: 12px;
+      background: linear-gradient(180deg, #16223a, #10182b); border: 1.5px solid #3b4d74;
+    }
+    .mm-hud-left, .mm-hud-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mm-hearts { font-size: 0.96rem; letter-spacing: 1px; white-space: nowrap; }
+    .mm-debuff {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 800; background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #f87171; color: #fecaca;
+    }
+    .mm-debuff.is-off { display: none; }
+    .mm-score { font-size: 0.8rem; font-weight: 800; color: #fde68a; white-space: nowrap; }
+    .mm-mon-hp { display: flex; align-items: center; gap: 6px; min-width: 148px; }
+    .mm-mon-lbl { font-size: 0.74rem; font-weight: 800; color: #86efac; white-space: nowrap; }
+    .mm-hp-bar {
+      width: 84px; height: 10px; border-radius: 999px; background: #0f172a;
+      border: 1px solid #475569; overflow: hidden;
+    }
+    .mm-hp-fill {
+      height: 100%; background: linear-gradient(90deg, #ef4444, #22c55e);
+      transition: width 0.35s ease;
+    }
+    .mm-hp-txt { font-size: 0.72rem; font-weight: 800; color: #cbd5e1; white-space: nowrap; }
+
+    /* Move selector pills */
+    .mm-tabs { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .mm-tab {
+      font: inherit; font-size: 0.76rem; font-weight: 800; padding: 5px 9px; border-radius: 999px;
+      background: #1e293b; color: #cbd5e1; border: 1.5px solid #475569; cursor: pointer;
+    }
+    .mm-tab:hover { border-color: #94a3b8; color: #fff; }
+    .mm-tab.is-on { background: #1d4ed8; border-color: #60a5fa; color: #fff; }
+    .mm-tab.is-sweep { border-color: #f97316; }
+    .mm-tab.is-sweep.is-on { background: #c2410c; border-color: #fdba74; color: #fff7ed; }
+    .mm-tab.is-done::after { content: " ✓"; color: #4ade80; }
+    .mm-reset {
+      margin-left: auto; font: inherit; font-size: 0.74rem; font-weight: 700;
+      padding: 4px 8px; border-radius: 8px; background: #1e293b; color: #94a3b8;
+      border: 1px solid #334155; cursor: pointer;
+    }
+    .mm-reset:hover { color: #f8fafc; border-color: #64748b; }
+
+    /* Main responsive layout */
+    .mm-main { display: flex; flex-direction: column; gap: 8px; }
+    .mm-stage-col, .mm-play-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+    /* Pixel battle stage box */
+    .mm-stage-card {
+      position: relative; border-radius: 12px; overflow: hidden;
+      border: 2px solid #f59e0b; background: #0b1220;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      transition: max-height 0.25s ease;
+    }
+    .mm-stage-card.is-sweep { border-color: #f97316; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.35), 0 8px 24px rgba(0, 0, 0, 0.5); }
+    .mm-stage-host { width: 100%; line-height: 0; background: #0b1220; }
+    .mm-stage-host canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+    .mm-stage-bar {
+      position: absolute; right: 6px; top: 6px; display: flex; gap: 4px; z-index: 4;
+    }
+    .mm-mini-btn {
+      font: inherit; font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 999px;
+      background: rgba(11, 18, 32, 0.85); color: #e2e8f0; border: 1px solid #64748b; cursor: pointer;
+    }
+    .mm-mini-btn:hover { background: #1e293b; color: #fff; }
+    .mm-move-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px; background: #111b31; border-top: 1px solid #263554;
+      font-size: 0.78rem; line-height: 1.35;
+    }
+    .mm-move-name { font-weight: 800; color: #fde68a; }
+    .mm-move-name.is-sweep { color: #fdba74; }
+    .mm-phase-chip {
+      font-size: 0.7rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+      background: rgba(56, 189, 248, 0.16); color: #bae6fd; border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .mm-phase-chip.is-ok { background: rgba(34, 197, 94, 0.2); color: #86efac; border-color: #22c55e; }
+    .mm-phase-chip.is-part { background: rgba(245, 158, 11, 0.2); color: #fde68a; border-color: #f59e0b; }
+    .mm-phase-chip.is-bad { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: #ef4444; }
+
+    /* Question prompt */
+    .mm-prompt {
+      margin: 0; padding: 7px 10px; border-radius: 10px;
+      background: #131f37; border: 1px solid #2e4066;
+      font-size: 0.83rem; line-height: 1.42; color: #f8fafc;
+    }
+    .mm-prompt b { color: #fde68a; }
+
+    /* FBD board wrapper: zero scroll while dragging, exact 4:3 board (no letterboxing) */
+    .mm-board-card {
+      padding: 8px; border-radius: 12px;
+      background: linear-gradient(180deg, #16223b, #10192d); border: 1.5px solid #3b4d74;
+      display: flex; flex-direction: column; gap: 7px;
+      touch-action: none; overscroll-behavior: contain;
+    }
+    .mm-board-card .fbd-board,
+    .mm-board-card .fbd-svg,
+    .mm-board-card .fbd-pal,
+    .mm-board-card .fbd-fbtn {
+      touch-action: none;
+    }
+    .mm-board-card .fbd-board {
+      width: 100%; margin: 0 auto;
+    }
+    .mm-board-card .fbd-svg {
+      width: 100%; height: auto; max-height: none; display: block;
+    }
+
+    /* Actions & outcome */
+    .mm-submit {
+      width: 100%; font: inherit; font-size: 0.94rem; font-weight: 800;
+      padding: 10px 14px; border-radius: 11px; border: none; cursor: pointer;
+      background: linear-gradient(180deg, #22c55e, #15803d); color: #fff;
+      box-shadow: 0 3px 0 #14532d;
+    }
+    .mm-submit:hover { filter: brightness(1.06); }
+    .mm-submit:active { transform: translateY(1px); }
+    .mm-submit:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* Tiny quick-test bar (lets owner test all 3 endings in 1 click or drag manually) */
+    .mm-demo-row {
+      display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap;
+      font-size: 0.7rem; color: #94a3b8;
+    }
+    .mm-demo-btn {
+      font: inherit; font-size: 0.7rem; font-weight: 700; padding: 3px 7px; border-radius: 999px;
+      background: #1e293b; color: #cbd5e1; border: 1px solid #334155; cursor: pointer;
+    }
+    .mm-demo-btn:hover { border-color: #94a3b8; color: #fff; }
+
+    /* Outcome panel */
+    .mm-outcome {
+      display: none; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 12px;
+      background: #111b31; border: 2px solid #475569;
+    }
+    .mm-outcome.is-show { display: flex; }
+    .mm-outcome.is-ok { border-color: #22c55e; background: rgba(20, 83, 45, 0.25); }
+    .mm-outcome.is-part { border-color: #f59e0b; background: rgba(120, 53, 15, 0.28); }
+    .mm-outcome.is-bad { border-color: #ef4444; background: rgba(127, 29, 29, 0.28); }
+    .mm-out-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .mm-out-title { font-size: 0.96rem; font-weight: 800; }
+    .mm-out-acc { font-size: 0.8rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); }
+    .mm-out-eff { font-size: 0.8rem; color: #fde68a; font-weight: 700; }
+    .mm-out-rows { margin: 0; padding-left: 16px; font-size: 0.78rem; line-height: 1.45; }
+    .mm-out-why { margin: 0; font-size: 0.78rem; line-height: 1.45; color: #cbd5e1; border-top: 1px solid rgba(148, 163, 184, 0.2); padding-top: 6px; }
+    .mm-out-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+    .mm-btn-sec {
+      font: inherit; font-size: 0.82rem; font-weight: 800; padding: 8px 12px; border-radius: 9px;
+      background: #1e293b; color: #f8fafc; border: 1.5px solid #475569; cursor: pointer; flex: 1;
+    }
+    .mm-btn-pri {
+      font: inherit; font-size: 0.84rem; font-weight: 800; padding: 8px 14px; border-radius: 9px;
+      background: linear-gradient(180deg, #3b82f6, #1d4ed8); color: #fff; border: none; cursor: pointer; flex: 1.3;
+    }
+
+    /* Phone (390px): compact frozen stage during answering so whole FBD fits in 1 screen with zero scroll */
+    @media (max-width: 899px) {
+      .mm-app { max-width: 420px; padding: 6px; gap: 5px; }
+      .mm-hud { padding: 5px 8px; gap: 4px 6px; }
+      .mm-tab { font-size: 0.72rem; padding: 4px 7px; }
+      .mm-stage-card.is-compact .mm-stage-host {
+        height: 118px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+        background: linear-gradient(180deg, #1b4372, #254f34);
+      }
+      .mm-stage-card.is-compact .mm-stage-host canvas {
+        width: 210px !important; height: 118px !important; max-width: 100%;
+      }
+      .mm-stage-card.is-compact .mm-move-banner { padding: 3px 8px; font-size: 0.72rem; }
+      .mm-prompt { padding: 5px 8px; font-size: 0.76rem; line-height: 1.32; }
+      .mm-board-card { padding: 6px; gap: 5px; }
+      .mm-board-card .fbd-board { width: min(100%, 280px); }
+      .mm-board-card .fbd-hint { font-size: 0.7rem; margin: 2px 0; }
+      .mm-board-card .fbd-pal { gap: 4px; margin-top: 2px; }
+      .mm-board-card .fbd-fbtn { padding: 6px 8px; font-size: 0.78rem; }
+      .mm-submit { padding: 8px 12px; font-size: 0.86rem; }
+    }
+
+    /* Projector (1280x720): crisp side-by-side fight layout fitting in one 720p frame */
+    @media (min-width: 900px) {
+      .mm-app { padding: 12px 18px; gap: 10px; min-height: 100vh; }
+      .mm-main {
+        display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 16px; align-items: start;
+      }
+      .mm-prompt { font-size: 0.94rem; padding: 10px 12px; }
+      .mm-move-banner { font-size: 0.88rem; padding: 8px 12px; }
+      .mm-board-card .fbd-board { width: min(100%, 420px); }
+      .mm-submit { font-size: 1rem; padding: 11px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mm-app">
+    <header class="mm-hud">
+      <div class="mm-hud-left">
+        <span class="mm-hearts" id="hudHearts" title="หัวใจฮีโร่">❤️❤️❤️</span>
+        <span class="mm-debuff is-off" id="hudDebuff">💢 ตีเบา ×0.5 (1 ตา)</span>
+        <span class="mm-score" id="hudScore">⭐ 0</span>
+      </div>
+      <div class="mm-hud-right">
+        <div class="mm-mon-hp">
+          <span class="mm-mon-lbl">👑 ราชาสไลม์</span>
+          <div class="mm-hp-bar"><div class="mm-hp-fill" id="monHpFill" style="width:100%"></div></div>
+          <span class="mm-hp-txt" id="monHpTxt">300/300</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="mm-tabs" aria-label="ท่าของราชาสไลม์">
+      <button type="button" class="mm-tab is-on" data-move="0">ท่า 1: พ่นเมือก</button>
+      <button type="button" class="mm-tab" data-move="1">ท่า 2: พุ่งไถล</button>
+      <button type="button" class="mm-tab is-sweep" data-move="2">ท่า 3: ⚠️ ง้างสลิง</button>
+      <button type="button" class="mm-reset" id="btnReset">↺ เริ่มสู้ใหม่</button>
+    </nav>
+
+    <main class="mm-main">
+      <section class="mm-stage-col">
+        <div class="mm-stage-card" id="stageCard">
+          <div class="mm-stage-bar">
+            <button type="button" class="mm-mini-btn" id="btnReplay">▶ เล่นท่าซ้ำ</button>
+          </div>
+          <div class="mm-stage-host" id="stageHost"></div>
+          <div class="mm-move-banner">
+            <span class="mm-move-name" id="moveName">ท่าที่ 1: พ่นก้อนเมือก</span>
+            <span class="mm-phase-chip" id="phaseChip">กำลังออกท่า...</span>
+          </div>
+        </div>
+        <p class="mm-prompt" id="movePrompt"></p>
+      </section>
+
+      <section class="mm-play-col">
+        <div class="mm-board-card" id="boardCard">
+          <div id="fbdMount"></div>
+          <button type="button" class="mm-submit" id="btnSubmit">⚔️ ส่งคำตอบ (หลบ &amp; สวนกลับ!)</button>
+          <div class="mm-demo-row">
+            <span>ทดลองเติมไว:</span>
+            <button type="button" class="mm-demo-btn" data-demo="ok">✓ ถูกหมด</button>
+            <button type="button" class="mm-demo-btn" data-demo="part">~ ถูกบางส่วน</button>
+            <button type="button" class="mm-demo-btn" data-demo="bad">✗ ผิดหมด</button>
+          </div>
+        </div>
+
+        <div class="mm-outcome" id="outcomeCard">
+          <div class="mm-out-head">
+            <span class="mm-out-title" id="outTitle"></span>
+            <span class="mm-out-acc" id="outAcc"></span>
+          </div>
+          <div class="mm-out-eff" id="outEff"></div>
+          <ul class="mm-out-rows" id="outRows"></ul>
+          <p class="mm-out-why" id="outWhy"></p>
+          <div class="mm-out-btns">
+            <button type="button" class="mm-btn-sec" id="btnRetry">↺ ลองท่านี้ใหม่</button>
+            <button type="button" class="mm-btn-pri" id="btnNext">ท่าถัดไป →</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Real game sprites, puppets, pixel stage, FBD board, and grading (100% file:// safe) -->
+  <script src="../../../js/data/characters.js"></script>
+  <script src="../../../js/data/mistakes.js"></script>
+  <script src="../../../js/data/prop-sprites.js"></script>
+  <script src="../../../js/data/monster-parts.js"></script>
+  <script src="../../../js/data/monsters/king-slime.js"></script>
+  <script src="../../../js/core/grading.js"></script>
+  <script src="../../../js/ui/fbd-board.js"></script>
+  <script src="../../../js/stage/physics.js"></script>
+  <script src="../../../js/stage/puppet.js"></script>
+  <script src="../../../js/stage/engine.js"></script>
+  <script src="../../../js/stage/fx.js"></script>
+  <script src="../../../js/stage/kit.js"></script>
+  <script>
+  (function () {
+    var DH = window.DH;
+    var P = DH.StagePhys;
+    var FX = DH.StageFx;
+    var K = DH.StageKit;
+    var GROUND = K.GROUND;   // 150
+    var HERO_X = 64;
+    var MON_X = 242;
+
+    function esc(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    // ---------------------------------------------------------------- Stage 1: 3 Monster Moves (exact physics)
+    var MOVES = [
+      {
+        id: "s1_move_spit",
+        moveType: "throw",
+        sweep: false,
+        name: "ท่าที่ 1 (เปิดฉาก): พ่นก้อนเมือกกลางอากาศ",
+        short: "พ่นก้อนเมือก",
+        q: {
+          id: "s1_move_spit", stage: 1, type: "A", lv: "ง่าย", topic: "flat",
+          k: "r", rp: [], ob: "goo_ball",
+          bt: ["W", "N", "F", "f"],
+          ex: [["W", 270]],
+          tol: 12,
+          t: "ราชาสไลม์พ่นก้อนเมือกพุ่งโค้งใส่คุณ! ขณะก้อนเมือกลอยอยู่กลางอากาศ (ไม่คิดแรงต้านอากาศ) มีแรงอะไรกระทำต่อก้อนเมือกบ้าง?",
+          why: "เมื่อก้อนเมือกหลุดจากปากราชาสไลม์แล้ว ไม่มีอะไรผลักต่อและไม่แตะพื้น จึงมีเพียงน้ำหนัก W ชี้ลงแนวดิ่ง (270°) เท่านั้น — ไม่มีแรงส่งไปข้างหน้า!"
+        },
+        demo: {
+          ok: { all: { W: 270 } },
+          part: { all: { W: 270, F: 180 } },      // classic "forward force" misconception -> acc = 0.50 (partial)
+          bad: { all: { F: 180, N: 90 } }          // wrong -> acc = 0
+        }
+      },
+      {
+        id: "s1_flat_slide_stop",
+        moveType: "slide",
+        sweep: false,
+        name: "ท่าที่ 2 (ท่าปกติ): ลูกสไลม์พุ่งไถลชะลอ",
+        short: "ลูกสไลม์พุ่งไถล",
+        q: {
+          id: "s1_flat_slide_stop", stage: 1, type: "A", lv: "ง่าย", topic: "flat",
+          k: "flat", rp: [], ob: "slime",
+          bt: ["W", "N", "F", "f"],
+          ex: [["W", 270], ["N", 90], ["f", 0]],
+          tol: 12,
+          t: "ราชาสไลม์ปล่อยลูกสไลม์พุ่งไถลไปทางซ้ายใส่คุณบนพื้นหญ้าฝืด (ไม่มีแรงผลักต่อแล้ว) มันกำลังชะลอความเร็วลง จงวาดแรงที่กระทำต่อลูกสไลม์",
+          why: "ลูกสไลม์หลุดจากมือแล้วจึงไม่มีแรง F มีเพียงน้ำหนัก W ลง (270°), แรงตั้งฉาก N ขึ้น (90°) และแรงเสียดทานจลน์ f ชี้ขวา (0°) ต้านการไถลไปทางซ้าย"
+        },
+        demo: {
+          ok: { all: { W: 270, N: 90, f: 0 } },
+          part: { all: { W: 270, N: 90 } },        // missed friction -> acc = 0.67 (partial)
+          bad: { all: { W: 270, F: 180 } }         // acc = 0.17 -> wrong
+        }
+      },
+      {
+        id: "s1_hang_wall_push",
+        moveType: "swing",
+        sweep: true,
+        name: "ท่าที่ 3 (⚠️ ท่าใหญ่): ง้างสลิงเมือกยิง",
+        short: "ง้างสลิงเมือก",
+        q: {
+          id: "s1_hang_wall_push", stage: 1, type: "A", lv: "ง่าย", topic: "rope",
+          k: "r", rp: [120], fa: [0], ob: "slime_awake", rs: "goo",
+          bt: ["W", "N", "T", "F"],
+          ex: [["W", 270], ["T", 120], ["F", 0]],
+          tol: 12,
+          t: "⚠️ ท่าใหญ่! ลูกสไลม์ห้อยเส้นเมือกเฉียงขึ้นซ้าย 60° (120°) ราชาสไลม์ดึงรั้งไปทางขวาด้วยแรง F (0°) จนตึงค้างนิ่งเตรียมดีดใส่คุณ",
+          why: "แรงตึงเส้นเมือก T ชี้ตามแนวเชือกเฉียงขึ้นซ้าย (120°), แรงดึงรั้ง F ชี้ขวาแนวราบ (0°) และน้ำหนัก W ชี้ลง (270°) ลอยอยู่กลางอากาศจึงไม่มีแรง N"
+        },
+        demo: {
+          ok: { all: { W: 270, T: 120, F: 0 } },
+          part: { all: { W: 270, T: 120 } },       // missed F -> acc = 0.67 (partial)
+          bad: { all: { W: 270, N: 90 } }          // acc = 0.17 -> wrong
+        }
+      }
+    ];
+
+    // ---------------------------------------------------------------- Pixel-art drawing helpers (neutral hero + generic flash)
+    function px(ctx, x, y, w, h, col) {
+      ctx.fillStyle = col;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    // Neutral hooded hero silhouette (animal characters are not designed yet).
+    // stance: "idle" | "duck" | "jump" | "lunge" | "hurt"
+    function drawHeroSilhouette(ctx, x, y, t, opts) {
+      opts = opts || {};
+      var stance = opts.stance || "idle";
+      var gy = opts.groundY != null ? opts.groundY : GROUND;
+      var lift = Math.max(0, gy - y);
+      var shScale = Math.max(0.45, 1 - lift / 80);
+      K.shadow(ctx, x, gy + 1, 11 * shScale, 0.36 * shScale);
+
+      var bob = (stance === "idle") ? Math.round(Math.sin(t * 5) * 1) : 0;
+      var duckY = stance === "duck" ? 11 : 0;
+      var bodyH = stance === "duck" ? 15 : 22;
+      var lean = stance === "lunge" ? 3 : (stance === "hurt" ? -4 : (stance === "duck" ? 2 : 0));
+
+      ctx.save();
+      ctx.translate(Math.round(x), Math.round(y + bob));
+
+      // Flowing back cloak tail
+      var sway = Math.round(Math.sin(t * 7) * 1.5);
+      px(ctx, -14 - sway, -bodyH + duckY + 4, 8, bodyH - 6, "#0f172a");
+      px(ctx, -13 - sway, -bodyH + duckY + 5, 6, bodyH - 8, "#334155");
+
+      // Boots
+      if (stance !== "duck") {
+        px(ctx, -6, -5, 5, 5, "#090d16");
+        px(ctx, 2, -5, 5, 5, "#090d16");
+      } else {
+        px(ctx, -8, -4, 6, 4, "#090d16");
+        px(ctx, 2, -4, 7, 4, "#090d16");
+      }
+
+      // Cloak body (dark slate outline + indigo fill + cool rim)
+      px(ctx, -9 + lean, -bodyH - 4 + duckY, 18, bodyH, "#090d16");
+      px(ctx, -8 + lean, -bodyH - 3 + duckY, 16, bodyH - 2, "#1e293b");
+      px(ctx, -7 + lean, -bodyH - 3 + duckY, 3, bodyH - 4, "#475569");
+      px(ctx, 5 + lean, -bodyH - 2 + duckY, 2, bodyH - 4, "#64748b");
+
+      // Hooded head
+      var hy = -bodyH - 16 + duckY;
+      px(ctx, -8 + lean, hy, 16, 13, "#090d16");
+      px(ctx, -7 + lean, hy + 1, 14, 11, "#1e293b");
+      px(ctx, -6 + lean, hy + 1, 11, 2, "#64748b");   // hood highlight
+      px(ctx, -9 + lean, hy + 3, 2, 6, "#090d16");    // hood point
+
+      // Glowing cyan visor/eyes facing right
+      var eyeCol = stance === "hurt" ? "#f87171" : "#38bdf8";
+      px(ctx, 1 + lean, hy + 5, 6, 3, "#090d16");
+      px(ctx, 2 + lean, hy + 6, 2, 2, eyeCol);
+      px(ctx, 5 + lean, hy + 6, 2, 2, eyeCol);
+
+      // Lunge energy aura on fist/blade arm (generic, no job art)
+      if (stance === "lunge") {
+        px(ctx, 8 + lean, -bodyH + 2, 8, 4, "#fef08a");
+        px(ctx, 10 + lean, -bodyH + 3, 5, 2, "#ffffff");
+      }
+      ctx.restore();
+    }
+
+    // Glistening pixel goo orb for Move 1 (throw)
+    function drawGooBall(ctx, cx, cy, r, t) {
+      var sx = Math.round(cx), sy = Math.round(cy);
+      FX.disc(ctx, sx, sy, r + 1, "#052e16");
+      FX.disc(ctx, sx, sy, r, "#16a34a");
+      FX.disc(ctx, sx - 1, sy - 1, Math.max(2, r - 2), "#4ade80");
+      px(ctx, sx - 3, sy - 3, 2, 2, "#ecfdf5");
+      // tiny trailing droplets
+      var wob = Math.sin(t * 16) * 2;
+      px(ctx, sx + r + 3, sy - 2 + wob, 2, 2, "#4ade80");
+      px(ctx, sx + r + 7, sy + 1 - wob, 1, 1, "#86efac");
+    }
+
+    // Target highlight reticle around the frozen FBD subject
+    function drawTargetBox(ctx, cx, cy, r, t) {
+      var pulse = 1 + Math.sin(t * 7) * 1.5;
+      var rr = Math.round(r + pulse);
+      var x0 = Math.round(cx - rr), y0 = Math.round(cy - rr), s = rr * 2;
+      ctx.save();
+      ctx.fillStyle = "#fde047";
+      // 4 crisp corner brackets
+      px(ctx, x0, y0, 6, 2, "#fde047"); px(ctx, x0, y0, 2, 6, "#fde047");
+      px(ctx, x0 + s - 6, y0, 6, 2, "#fde047"); px(ctx, x0 + s - 2, y0, 2, 6, "#fde047");
+      px(ctx, x0, y0 + s - 2, 6, 2, "#fde047"); px(ctx, x0, y0 + s - 6, 2, 6, "#fde047");
+      px(ctx, x0 + s - 6, y0 + s - 2, 6, 2, "#fde047"); px(ctx, x0 + s - 2, y0 + s - 6, 2, 6, "#fde047");
+      ctx.restore();
+    }
+
+    // Generic counter-attack hit flash on monster (strong golden burst vs dim weak spark)
+    function drawCounterFlash(ctx, at, u, weak) {
+      if (u <= 0 || u >= 1) return;
+      var cx = Math.round(at[0]), cy = Math.round(at[1]);
+      if (!weak) {
+        FX.impact(ctx, [cx, cy], u);
+        // Diagonal generic energy cross-slash
+        if (u < 0.5) {
+          var su = u / 0.5;
+          var len = 18 * P.ease("out", su);
+          FX.line(ctx, [cx - len, cy - len * 0.7], [cx + len, cy + len * 0.7], "#fef08a", 3);
+          FX.line(ctx, [cx - len, cy - len * 0.7], [cx + len, cy + len * 0.7], "#ffffff", 1);
+        }
+      } else {
+        // Smaller, dimmer counter spark for "ตีเบา"
+        ctx.save();
+        ctx.globalAlpha = (1 - u) * 0.85;
+        FX.disc(ctx, cx, cy, Math.round(3 + 4 * u), "#f59e0b");
+        FX.disc(ctx, cx, cy, Math.round(2 + 2 * u), "#fef3c7");
+        for (var i = 0; i < 4; i++) {
+          var ang = i * 1.57 + 0.4;
+          px(ctx, cx + Math.cos(ang) * (4 + 8 * u), cy + Math.sin(ang) * (4 + 8 * u), 2, "#fcd34d");
+        }
+        ctx.restore();
+      }
+    }
+
+    // Screen red hurt vignette when hero gets hit
+    function drawHurtFlash(ctx, u) {
+      if (u <= 0 || u >= 1) return;
+      ctx.save();
+      ctx.fillStyle = "#ef4444";
+      ctx.globalAlpha = (1 - u) * 0.34;
+      ctx.fillRect(0, 0, DH.Stage.W, DH.Stage.H);
+      ctx.restore();
+    }
+
+    // Subtle sweep warning strip during intro of Move 3
+    function drawSweepTag(ctx, t) {
+      var blink = 0.75 + 0.25 * Math.sin(t * 12);
+      ctx.save();
+      ctx.globalAlpha = blink;
+      px(ctx, 114, 6, 92, 15, "#7c2d12");
+      px(ctx, 115, 7, 90, 13, "#ea580c");
+      px(ctx, 116, 8, 88, 11, "#431407");
+      ctx.fillStyle = "#fef08a";
+      ctx.font = "800 8px 'Noto Sans Thai', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚠ ท่าใหญ่! (SWEEP)", 160, 16);
+      ctx.restore();
+    }
+
+    // Overhead tree branch for Move 3 (swing anchor at (116, 48) -> exact 120° from (155, 115.5))
+    function drawBranch(ctx) {
+      px(ctx, 0, 26, 14, GROUND - 26, "#3b2213");
+      px(ctx, 2, 26, 4, GROUND - 26, "#5c361b");
+      px(ctx, 8, 40, 118, 9, "#3b2213");
+      px(ctx, 10, 42, 114, 5, "#5c361b");
+      px(ctx, 14, 42, 104, 2, "#7c4a24");
+      // Anchor knot at (116, 48)
+      FX.disc(ctx, 116, 48, 4, "#064e3b");
+      FX.disc(ctx, 116, 48, 2, "#2dd4bf");
+    }
+
+    // ---------------------------------------------------------------- Scene builders (Intro + 3 Endings per Move)
+    function buildIntroScene(move, env) {
+      if (move.moveType === "throw") {
+        var dur1 = 1.40;
+        return {
+          dur: dur1,
+          draw: function (ctx, t) {
+            var u = Math.min(t, dur1);
+            DH.Stage.bg(ctx, "slime", u);
+            FX.ground(ctx, GROUND, "slime", null);
+            drawHeroSilhouette(ctx, HERO_X, GROUND, u, { stance: "idle" });
+            K.mon(ctx, env, "king_slime", u < 0.72 ? "throw" : "idle", u, MON_X, GROUND);
+            if (u >= 0.42) {
+              var p = P.clamp01((u - 0.42) / 0.94);
+              // True parabolic free flight (x linear, y = y0 - vy*p + 0.5*g*p^2)
+              var bx = 216 - 88 * p;
+              var by = 114 - 58 * p + 48 * p * p;
+              drawGooBall(ctx, bx, by, 7, u);
+              if (t >= dur1) drawTargetBox(ctx, bx, by, 13, t);
+            }
+            K.freeze(ctx, t, dur1);
+          }
+        };
+      }
+
+      if (move.moveType === "slide") {
+        var dur2 = 1.45;
+        return {
+          dur: dur2,
+          draw: function (ctx, t) {
+            var u = Math.min(t, dur2);
+            DH.Stage.bg(ctx, "slime", u);
+            FX.ground(ctx, GROUND, "slime", null);
+            drawHeroSilhouette(ctx, HERO_X, GROUND, u, { stance: "idle" });
+            K.mon(ctx, env, "king_slime", u < 0.55 ? "shoot_thread" : "idle", u, MON_X + 6, GROUND);
+            var sp = P.clamp01((u - 0.35) / 1.05);
+            // Decelerating leftward slide on rough grass (ease("out") = constant friction opposing velocity!)
+            var sx = 204 - 74 * P.ease("out", sp);
+            K.mon(ctx, env, "mini_slime", "idle", u, sx, GROUND);
+            // Dust puffs kicked up behind (rightward) while sliding
+            if (sp > 0.05 && sp < 0.98) {
+              for (var d = 0; d < 3; d++) {
+                var du = (sp * 3 + d * 0.33) % 1;
+                px(ctx, sx + 12 + du * 14, GROUND - 3 - du * 6, 2, 2, "#d6d3d1");
+              }
+            }
+            if (t >= dur2) {
+              // Subtle velocity indicator (moving left <-)
+              FX.line(ctx, [sx - 15, GROUND - 16], [sx - 26, GROUND - 16], "#38bdf8", 2);
+              px(ctx, sx - 27, GROUND - 18, 2, 5, "#38bdf8");
+              drawTargetBox(ctx, sx, GROUND - 13, 15, t);
+            }
+            K.freeze(ctx, t, dur2);
+          }
+        };
+      }
+
+      // Move 3: swing (⚠️ Sweep) — anchor (116, 48), length 78, pulled taut to 120° rope + 0° horizontal pull F
+      var dur3 = 1.55;
+      var anchor = [116, 48], L = 78;
+      return {
+        dur: dur3,
+        draw: function (ctx, t) {
+          var u = Math.min(t, dur3);
+          DH.Stage.bg(ctx, "slime", u);
+          FX.ground(ctx, GROUND, "slime", null);
+          drawBranch(ctx);
+          drawHeroSilhouette(ctx, HERO_X, GROUND, u, { stance: "idle" });
+          K.mon(ctx, env, "king_slime", u < 0.45 ? "shoot_thread" : "pull", u, MON_X, GROUND);
+          var pullU = P.clamp01((u - 0.38) / 1.08);
+          // Swing from straight down (-90° = 270°) to -60° (300° from anchor -> rope from slime to anchor is EXACT 120°!)
+          var ang = 270 + 30 * P.ease("inOut", pullU);
+          var pt = P.at(anchor, ang, L);
+          FX.rope(ctx, anchor, pt, "goo", 0);
+          if (u >= 0.32) {
+            // Horizontal pull force F (exact 0° rightward) from slime directly into King Slime's outstretched hand
+            var hand = [MON_X - 24, pt[1]];
+            FX.rope(ctx, pt, hand, "goo", pullU < 0.3 ? 4 : 0);
+          }
+          K.mon(ctx, env, "mini_slime", "hang", u, pt[0], pt[1] + 14, { shadow: false });
+          if (t >= dur3) drawTargetBox(ctx, pt[0], pt[1] + 2, 16, t);
+          drawSweepTag(ctx, t);
+          K.freeze(ctx, t, dur3);
+        }
+      };
+    }
+
+    function buildOutcomeScene(move, env, outcome, dmgDealt, weakApplied) {
+      var dur = 2.2;
+      var isOk = outcome === "correct";
+      var isPart = outcome === "partial";
+
+      return {
+        dur: dur,
+        draw: function (ctx, t) {
+          var u = Math.min(t, dur);
+          var shakeX = 0, shakeY = 0;
+          if (!isOk && u >= 0.52 && u < 0.85) {
+            var su = 1 - (u - 0.52) / 0.33;
+            shakeX = Math.round(Math.sin(u * 90) * 4 * su);
+            shakeY = Math.round(Math.cos(u * 75) * 2 * su);
+          } else if ((isOk || isPart) && u >= 1.25 && u < 1.55) {
+            var cu = 1 - (u - 1.25) / 0.30;
+            shakeX = Math.round(Math.sin(u * 85) * (isOk ? 3 : 1.5) * cu);
+          }
+
+          ctx.save();
+          ctx.translate(shakeX, shakeY);
+          DH.Stage.bg(ctx, "slime", u);
+          FX.ground(ctx, GROUND, "slime", null);
+          if (move.moveType === "swing") drawBranch(ctx);
+
+          // Hero motion
+          var hx = HERO_X, hy = GROUND, hStance = "idle";
+          if (isOk) {
+            if (u < 0.72) {
+              if (move.moveType === "slide") {
+                var ju = P.clamp01((u - 0.12) / 0.55);
+                hy = GROUND - Math.sin(ju * Math.PI) * 42;
+                hStance = "jump";
+              } else {
+                hStance = "duck";
+              }
+            } else if (u < 1.55) {
+              var lu = P.clamp01((u - 0.80) / 0.42);
+              hx = P.lerp(HERO_X, 184, P.ease("out", lu));
+              hStance = "lunge";
+            } else {
+              var ru = P.clamp01((u - 1.55) / 0.45);
+              hx = P.lerp(184, HERO_X, P.ease("inOut", ru));
+              hStance = "idle";
+            }
+          } else if (isPart) {
+            if (u >= 0.50 && u < 1.0) {
+              hx = HERO_X - 10 * Math.sin(P.clamp01((u - 0.50) / 0.50) * Math.PI);
+              hStance = "hurt";
+            } else if (u >= 1.05 && u < 1.65) {
+              var wlu = P.clamp01((u - 1.05) / 0.35);
+              hx = P.lerp(HERO_X, 138, P.ease("out", wlu));
+              hStance = "lunge";
+            } else if (u >= 1.65) {
+              hx = P.lerp(138, HERO_X, P.clamp01((u - 1.65) / 0.45));
+            }
+          } else {
+            // wrong: knocked back, no counter
+            if (u >= 0.50) {
+              var ku = P.clamp01((u - 0.50) / 0.40);
+              hx = HERO_X - 24 * P.ease("out", ku);
+              hStance = "hurt";
+            }
+          }
+
+          // Monster pose & hit flash
+          var monHit = (isOk || isPart) && u >= 1.24 && u < 1.75;
+          var monPose = monHit ? "hurt" : "idle";
+          K.mon(ctx, env, "king_slime", monPose, monHit ? (u - 1.24) : u, MON_X, GROUND);
+          if (monHit && u < 1.42 && Math.floor(u * 30) % 2 === 0) {
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            FX.disc(ctx, MON_X, GROUND - 22, 22, "#ffffff");
+            ctx.restore();
+          }
+
+          drawHeroSilhouette(ctx, hx, hy, u, { stance: hStance });
+
+          // Projectile / Attack continuation (follows exact physics!)
+          if (move.moveType === "throw") {
+            var p1 = P.clamp01(u / (isOk ? 0.85 : 0.54));
+            if (isOk) {
+              var bx1 = 128 - 108 * p1;
+              var by1 = 104 + 14 * p1 + 32 * p1 * p1;
+              if (p1 < 0.96) drawGooBall(ctx, bx1, by1, 7, u);
+              else FX.disc(ctx, 20, GROUND - 2, 8, "#22c55e");
+            } else {
+              var bx2 = 128 - (128 - (HERO_X + 4)) * p1;
+              var by2 = 104 + 16 * p1;
+              if (p1 < 0.98) drawGooBall(ctx, bx2, by2, 7, u);
+              else if (u < 1.05) {
+                var spU = (u - 0.54) / 0.51;
+                FX.disc(ctx, HERO_X + 2, GROUND - 24, Math.round(9 + 6 * spU), "#22c55e");
+                FX.disc(ctx, HERO_X + 2, GROUND - 24, Math.round(5 + 3 * spU), "#86efac");
+              }
+            }
+          } else if (move.moveType === "slide") {
+            var p2 = P.clamp01(u / (isOk ? 0.95 : 0.52));
+            var sx2 = isOk ? (130 - 94 * P.ease("out", p2)) : (130 - (130 - (HERO_X + 10)) * P.ease("out", p2));
+            K.mon(ctx, env, "mini_slime", "idle", u, sx2, GROUND);
+          } else {
+            // swing release: pendulum arc around anchor (116, 48), L = 78
+            var anchor = [116, 48], L = 78;
+            var p3 = P.clamp01(u / (isOk ? 0.85 : 0.54));
+            var endAng = isOk ? 218 : 238;
+            var ang3 = 300 + (endAng - 300) * P.ease("inOut", p3);
+            var pt3 = P.at(anchor, ang3, L);
+            FX.rope(ctx, anchor, pt3, "goo", 0);
+            K.mon(ctx, env, "mini_slime", "hang", u, pt3[0], pt3[1] + 14, { shadow: false });
+          }
+
+          // Impact flashes & floating combat callouts
+          if (!isOk && u >= 0.52) {
+            drawHurtFlash(ctx, P.clamp01((u - 0.52) / 0.42));
+            var hPop = P.clamp01((u - 0.52) / 0.95);
+            FX.pop(ctx, "-1 ❤️", HERO_X, GROUND - 42, hPop, "#f87171");
+            if (isPart) FX.pop(ctx, "💢 ตีเบา ×0.5", HERO_X + 18, GROUND - 56, hPop, "#fde047");
+            else FX.pop(ctx, "สวนไม่ได้!", HERO_X + 10, GROUND - 56, hPop, "#fca5a5");
+          }
+          if (isOk && u >= 0.25 && u < 1.1) {
+            FX.pop(ctx, "หลบพ้น!", HERO_X, GROUND - 42, P.clamp01((u - 0.25) / 0.75), "#4ade80");
+          }
+          if ((isOk || isPart) && u >= 1.24) {
+            var cU = P.clamp01((u - 1.24) / 0.65);
+            drawCounterFlash(ctx, [MON_X - 10, GROUND - 26], cU, isPart || weakApplied);
+            var dmgLabel = "-" + dmgDealt + (isPart || weakApplied ? " (เบา)" : "!");
+            FX.pop(ctx, dmgLabel, MON_X - 4, GROUND - 46, P.clamp01((u - 1.24) / 0.85), isPart ? "#fcd34d" : "#fde047");
+          }
+
+          ctx.restore();
+        }
+      };
+    }
+
+    // ---------------------------------------------------------------- Battle state & controller
+    var MAX_MON_HP = 300;
+    var BASE_DMG = 100;
+    var state = {
+      idx: 0,
+      hearts: 3,
+      maxHearts: 3,
+      weakTurns: 0,
+      score: 0,
+      monHp: MAX_MON_HP,
+      done: [false, false, false],
+      phase: "intro",   // intro | answer | outcome
+      puppets: {},
+      mountedStage: null,
+      board: null,
+      lastRes: null
+    };
+
+    var $ = function (id) { return document.getElementById(id); };
+
+    function renderHud() {
+      var h = "";
+      for (var i = 0; i < state.maxHearts; i++) h += i < state.hearts ? "❤️" : "🖤";
+      $("hudHearts").textContent = h;
+      $("hudDebuff").classList.toggle("is-off", state.weakTurns <= 0);
+      $("hudScore").textContent = "⭐ " + state.score;
+      $("monHpTxt").textContent = state.monHp + "/" + MAX_MON_HP;
+      $("monHpFill").style.width = Math.max(0, Math.round((state.monHp / MAX_MON_HP) * 100)) + "%";
+      document.querySelectorAll(".mm-tab").forEach(function (b, idx) {
+        b.classList.toggle("is-on", idx === state.idx);
+        b.classList.toggle("is-done", !!state.done[idx]);
+      });
+    }
+
+    function setPhaseChip(text, cls) {
+      var el = $("phaseChip");
+      el.textContent = text;
+      el.className = "mm-phase-chip" + (cls ? " " + cls : "");
+    }
+
+    function mountStage(scene, onDone) {
+      if (state.mountedStage) state.mountedStage.destroy();
+      state.mountedStage = DH.Stage.mount($("stageHost"), scene, { onDone: onDone });
+    }
+
+    function startMove(idx) {
+      state.idx = idx;
+      state.phase = "intro";
+      state.lastRes = null;
+      var mv = MOVES[idx];
+
+      $("stageCard").classList.toggle("is-sweep", !!mv.sweep);
+      $("stageCard").classList.remove("is-compact");
+      $("moveName").textContent = mv.name;
+      $("moveName").classList.toggle("is-sweep", !!mv.sweep);
+      $("movePrompt").innerHTML = "<b>โจทย์:</b> " + esc(mv.q.t);
+      $("outcomeCard").className = "mm-outcome";
+      $("boardCard").style.display = "flex";
+      $("btnSubmit").disabled = false;
+      setPhaseChip("มอนกำลังออกท่า...", "");
+      renderHud();
+
+      // Mount real FBD board immediately so layout never jumps
+      state.board = window.FBD.mount($("fbdMount"), mv.q, { biome: "slime" });
+
+      mountStage(buildIntroScene(mv, { puppets: state.puppets }), function () {
+        if (state.phase === "intro") {
+          state.phase = "answer";
+          $("stageCard").classList.add("is-compact");
+          setPhaseChip("⏸ เวลาหยุด! ลากแรงเพื่อหลบ", "");
+        }
+      });
+    }
+
+    function submitMove() {
+      if (state.phase === "outcome") return;
+      var mv = MOVES[state.idx];
+      var place = state.board ? state.board.getState() : { all: {} };
+      var res = DH.Grading.gradeAnswer(mv.q, place);
+      state.phase = "outcome";
+      state.lastRes = res;
+      state.done[state.idx] = true;
+
+      var hadWeak = state.weakTurns > 0;
+      var dmg = 0;
+      var effLine = "";
+      var title = "";
+      var cls = "";
+
+      if (res.outcome === "correct") {
+        var mult = hadWeak ? 0.5 : 1.0;
+        dmg = Math.round(BASE_DMG * mult);
+        state.weakTurns = 0;
+        state.monHp = Math.max(0, state.monHp - dmg);
+        state.score += dmg;
+        title = "✅ หลบพ้น + สวนกลับ!";
+        effLine = hadWeak
+          ? "หลบการโจมตีพ้น! (ติดดีบัฟตีเบาจากตาก่อน ดาเมจ ×0.5 → ทำดาเมจ " + dmg + " และล้างดีบัฟแล้ว)"
+          : "หลบการโจมตีพ้นเต็มร้อย! ไม่เสียหัวใจ และสวนกลับเต็มแรง −" + dmg + " HP";
+        cls = "is-ok";
+        setPhaseChip("✅ หลบพ้น + สวน −" + dmg, "is-ok");
+      } else if (res.outcome === "partial") {
+        // Tier 2: Hit (-1 heart) + "ตีเบา" debuff (counter x0.5 now & next 1 turn)
+        dmg = Math.round(BASE_DMG * res.acc * 0.5);
+        state.hearts = Math.max(0, state.hearts - 1);
+        state.weakTurns = 1;
+        state.monHp = Math.max(0, state.monHp - dmg);
+        state.score += dmg;
+        title = "⚡ โดนเฉียด + สวนเบา!";
+        effLine = "เสีย −1 ❤️ · ติดสถานะ 💢 ตีเบา (ดาเมจ ×0.5 ตานี้และอีก 1 ตาถัดไป) · สวนกลับได้ −" + dmg + " HP";
+        cls = "is-part";
+        setPhaseChip("⚡ โดนเฉียด −1 ❤️ · ตีเบา", "is-part");
+      } else {
+        // Tier 3: Direct hit (-1 heart, or -2 on Sweep), no counter
+        var heartLoss = mv.sweep ? 2 : 1;
+        state.hearts = Math.max(0, state.hearts - heartLoss);
+        if (hadWeak) state.weakTurns = Math.max(0, state.weakTurns - 1);
+        title = "💥 โดนเต็มๆ — สวนกลับไม่ได้!";
+        effLine = (mv.sweep ? "⚠️ โดนท่าใหญ่เต็มแรง เสีย −2 ❤️" : "เสีย −1 ❤️") + " · ทำดาเมจ 0 (สวนกลับไม่ได้)";
+        cls = "is-bad";
+        setPhaseChip("💥 โดนเต็มๆ สวนไม่ได้", "is-bad");
+      }
+
+      $("stageCard").classList.remove("is-compact");
+      $("boardCard").style.display = "none";
+      var oc = $("outcomeCard");
+      oc.className = "mm-outcome is-show " + cls;
+      $("outTitle").textContent = title;
+      $("outAcc").textContent = "ความแม่นยำ " + Math.round(res.acc * 100) + "%";
+      $("outEff").textContent = effLine;
+      $("outRows").innerHTML = res.rows.map(function (r) {
+        var ok = r.status === "ok";
+        var fname = (DH.FORCES && DH.FORCES[r.force] && DH.FORCES[r.force].n) || r.force;
+        return '<li style="color:' + (ok ? "#86efac" : "#fca5a5") + '">' + (ok ? "✓ " : "✗ ") + esc(fname) + " — " + esc(r.msg) + "</li>";
+      }).join("");
+      $("outWhy").innerHTML = "<b>อธิบายฟิสิกส์:</b> " + esc(mv.q.why);
+      $("btnNext").textContent = state.idx < MOVES.length - 1 ? "ท่าถัดไป →" : "🏆 จบ 3 ท่า — เริ่มสู้ใหม่";
+      renderHud();
+
+      mountStage(buildOutcomeScene(mv, { puppets: state.puppets }, res.outcome, dmg, hadWeak));
+    }
+
+    function resetFight() {
+      state.hearts = state.maxHearts;
+      state.weakTurns = 0;
+      state.score = 0;
+      state.monHp = MAX_MON_HP;
+      state.done = [false, false, false];
+      startMove(0);
+    }
+
+    // ---------------------------------------------------------------- Wire events & load puppets
+    document.querySelectorAll(".mm-tab").forEach(function (b) {
+      b.onclick = function () { startMove(Number(b.dataset.move)); };
+    });
+    $("btnReset").onclick = resetFight;
+    $("btnSubmit").onclick = submitMove;
+    $("btnReplay").onclick = function () {
+      var mv = MOVES[state.idx];
+      if (state.phase === "outcome" && state.lastRes) {
+        var dmg = state.lastRes.outcome === "correct" ? BASE_DMG : (state.lastRes.outcome === "partial" ? Math.round(BASE_DMG * state.lastRes.acc * 0.5) : 0);
+        mountStage(buildOutcomeScene(mv, { puppets: state.puppets }, state.lastRes.outcome, dmg, false));
+      } else {
+        $("stageCard").classList.remove("is-compact");
+        state.phase = "intro";
+        setPhaseChip("มอนกำลังออกท่า...", "");
+        mountStage(buildIntroScene(mv, { puppets: state.puppets }), function () {
+          if (state.phase === "intro") {
+            state.phase = "answer";
+            $("stageCard").classList.add("is-compact");
+            setPhaseChip("⏸ เวลาหยุด! ลากแรงเพื่อหลบ", "");
+          }
+        });
+      }
+    };
+    $("btnRetry").onclick = function () { startMove(state.idx); };
+    $("btnNext").onclick = function () {
+      if (state.idx < MOVES.length - 1) startMove(state.idx + 1);
+      else resetFight();
+    };
+    document.querySelectorAll("[data-demo]").forEach(function (b) {
+      b.onclick = function () {
+        var mv = MOVES[state.idx];
+        var preset = mv.demo[b.dataset.demo];
+        if (!preset) return;
+        state.board = window.FBD.mount($("fbdMount"), mv.q, { biome: "slime", initialState: JSON.parse(JSON.stringify(preset)) });
+      };
+    });
+
+    // Expose tiny test hook for automated checks (harmless for players)
+    window.__MM_MOCK = { state: state, startMove: startMove, submitMove: submitMove, MOVES: MOVES };
+
+    Promise.all(Object.keys(DH.MONSTERS).map(function (id) {
+      return DH.Puppet.load(DH.MONSTERS[id]).then(function (pp) { state.puppets[id] = pp; });
+    })).then(function () {
+      startMove(0);
+    });
+  })();
+  </script>
+</body>
+</html>

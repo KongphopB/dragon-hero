@@ -14,66 +14,93 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
-### T6 — Party mode during the game — DONE — 2026-11-28
-- Changed: server/game.js, server/test.js, classroom/js/host/{game,question,battle,board,summary}.js, classroom/js/play/game.js, classroom/css/{host-game,play-game}.css (+ stamped HTMLs)
-- Tests: npm test → all passed (server + lab, incl. party CSV assertion); stamp: ok
-- Checked: Live Chrome headless (host 1280×720 + 2 phones 390×720) — played full 5-stage party game (2 parties + 2 Lone Wolves) to FINAL/SUMMARY + CSV download, visually verified reveal/board/final/phone screenshots; verified solo mode has zero party UI & 0 console errors
-- Decisions: Placed party HP strip directly under host top bar (`has-party-strip`), showed effect callouts in both REVEAL and BATTLE, rendered party average board side-by-side with Top 10 on BOARD plus trophy strip on FINAL/SUMMARY; CSV adds `ปาร์ตี้` and `ฉายเดี่ยว` columns only in party mode so solo CSV stays unchanged
-- Questions for lead: none — reached STOP checkpoint (ready for owner to try party mode & review `docs/design/storyboard.md`)
-- Commit: see git log (T6: Party mode during the game)
+### Lead: 22 new questions + zone sub-stages — 2026-11-30
+- Bank: 22 new questions for stages 2-5 (guild props, no monster pictures), each graded 100% by its own key and checked
+  against typical mistakes (N_VERTICAL, FRICTION_DIR, EXTRA_FORCE, COMPONENT_SIGN). In play: 51 (11/10/10/10/10), parked 11.
+- Single-player zones are now minion -> minion -> boss (`js/data/trails.js`, `buildEncounter`/`nextTrail` in game.js,
+  TRAIL_CLEAR scene in stage-end.js). Minions: no draft, no dragon HP, rank only after the boss. Classroom unchanged.
+- Tests: all passed (new suite "Zone sub-stages"); balance sim boss-win 52-57%. Checked in the browser: slime zone 1/3 -> 2/3
+  -> boss 3/3 cards, dragon zone orc minion. Not tuned yet: hearts over the longer run (3 fights per zone).
 
-### T5 — Party lobby UI — DONE — 2026-11-28
-- Changed: classroom/js/setup.js, classroom/js/play.js, classroom/js/lobby.js, classroom/css/classroom.css (+ stamped HTMLs)
-- Tests: npm test → all passed (server + lab); stamp: ok
-- Checked: Live server + headless Chrome (host 1280×720 + 2 isolated phones 390×720 + 5 bots): party toggle, create/join/move bot to party, zero console errors, both phones scrollWidth=390 (no horizontal scroll), visually inspected screenshots
-- Decisions: Hid wandering plaza sprites behind party columns on projector (`is-party`) and anchored join feed to bottom-right to avoid overlap; added quick `＋ สร้างปาร์ตี้` and per-player `สร้างปาร์ตี้ใหม่ให้คนนี้` actions for teachers; solo mode lobby untouched
+### Lead: monster-picture questions parked — 2026-11-30
+- Owner: questions that draw a monster PNG as the FBD object (orc on a slope, dragon…) look bad. 11 questions with `ob: "mon_*"`
+  are moved to `DH.QUESTIONS_PARKED` by a block at the end of `js/data/questions.js` (delete it to bring them back).
+  Bank in play: 29 (stages 11/4/4/5/5). Editor picker no longer offers monster pictures. Mastery still reads parked ids.
+- Tests updated (bank counts include parked). Balance sim: boss win a bit higher (solo 60–70%, party 47–77%); the
+  `boss <= 75` check can fail now and then.
+
+### T40–T41 finished by the lead (Antigravity quota ran out) — DONE — 2026-11-30
+- Antigravity stopped mid-T40/T41. Lead added the missing `DH.QUESTS.rankForStage` (tests crashed on it), removed the duplicate
+  npcs/quests script tags in `classroom/host.html`, added the 12 T39 props to the editor picker (`classroom/js/editor/qform.js`).
+- Lead also rebuilt the editor's object picker: picture grid, stage-themed default (no more plain box), guess from question text.
+- Tests: npm test all passed; stamp ok. Checked single-player in the browser: after-boss scene with NPC portrait → card draft →
+  guild hall (rank F→E, Brun line, 3 quest notes) → quest reward applied → stage 2 card shows quest + Mew's note; 390px OK.
+- Not checked by hand: classroom projector rank-up/after-boss captions (code only).
+
+### T39 — New props for the guild story — DONE — 2026-11-30
+- Changed: tools/props/build_props.py, js/data/prop-sprites.js
+- Contact sheet: `C:/Users/User/OneDrive/Documents/dragon hero/tools/props/preview.png` (34 total props, 12 new)
+- New prop ids: `veg_crate`, `shop_sign`, `dragon_egg`, `sack`, `water_bucket`, `bell`, `lantern`, `anvil`, `hay_bale`, `mine_cart`, `wooden_beam`, `trunk`
+- Tests: rebuilt with `python tools/props/build_props.py --preview` (34 props -> `js/data/prop-sprites.js`); stamp & `npm test` run after T40–T41 batch
+- Checked: Visually inspected `tools/props/preview.png` — all 12 new props match the 64×64 hires pixel-art style and read clearly at FBD board size
+- Decisions: Placed ground props (`veg_crate`, `dragon_egg`, `sack`, `water_bucket`, `anvil`, `hay_bale`, `mine_cart`, `trunk`) cleanly on the y=56..57 ground line and hanging props (`shop_sign`, `bell`, `lantern`) with top iron/bronze rings at y=10..13; left `classroom/js/editor/qform.js` untouched per lead instructions
 - Questions for lead: none
-- Commit: see git log (T5: Party lobby UI)
+- Commit: not committed (working tree had uncommitted changes before starting)
 
-### T4 — Party rules on the server — DONE — 2026-11-28
-- Changed: server/party.js (new), server/rooms.js, server/game.js, server/test.js
-- Tests: npm test → all passed (server + lab); stamp: ok
-- Checked: n/a (server rules + live WS & 240q balance sim in server/test.js)
-- Decisions: Tuned `LONE_WOLF_DMG_MULT` 1.20 → 1.12 so equal-skill Lone Wolves vs parties stay balanced across skills (240q sim, skill=0.72: wolf=29459, party=28675 [full5=28430, duo=29287], diff=+2.73%; at 1.20 wolf led by +10.09%); 1-member parties auto-dissolve into Lone Wolf at game start; mid-game joiners enter as Lone Wolf
+### T38 — M1.4 · The created hero everywhere — DONE — 2026-11-30
+- Changed: js/data/avatar-catalog.js, classroom/js/lobby.js, tests/lab.test.js
+- Tests: npm test → all passed (server + lab incl. 40-random-hero v3 check + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Browser verified at `http://localhost:3099` (`index.html`, `index.html?lab=1`, `classroom/host.html`, `classroom/play.html` at desktop 1280×800 & phone 390×844) — same v3 hero renders across creator, plaza lobby, journey back-view, battle stage, phone join, and projector plaza with **40 random v3 bots** patrolling smoothly and **0 console errors**
+- Decisions: Upgraded `DH.AVATAR.random` so ~45% of random heroes/bots draw from `DH.AVATAR.breeds` + coats & mix-and-match parts; skipped redundant `place()` layout writes in `classroom/js/lobby.js` for stationary kids unless resized so 40-hero projector stays smooth; confirmed `js/stage/hero.js`, single-player screens, and all classroom host/play views already render Look v3 via `DH.Avatar.render`/`layers`
+- Questions for lead: none — reached **STOP** after T38 (ready for owner to create a few heroes and test creation freedom)
+- Commit: not committed (working tree had uncommitted changes before starting)
+
+### T37 — M1.3 · Creator as the guild's adventurer card — DONE — 2026-11-30
+- Changed: tools/avatar/shapes/{animals.py,hats.py}, tools/avatar/preview.py, js/data/avatar-sprites.js, js/ui/{avatar.js,creator.js}, css/creator.css, tests/lab.test.js
+- Preview sheet: `C:/Users/User/OneDrive/Documents/dragon hero/tools/avatar/mixed_preview.png` (rebuilt 748 parts / 350 KB after both T36.2 review fixes: coats/markings strictly under `outfit_*`, broader dog skulls/muzzles/noses + rounded upright dog ears + big Pom/Bangkaew fluffy neck ruff)
+- Tests: npm test → all passed (server + lab incl. T37 coat-under-outfit, hatColor, and `randomizeColorsOnly` checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Browser verified `index.html` at 1280×800 & 390×844 (0 console errors, 0 overflow, all 67 buttons ≥ 40px after fixing `.cc-head-acts .mute-btn`); tested 11-step Guild Adventurer Card order (job last, never alters look), สายพันธุ์ quick-pick row, front/back toggle, coatColor2/3 + free `<input type="color">`, witch hat `hat_1` following `hatColor`, random colors, and undo
+- Decisions: Moved `coat_*_body` and `mark_*` under `outfit_*` (and drew only on exposed neck/hands) so clothes & shoes always sit on top of fur; switched hats 1 (witch), 3 (headband), 4 (hood), and 5 (helmet) to keyed `"main"` (`hatColor`), keeping crowns gold; kept `#inpName` always mounted on card top so `classroom/js/play.js` focus/validation works unchanged
 - Questions for lead: none
-- Commit: see git log (T4: Party rules on the server)
+- Commit: not committed (working tree had uncommitted changes before starting)
 
-### T3 — Storyboard + question pass — DONE — 2026-11-28
-- Changed: docs/design/storyboard.md (doc only; zero code changes)
-- Tests: npm test → all passed (server + lab); stamp: ok
-- Checked: n/a (doc only; verified all 36 bank question ids & transfer counts via node script)
-- Decisions: Kept all 36 questions (0 REPLACE needed), proposed sharper monster-driven `t` on 9 passive questions, added funny Thai `win`/`lose` lines for all 36, proposed 3 small `story.js` edits, flagged 2 narrow transfer sub-cases (vertical-angle trap in S5; no multi-body in S5)
-- Questions for lead: none (ready for owner/advisor review while T4–T6 proceed)
-- Commit: see git log (T3: Storyboard + question pass)
+### T36.2 — Coat patterns and breed presets (cats, dogs, more) — DONE — 2026-11-30
+- Changed: tools/avatar/shapes/animals.py, tools/avatar/preview.py, js/data/{avatar-catalog.js,avatar-sprites.js}, js/ui/avatar.js, server/rooms.js, tests/lab.test.js, server/test.js
+- Preview sheet: `C:/Users/User/OneDrive/Documents/dragon hero/tools/avatar/mixed_preview.png` (all 27 breeds in labelled Thai/EN rows: 10 cats, 11 dogs, 6 rabbit/fox/bear — front + walking back)
+- Tests: npm test → all passed (server incl. coat/coatColor2/coatColor3 validation + lab incl. 7 new T36.2 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Visually inspected remade `tools/avatar/mixed_preview.png` across two passes (removed outlines on coat overlays, removed hair wigs on Persian/Pom/Bangkaew, cleaned Dalmatian spots & Ridgeback coat) — all 27 breeds are clearly recognisable at a glance (`avatar-sprites.js` = 748 parts, 357 KB)
+- Decisions: Rendered 9 non-solid coat overlays (`coat_<id>`, `coat_<id>_body`, outline-free) using existing `main`/`trim` material keys mapped to `coatColor2`/`coatColor3` + auto `coat2skin` tinting on ears & tail for `point` (Siamese); switched `head_cat` muzzle puffs to fur-matched highlight so solid black/blue/white cats look authentic; added `mark_chest_v` for Moon Bear (`หมีควาย`) white V chest; added `DH.AVATAR.breeds` (27) + `applyBreed`
+- Questions for lead: none — reached **STOP** after T36.2 (ready for owner to review `tools/avatar/mixed_preview.png` before T37)
+- Commit: not committed (working tree had uncommitted changes before starting)
 
-### Owner Direction Update (post-T2) — Ready for Lead — 2026-11-28
-- Changed: docs/design/game-direction.md (no game code touched)
-- Tests: npm test → all passed (no code changes since T2); stamp: ok
-- Checked: n/a (design alignment with owner)
-- Decisions: Owner rejected T1/T2 2-step mechanics and chose to build on main's fast FBD-only Kahoot-RPG core: (1) Classroom Multi supports both Solo Arena & Guild/Party Raid with fair "🐺 ฉายเดี่ยว (Lone Wolf)" opt-in (avg team score + solo compensation buff); (2) Single-player RPG stays for high-school teachers; (3) Full 5-stage storyboard + in-world FBD questions (zero grey boxes); (4) End screen upgraded with behavioral telemetry, cross-scenario mastery rules (≥2-3 consecutive right), and Learning Curve graph
-- Questions for lead: Please review docs/design/game-direction.md and replace parked beat tasks (P1–P5) with new build tasks for this direction
-- Commit: not committed (working tree has pre-existing uncommitted changes)
+### T36.1 — Animal art fixes from the owner's review — DONE — 2026-11-30
+- Changed: tools/avatar/shapes/{animals.py,hair.py}, tools/avatar/{build_parts.py,preview.py}, js/data/{avatar-catalog.js,avatar-sprites.js}, js/ui/{avatar.js,avatar-color.js}, js/stage/hero.js, tests/lab.test.js
+- Preview sheet: `C:/Users/User/OneDrive/Documents/dragon hero/tools/avatar/mixed_preview.png` (all 14 species in natural presets [no hair, no hat] + 8 mixed heroes, front + walking back view)
+- Tests: npm test → all passed (server + lab incl. 7 new T36.1 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Visually inspected remade `tools/avatar/mixed_preview.png` — wide flat Frog with top eyes/wide smile/no ears/no tail, Dragonkin protruding snout/nostrils/scale ridge/cheek frills/heavy spiked tail, Owl face disc/beak, all markings clearly visible on every species, clear eye window through existing hairs (`avatar-sprites.js` = 556 parts, 283 KB)
+- Decisions: Added 3 animal-friendly hairstyles (`tuft`, `mane`, `fluff` in `hair.py`) + eye-window clearing (`clearRect(25,14,14,10)`) in `avatar-color.js` for non-human heads wearing legacy hair; nudged frog eyes/eyewear up onto top eye-bumps (`-4px`) & hid human mouth overlay on frog/owl; added `NATURAL_PRESETS` (`hair:""`, frog `ears:""`/`tail:""`, per-species fur/mark/eye hexes); expanded palettes to 22 fur/skin tones & 20 cloth tones
+- Questions for lead: none — reached **STOP (quota checkpoint)** after T36.1 (ready for owner to review `tools/avatar/mixed_preview.png` before T37)
+- Commit: not committed (working tree had uncommitted changes before starting)
 
-### T2 — Job attacks: every job fights with its own weapon — DONE — 2026-11-28
-- Changed: docs/design/job-attacks.md, prototypes/job-attack-mock.html (zero game code touched)
-- Tests: npm test → all passed (server + lab); stamp: ok (all stamps up to date)
-- Checked: prototypes/job-attack-mock.html at 390x720 mobile (zero scroll across Defend FBD, Swordsman, Archer) & 1024x760 desktop via file://
-- Decisions: Recommended M1 (Resultant Arcane Blast), K1 (Angled Shield Deflect via N), P1 (Light Tether Tension); Archer fix uses pull-anywhere drag + live θ/v readout + 38% Force-Sight arc on right flight-FBD + tiered hurtbox
-- Questions for lead: Which options for Mage (M1/M2), Knight (K1/K2), and Priest (P1/P2) does the owner pick? How did the drag-slash and parabolic bow feel in prototypes/job-attack-mock.html?
-- Commit: not committed (working tree had 53 pre-existing uncommitted files before T2 started)
+### T36 — M1.2 · Animal tribes and new parts — DONE — 2026-11-30
+- Changed: tools/avatar/shapes/{animals.py,hats.py,accessories.py,__init__.py}, tools/avatar/{build_parts.py,preview.py}, js/data/{avatar-sprites.js,avatar-catalog.js}, js/ui/avatar.js, tests/lab.test.js
+- Preview sheet: `C:/Users/User/OneDrive/Documents/dragon hero/tools/avatar/mixed_preview.png` (16 random mixed-species heroes, front + walking back view)
+- Tests: npm test → all passed (server + lab incl. 6 new T36 checks for all 14 animals, elf/demon, 4 horns, 5 markings, 3 hats, 2 accs, all `_s1`/`_s2` walk & `_back` frames, all 18 tribes + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Visually inspected `tools/avatar/mixed_preview.png` (front & walking back views crisp across all 14 species, mixed ears/tails, horns, markings, hats, accessories; `avatar-sprites.js` rebuilt cleanly with `build_parts.py --preview` -> 549 parts, 278 KB)
+- Decisions: Split all 14 animal species (`cat`, `dog`, `fox`, `wolf`, `rabbit`, `bear`, `mouse`, `tiger`, `panda`, `raccoon`, `goat`, `owl`, `frog`, `dragonkin`) into separate `head_*`, `ears_*`, `tail_*` parts using `"skin"` for fur so Look v3 free colours recolour cohesively; added 5 markings (`stripes`, `spots`, `eyemask`, `belly`, `socks` using `"main"`->`markColor`, with `belly`/`socks` layered over outfits), 4 horns (`small`, `ram`, `antlers`, `dragon`), `hat_beret`/`hat_feather`/`hat_leaf`, `acc_ribbon`/`acc_bell`, all with `_back` + `_s1`/`_s2` walk frames
+- Questions for lead: none — reached **STOP (quota checkpoint)** after T36 (ready for owner to inspect `tools/avatar/mixed_preview.png` before T37 UI work)
+- Commit: not committed (working tree had uncommitted changes before starting)
 
-### T1 — Redesign the battle mechanic — DONE — 2026-11-28
-- Changed: docs/design/mechanic-proposal.md, prototypes/force-duel-mock.html (optional mock; zero game code touched)
-- Tests: npm test → all passed (server + lab); stamp: ok (all stamps up to date)
-- Checked: index.html?lab=1 (390px mobile scroll audit), stage-lab.html (all scenes), prototypes/force-duel-mock.html (file://)
-- Decisions: Recommended Option A (Force-Manipulation Duel: draw FBD, then cut/counter a force on the same board—zero MCQ) + whole-class 5-job Raid HUD and 2-layer learning curve; built optional Stage 1 clickable mock in prototypes/
-- Questions for lead: Which option (A, B, or C) does the owner pick? If Option A, should we keep solo tactic cards out of beat turns?
-- Commit: not committed (working tree had 52 pre-existing uncommitted files before T1 started)
-
-### T0 — Lead: handoff set up — DONE — 2026-11-28
-- Changed: AGENTS.md, GEMINI.md, handoff/TASKS.md, handoff/UPDATES.md, tools/status.py, .claude/settings.json
-- Tests: npm test → all passed (server + lab); stamp: ok
-- Checked: stage-1 lab plays end to end at index.html?lab=1 (done by the lead before handoff)
-- Decisions: worker commits locally per task, never pushes
+### T35 — M1.1 · Look v3: free colours + mix-and-match parts — DONE — 2026-11-30
+- Changed: js/data/avatar-catalog.js, js/ui/avatar-color.js, js/ui/avatar.js, js/stage/hero.js, js/ui/creator.js, server/rooms.js, server/test.js, tests/lab.test.js
+- Tests: npm test → all passed (server incl. v3 cleanLook tamper/mix checks + lab incl. 8 new T35 v1/v2→v3, mix-and-match & arbitrary hex ramp tests + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: Chrome CDP on `file://` — 40 distinct free-colour mixed v3 heroes rendered in 52ms cold / 2ms cached (286 cache entries, 0 empty srcs, creator swatches write hex v3), 0 console errors
+- Decisions: Look v3 stores 8 lowercase `#rrggbb` colour slots (`skin`, `hairColor`, `eyeColor`, `markColor`, `main`, `trim`, `hatColor`, `accColor`) and separate mixable slots (`head`, `ears`, `tail`, `horns`, `markings`, `hair` incl. `""`, `eyes`, `mouth`, `beard`, `outfit`, `hat`, `acc`, `weapons`, `pet`); `race` is now a preset (`racePreset`/`applyRacePreset`) filling part slots; `avatar.js` resolves new T36 sprite names (`ears_*`, `tail_*`, `horns_*`, `head_*`, `mark_*`) with fallback to existing `race_*` sprites and recolours hats/accs via `hatColor`/`accColor`; `avatar-color.js` caches ramps + up to 4000 sprite data URLs by colour key; `cleanLook` strictly validates part ids and `#rrggbb` hex
 - Questions for lead: none
-- Commit: see git log
+- Commit: not committed (working tree had uncommitted changes before starting)
+
+### Lead review of T29.1–T34 — 2026-11-30
+- Accepted. Lead edits: removed the flaky `critDmg > dmg` check in the T30 lab test (the 2nd question can have higher
+  base damage; failed ~1 in 12 runs); added 67°'s mirrors 113/247/293 to `LOCK_ANGLES` so 67° does not stand out. Restamped, `npm test` all passed.
+
+Older entries: `handoff/archive/UPDATES-2026-11.md`.

@@ -5,27 +5,78 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stage lab — Dragon Hero (dev)</title>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/theme.css?v=c32ddee7">
+  <link rel="stylesheet" href="css/theme.css?v=c04fdebe">
   <style>
-    body { padding: 14px; }
+    body { padding: 14px; margin: 0; }
     .lab-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; color: #e2e8f0; }
     .lab-row select, .lab-row button {
       font: inherit; padding: 6px 10px; border-radius: 8px;
       background: #1e293b; color: #f8fafc; border: 1px solid #475569; cursor: pointer;
     }
     .lab-row button:hover { border-color: #94a3b8; background: #334155; }
+    .lab-clash {
+      display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; margin-bottom: 10px;
+      border-radius: 12px; background: rgba(15, 23, 42, 0.9); border: 1.5px solid #3b4d74; max-width: 960px;
+    }
+    .lab-clash-h { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; color: #fde68a; font-size: 0.92rem; }
+    .lab-pills { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .lab-pill {
+      font: inherit; font-size: 0.86rem; font-weight: 700; padding: 6px 10px; border-radius: 999px;
+      background: #1e293b; color: #cbd5e1; border: 1.5px solid #475569; cursor: pointer;
+    }
+    .lab-pill:hover { border-color: #94a3b8; color: #f8fafc; }
+    .lab-pill.is-on { background: #1d4ed8; border-color: #60a5fa; color: #ffffff; }
+    .lab-pill.is-win.is-on { background: #15803d; border-color: #4ade80; }
+    .lab-pill.is-lose.is-on { background: #b91c1c; border-color: #f87171; }
     #stage {
-      max-width: 960px; border: 2px solid #475569; border-radius: 12px;
+      max-width: 960px; width: 100%; border: 2px solid #475569; border-radius: 12px;
       overflow: hidden; background: #0b1220; line-height: 0;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
     }
-    #stage canvas { display: block; }
+    #stage.is-1x { width: 320px; max-width: 100%; }
+    #stage canvas { display: block; width: 100%; height: auto; }
     .lab-note { color: #94a3b8; font-size: 0.85rem; }
   </style>
 </head>
 <body>
-  <!-- Dev page: play the battle stage pieces (hero, job effects, scene templates) to check and tune them.
+  <!-- Dev page: play the battle stage pieces (hero, job effects, clash clips, scene templates) to check and tune them.
        Open with a local server: http://localhost:8090/stage-lab.html -->
+  <div class="lab-clash" id="clashPanel">
+    <div class="lab-clash-h">
+      <b>⚔️ คลิปปะทะ (Clash · T17 — 5 อาชีพ × ชนะ/แพ้)</b>
+      <div class="lab-pills">
+        <select id="clashMon" aria-label="มอนสเตอร์">
+          <option value="slime">ด่าน 1: ราชาสไลม์ (หุ่น)</option>
+          <option value="goblin">ด่าน 2: ก๊อบลิน (fallback)</option>
+          <option value="fenrir">ด่าน 3: เฟนริล (fallback)</option>
+          <option value="orc">ด่าน 4: ออร์ค (fallback)</option>
+          <option value="dragon">ด่าน 5: มังกร (fallback)</option>
+        </select>
+        <button type="button" class="lab-pill" id="clashScale">🔍 1× (320px)</button>
+      </div>
+    </div>
+    <div class="lab-pills" id="clashJobs"></div>
+    <div class="lab-pills">
+      <button type="button" class="lab-pill is-win is-on" data-win="1">✅ ตอบถูก (Win)</button>
+      <button type="button" class="lab-pill is-lose" data-win="0">💥 ตอบผิด (Lose)</button>
+      <button type="button" class="lab-pill" id="clashReplay">▶ เล่นซ้ำ</button>
+    </div>
+  </div>
+  <div class="lab-clash" id="movesPanel">
+    <div class="lab-clash-h">
+      <b>👁 ตาเวทอ่านแรง (Magic Eye · T28 — ด่าน 1 ทั้ง 12 ฉาก)</b>
+      <div class="lab-pills">
+        <select id="moveQ" aria-label="ฉากด่าน 1"></select>
+        <button type="button" class="lab-pill" id="moveReplay">▶ เล่นซ้ำ</button>
+      </div>
+    </div>
+    <div class="lab-pills">
+      <button type="button" class="lab-pill is-on" data-mtier="intro">🖼 ฉากนิ่ง (Intro)</button>
+      <button type="button" class="lab-pill" data-mtier="magicEye">👁 ตาเวทอ่านแรง (Magic Eye)</button>
+      <button type="button" class="lab-pill is-win" data-mtier="read">⚔️ อ่านขาด (Read)</button>
+      <button type="button" class="lab-pill is-lose" data-mtier="miss">💥 อ่านพลาด (Miss)</button>
+    </div>
+  </div>
   <div class="lab-row">
     <b>Stage lab</b>
     <label>ดู <select id="labWhat"></select></label>
@@ -37,20 +88,22 @@
 
   <script src="js/data/characters.js?v=d45869fb"></script>
   <script src="js/data/stages.js?v=ffe060a9"></script>
-  <script src="js/data/avatar-sprites.js?v=d329444c"></script>
-  <script src="js/data/avatar-catalog.js?v=f7634306"></script>
+  <script src="js/data/avatar-sprites.js?v=add8e75b"></script>
+  <script src="js/data/avatar-catalog.js?v=52273b1e"></script>
   <script src="js/data/monster-parts.js?v=fac3dd35"></script>
   <script src="js/data/monsters/king-slime.js?v=eaec10d0"></script>
+  <script src="js/data/questions.js?v=44829549"></script>
   <script src="js/data/beats-stage1.js?v=4a0bf9c3"></script>
+  <script src="js/core/moves.js?v=7dc56236"></script>
   <script src="js/core/beats.js?v=5b48ade2"></script>
-  <script src="js/ui/avatar-color.js?v=2a052437"></script>
-  <script src="js/ui/avatar.js?v=d134b0a2"></script>
-  <script src="js/data/prop-sprites.js?v=78d13467"></script>
-  <script src="js/ui/fbd-board.js?v=ac3c1eb4"></script>
+  <script src="js/ui/avatar-color.js?v=56969a8f"></script>
+  <script src="js/ui/avatar.js?v=4a32a9e4"></script>
+  <script src="js/data/prop-sprites.js?v=f1cccf23"></script>
+  <script src="js/ui/fbd-board.js?v=e0488078"></script>
   <script src="js/stage/physics.js?v=51ffc975"></script>
   <script src="js/stage/puppet.js?v=e3c1c6b1"></script>
   <script src="js/stage/engine.js?v=f29c6985"></script>
-  <script src="js/stage/hero.js?v=dadc8423"></script>
+  <script src="js/stage/hero.js?v=dda3b107"></script>
   <script src="js/stage/fx.js?v=68380eb2"></script>
   <script src="js/stage/kit.js?v=05190b32"></script>
   <script src="js/stage/templates/hang_two_cut.js?v=4401c185"></script>
@@ -58,10 +111,14 @@
   <script src="js/stage/templates/push_block.js?v=45352196"></script>
   <script src="js/stage/templates/drop_from_thread.js?v=acdfb46b"></script>
   <script src="js/stage/templates/arena.js?v=d8169f50"></script>
+  <script src="js/stage/templates/clash.js?v=ecc1fbd9"></script>
+  <script src="js/stage/templates/move.js?v=4bcfebf1"></script>
   <script>
   (function () {
     var DH = window.DH, JOBS = ["warrior", "archer", "mage", "knight", "priest"];
     var heroes = {}, puppets = {}, mounted = null;
+    var clashJob = "warrior", clashWin = true, clashMon = "slime";
+    var moveQid = "s1_move_spit", moveTier = "intro";
 
     function saved() {
       try { return JSON.parse(localStorage.getItem("dh_solo_char") || "null"); } catch (e) { return null; }
@@ -88,7 +145,16 @@
 
     function options() {
       var sel = document.getElementById("labWhat");
-      var items = [["fx", "ฮีโร่ทุกอาชีพ + เอฟเฟกต์"]];
+      var items = [["move", "👁 ตาเวทอ่านแรง (Magic Eye · T28)"], ["clash", "⚔️ คลิปปะทะ (Clash · T17)"], ["fx", "ฮีโร่ทุกอาชีพ + เอฟเฟกต์"]];
+      var s1 = (DH.QUESTIONS || []).filter(function (q) { return q.stage === 1; });
+      var mq = document.getElementById("moveQ");
+      if (mq) {
+        mq.innerHTML = s1.map(function (q, i) {
+          var mv = (DH.Moves && DH.Moves.deriveMove(q)) || "";
+          return '<option value="' + q.id + '">' + (i + 1) + ". " + q.id + " [" + mv + "] " + q.tg + "</option>";
+        }).join("");
+        if (s1.length) moveQid = s1[0].id;
+      }
       if (DH.StageTemplates) {
         DH.BEAT_QUESTIONS.forEach(function (q, i) {
           items.push([q.id + "|intro", "จังหวะ " + (i + 1) + " · ฉากเปิด"]);
@@ -103,12 +169,41 @@
         var meta = (DH.JOBS && DH.JOBS[j]) || {};
         return '<option value="' + j + '">' + (meta.icon || "") + " " + (meta.name || j) + '</option>';
       }).join("");
+      var cj = document.getElementById("clashJobs");
+      cj.innerHTML = JOBS.map(function (j) {
+        var meta = (DH.JOBS && DH.JOBS[j]) || {};
+        return '<button type="button" class="lab-pill' + (j === clashJob ? " is-on" : "") + '" data-cjob="' + j + '">' + (meta.icon || "") + " " + (meta.name || j) + '</button>';
+      }).join("");
+    }
+
+    function syncClashButtons() {
+      document.querySelectorAll("[data-cjob]").forEach(function (b) { b.classList.toggle("is-on", b.dataset.cjob === clashJob); });
+      document.querySelectorAll("[data-win]").forEach(function (b) { b.classList.toggle("is-on", (b.dataset.win === "1") === clashWin); });
+      document.getElementById("labJob").value = clashJob;
     }
 
     function play() {
       var v = document.getElementById("labWhat").value, scene;
       var job = document.getElementById("labJob").value || "warrior";
-      if (v === "fx") scene = fxScene();
+      if (v === "move") {
+        var mqObj = (DH.QUESTIONS || []).filter(function (x) { return x.id === moveQid; })[0] || (DH.QUESTIONS || [])[0];
+        var built = DH.StageTemplates.move.build(mqObj, { biome: "slime", hero: heroes[job] || heroes.warrior, puppets: puppets });
+        if (moveTier === "intro") scene = built.intro;
+        else if (moveTier === "magicEye") scene = built.magicEye;
+        else scene = built.ending(moveTier, { acc: moveTier === "read" ? 1 : 0, dmg: moveTier === "read" ? 100 : 0 });
+        document.querySelectorAll("[data-mtier]").forEach(function (b) { b.classList.toggle("is-on", b.dataset.mtier === moveTier); });
+      } else if (v === "clash") {
+        clashJob = job;
+        syncClashButtons();
+        scene = DH.StageTemplates.clash.build({
+          biome: clashMon,
+          monster: clashMon,
+          job: clashJob,
+          hero: heroes[clashJob] || heroes.warrior,
+          puppets: puppets,
+          win: clashWin
+        });
+      } else if (v === "fx") scene = fxScene();
       else {
         var p = v.split("|"), env = { hero: heroes[job] || heroes.warrior, heroes: heroes, job: job, puppets: puppets };
         if (p[0] === "arena") {
@@ -120,7 +215,7 @@
           scene = p[1] === "intro" ? b.intro : b.outcome(p[1] === "null" ? null : p[1]);
         }
       }
-      document.getElementById("labNote").textContent = "ยาว " + scene.dur + " วิ";
+      document.getElementById("labNote").textContent = "ยาว " + scene.dur + " วิ" + (v === "clash" ? " · " + clashJob + " · " + (clashWin ? "WIN" : "LOSE") : "");
       if (mounted) mounted.destroy();
       mounted = DH.Stage.mount(document.getElementById("stage"), scene);
     }
@@ -135,6 +230,34 @@
       document.getElementById("labWhat").onchange = play;
       document.getElementById("labJob").onchange = play;
       document.getElementById("labReplay").onclick = play;
+      document.getElementById("moveQ").onchange = function (e) { moveQid = e.target.value; document.getElementById("labWhat").value = "move"; play(); };
+      document.getElementById("moveReplay").onclick = function () { document.getElementById("labWhat").value = "move"; play(); };
+      document.querySelectorAll("[data-mtier]").forEach(function (b) {
+        b.onclick = function () { moveTier = b.dataset.mtier; document.getElementById("labWhat").value = "move"; play(); };
+      });
+      document.getElementById("clashReplay").onclick = function () { document.getElementById("labWhat").value = "clash"; play(); };
+      document.getElementById("clashMon").onchange = function (e) { clashMon = e.target.value; document.getElementById("labWhat").value = "clash"; play(); };
+      document.getElementById("clashScale").onclick = function () {
+        var st = document.getElementById("stage");
+        var is1x = st.classList.toggle("is-1x");
+        this.classList.toggle("is-on", is1x);
+        this.textContent = is1x ? "🔍 1× (320px ✓)" : "🔍 1× (320px)";
+      };
+      document.getElementById("clashJobs").onclick = function (e) {
+        var b = e.target.closest("[data-cjob]");
+        if (!b) return;
+        clashJob = b.dataset.cjob;
+        document.getElementById("labWhat").value = "clash";
+        document.getElementById("labJob").value = clashJob;
+        play();
+      };
+      document.querySelectorAll("[data-win]").forEach(function (b) {
+        b.onclick = function () {
+          clashWin = b.dataset.win === "1";
+          document.getElementById("labWhat").value = "clash";
+          play();
+        };
+      });
       play();
     });
   })();

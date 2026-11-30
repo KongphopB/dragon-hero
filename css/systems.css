@@ -128,3 +128,46 @@
 .unlock-banner b { color: #fde68a; }
 .unlock-banner span { color: var(--mute); font-size: 0.78rem; }
 .unlock-tip { margin-top: 4px; font-size: 0.78rem; color: #cbd5e1; }
+
+/* ---------- Learning curve & mastery tiers (T10) ---------- */
+.lc-box {
+  margin-bottom: 14px; padding: 12px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72); border: 1.5px solid #334155;
+}
+.lc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.lc-head h3 { margin: 0; font-size: 1rem; color: #fde68a; }
+.lc-key { font-size: 0.72rem; color: var(--mute); }
+.lc-svg { display: block; width: 100%; height: auto; max-height: 150px; background: #0b1220; border-radius: 10px; border: 1px solid #1e293b; }
+.lc-empty { padding: 14px; text-align: center; font-size: 0.84rem; color: var(--mute); background: #0b1220; border-radius: 10px; }
+.lc-topics { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lc-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 800; background: #1e293b; border: 1.5px solid #475569; color: #cbd5e1;
+}
+.lc-pill i { font-style: normal; font-size: 0.78rem; }
+.lc-pill.t-mastered { border-color: #22c55e; background: rgba(22, 163, 74, 0.2); color: #dcfce7; }
+.lc-pill.t-early { border-color: #38bdf8; background: rgba(56, 189, 248, 0.16); color: #e0f2fe; }
+.lc-pill.t-improving { border-color: #eab308; background: rgba(234, 179, 8, 0.18); color: #fef9c3; }
+.lc-pill.t-unstable { border-color: #ef4444; background: rgba(239, 68, 68, 0.2); color: #fee2e2; }
+.lc-pill.t-unseen { border-color: #475569; color: #94a3b8; opacity: 0.75; }
+.lc-legend { margin-top: 6px; font-size: 0.72rem; color: var(--mute); }
+.lc-trend { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #334155; display: flex; flex-direction: column; gap: 4px; }
+.lc-trend-h { font-size: 0.78rem; font-weight: 800; color: #93c5fd; }
+.lc-trend-row { display: flex; justify-content: space-between; font-size: 0.8rem; color: #e2e8f0; }
+.lc-trend-row b { font-weight: 800; }
+.lc-meta { margin-top: 6px; font-size: 0.78rem; color: #93c5fd; font-weight: 700; }
+
+/* Classroom projector mastery grid */
+.hs-mastery { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 16px; margin-bottom: 16px; }
+.hs-grid-wrap { max-height: 240px; overflow: auto; border-radius: 10px; border: 1px solid #334155; background: #0b1220; }
+.hs-mgrid { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.hs-mgrid th, .hs-mgrid td { padding: 6px 8px; border-bottom: 1px solid rgba(51, 65, 85, 0.55); text-align: center; white-space: nowrap; }
+.hs-mgrid th { position: sticky; top: 0; background: #131c31; color: #fde68a; font-weight: 800; font-size: 0.76rem; }
+.hs-mgrid td:first-child, .hs-mgrid th:first-child { text-align: left; max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.hs-cell { display: inline-block; width: 22px; height: 22px; line-height: 22px; border-radius: 6px; font-size: 0.78rem; }
+.hs-cell.t-mastered { background: rgba(34, 197, 94, 0.25); }
+.hs-cell.t-early { background: rgba(56, 189, 248, 0.24); }
+.hs-cell.t-improving { background: rgba(234, 179, 8, 0.25); }
+.hs-cell.t-unstable { background: rgba(239, 68, 68, 0.25); }
+.hs-cell.t-unseen { background: rgba(100, 116, 139, 0.18); opacity: 0.6; }
+@media (max-width: 900px) { .hs-mastery { grid-template-columns: 1fr; } }

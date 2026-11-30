@@ -5,7 +5,7 @@
 - **Art style:** 16-bit pixel art (`image-rendering: pixelated`).
   - Clean empty backgrounds (`assets/bg/`), transparent monster sprites + rig parts (`assets/monsters/`).
   - Characters are **generated** 64×64 layered parts (`tools/avatar/`), embedded in `js/data/avatar-sprites.js` and recoloured in the browser.
-- **Classroom mode (in progress):** Node server (`server/`, no npm packages) + pages in `classroom/`. The server loads the same `js/data` and `js/core` files as single-player, so questions, grading and the avatar catalogue exist only once. `multiplayer/` is the old Python prototype, kept for reference until the classroom mode replaces it.
+- **Classroom mode (in progress):** Node server (`server/`, no npm packages) + pages in `classroom/`. The server loads the same `js/data` and `js/core` files as single-player, so questions, grading and the avatar catalogue exist only once. The old Python prototype (`multiplayer/`) was removed on 2026-11-30; it is still in git history (first commit).
 
 ## Where do I edit…? (แก้อะไร เปิดไฟล์ไหน)
 
@@ -178,7 +178,7 @@ dragon hero/
 │  ├─ bg/                   # Pixel-art backgrounds (WebP)
 │  ├─ monsters/             # Monster sprites + parts/ + attack frames (WebP)
 │  └─ original/             # Original reference mockups and prototype HTML
-└─ multiplayer/             # Classroom server & host/play/editor prototype (for Part 2)
+└─ docs/archive/            # Rejected designs and throwaway mocks (kept for history only)
 ```
 
 ## Project Rules

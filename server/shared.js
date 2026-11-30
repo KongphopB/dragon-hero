@@ -16,6 +16,7 @@ const FILES = [
   "js/data/questions.js",
   "js/core/grading.js",
   "js/core/adaptive.js",
+  "js/core/mastery.js",
   "classroom/js/packs.js"          // question packs offered in room setup
 ];
 

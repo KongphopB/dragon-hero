@@ -14,20 +14,83 @@
   var ATTACK_STYLE = { warrior: "melee", knight: "melee", archer: "ranged", mage: "ranged", priest: "ranged" };
 
   function palette(look) {
-    var P = DH.AVATAR_PALETTES;
-    var eyeP = P.eye || [[56, 86, 152]];
+    var A = DH.AVATAR;
     return {
-      skin: P.skin[look.skin % P.skin.length],
-      hair: P.hair[look.hairColor % P.hair.length],
-      eye:  eyeP[(look.eyeColor || 0) % eyeP.length],
-      main: P.cloth[look.main % P.cloth.length],
-      trim: P.cloth[look.trim % P.cloth.length]
+      skin:  A.hexToRgb(look.skin),
+      hair:  A.hexToRgb(look.hairColor),
+      eye:   A.hexToRgb(look.eyeColor),
+      mark:  A.hexToRgb(look.markColor),
+      coat2: A.hexToRgb(look.coatColor2 || "#f5efe6"),
+      coat3: A.hexToRgb(look.coatColor3 || "#242630"),
+      main:  A.hexToRgb(look.main),
+      trim:  A.hexToRgb(look.trim),
+      hat:   A.hexToRgb(look.hatColor || look.main),
+      acc:   A.hexToRgb(look.accColor || look.main)
     };
   }
 
-  function img(name, pal, cls, style) {
-    if (!DH.AvatarColor.has(name)) return "";
-    return '<img class="px-layer ' + cls + '" src="' + DH.AvatarColor.url(name, pal) + '" alt=""' + (style ? ' style="' + style + '"' : '') + '>';
+  function palFor(pal, role) {
+    if (role === "hat") return Object.assign({}, pal, { main: pal.hat || pal.main });
+    if (role === "acc") return Object.assign({}, pal, { main: pal.acc || pal.main });
+    if (role === "mark") return Object.assign({}, pal, { main: pal.mark || pal.main });
+    if (role === "coat") return Object.assign({}, pal, { main: pal.coat2 || pal.main, trim: pal.coat3 || pal.trim });
+    if (role === "coat2skin") return Object.assign({}, pal, { skin: pal.coat2 || pal.skin });
+    return pal;
+  }
+
+  function pickSprite() {
+    for (var i = 0; i < arguments.length; i++) {
+      var n = arguments[i];
+      if (n && DH.AvatarColor.has(n)) return n;
+    }
+    return "";
+  }
+
+  function earSprite(ears, back) {
+    if (!ears) return "";
+    if (back) {
+      if (ears === "elf") return pickSprite("ears_elf_back", "ears_elf", "race_elf_ears");
+      return pickSprite("ears_" + ears + "_back", "ears_" + ears, "race_beast_ears_" + ears);
+    }
+    if (ears === "elf") return pickSprite("ears_elf", "race_elf_ears");
+    return pickSprite("ears_" + ears, "race_beast_ears_" + ears);
+  }
+
+  function tailSprite(tail, back) {
+    if (!tail) return "";
+    if (back) {
+      if (tail === "demon") return pickSprite("tail_demon_back", "tail_demon", "race_demon_tail");
+      return pickSprite("tail_" + tail + "_back", "tail_" + tail, "race_beast_tail_" + tail);
+    }
+    if (tail === "demon") return pickSprite("tail_demon", "race_demon_tail");
+    return pickSprite("tail_" + tail, "race_beast_tail_" + tail);
+  }
+
+  function hornSprite(horns, back) {
+    if (!horns) return "";
+    if (back) return pickSprite("horns_" + horns + "_back", "horns_" + horns, "race_demon_horns_" + horns);
+    return pickSprite("horns_" + horns, "race_demon_horns_" + horns);
+  }
+
+  function headSprite(head, back) {
+    if (!head || head === "human") return "";
+    return back ? pickSprite("head_" + head + "_back", "head_" + head) : pickSprite("head_" + head);
+  }
+
+  function markSprite(markings, back) {
+    if (!markings) return "";
+    return back ? pickSprite("mark_" + markings + "_back") : pickSprite("mark_" + markings);
+  }
+
+  function coatSprite(coat, back, body) {
+    if (!coat || coat === "solid") return "";
+    var base = "coat_" + coat + (body ? "_body" : "");
+    return back ? pickSprite(base + "_back") : pickSprite(base);
+  }
+
+  function img(name, pal, cls, style, role, clearEyes) {
+    if (!name || !DH.AvatarColor.has(name)) return "";
+    return '<img class="px-layer ' + cls + '" src="' + DH.AvatarColor.url(name, palFor(pal, role), clearEyes ? { clearEyes: true } : null) + '" alt=""' + (style ? ' style="' + style + '"' : '') + '>';
   }
 
   function weaponKey(look, job) {
@@ -39,36 +102,50 @@
   // Front-view layers, bottom to top (look already normalised). Shared by the DOM avatar and the
   // battle stage (js/stage/hero.js). walk: has walk frames; blink: the blink overlay; weapon: swings.
   function frontLayers(look, job) {
-    var race = look.race, rv = look.raceVar, wKey = weaponKey(look, job), L = [];
-    function add(name, cls, extra) { var o = { name: name, cls: cls }; if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); L.push(o); }
-    if (look.acc === "cape") add("acc_cape", "px-bob lyr-cape");
-    if (look.acc === "wings") add("acc_wings", "px-bob lyr-wings");
-    if (race === "beast") add("race_beast_tail_" + (rv || "cat"), "px-bob lyr-tail");
-    if (race === "demon") add("race_demon_tail", "px-bob lyr-tail");
+    var wKey = weaponKey(look, job), L = [];
+    var isAnimalHead = !!(look.head && look.head !== "human");
+    var isFrog = look.head === "frog", isOwl = look.head === "owl";
+    var isPoint = look.coat === "point";
+    var overOutfit = look.markings === "belly" || look.markings === "socks" || look.markings === "chest_v";
+    var eyeStyle = isFrog ? "margin-top:-6.5%" : "";
+    function add(name, cls, extra) {
+      if (!name || !DH.AvatarColor.has(name)) return;
+      var o = { name: name, cls: cls };
+      if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; });
+      L.push(o);
+    }
+    if (look.acc === "cape") add("acc_cape", "px-bob lyr-cape", { palRole: "acc", walk: true });
+    if (look.acc === "wings") add("acc_wings", "px-bob lyr-wings", { palRole: "acc", walk: true });
+    add(tailSprite(look.tail, false), "px-bob lyr-tail", isPoint ? { walk: true, palRole: "coat2skin" } : { walk: true });
     add(wKey + "_back", "px-bob lyr-torso");
-    add("hair_" + look.hair + "_behind", "px-bob lyr-head");
+    if (look.hair) add("hair_" + look.hair + "_behind", "px-bob lyr-head");
     add("body", "px-bob lyr-head", { walk: true });
-    add("eyes_" + look.eyes, "px-bob lyr-head");
-    add("eyes_" + look.eyes + "_blink", "lyr-blink", { blink: true });
-    add("mouth_" + look.mouth, "px-bob lyr-head");
-    if (look.blush) add("blush", "px-bob lyr-head");
+    add(coatSprite(look.coat, false, true), "px-bob lyr-torso", { palRole: "coat", walk: true });
+    if (overOutfit) add(markSprite(look.markings, false), "px-bob lyr-torso", { palRole: "mark", walk: true });
     add("outfit_" + look.outfit, "px-bob lyr-torso", { walk: true });
+    add(headSprite(look.head, false), "px-bob lyr-head", { walk: true });
+    add(coatSprite(look.coat, false, false), "px-bob lyr-head", { palRole: "coat", walk: true });
+    if (!overOutfit) add(markSprite(look.markings, false), "px-bob lyr-head", { palRole: "mark", walk: true });
+    add("eyes_" + look.eyes, "px-bob lyr-head", eyeStyle ? { style: eyeStyle, offsetY: -4 } : null);
+    add("eyes_" + look.eyes + "_blink", "lyr-blink", eyeStyle ? { blink: true, style: eyeStyle, offsetY: -4 } : { blink: true });
+    if (!isFrog && !isOwl) add("mouth_" + look.mouth, "px-bob lyr-head");
+    if (look.blush && !isFrog) add("blush", "px-bob lyr-head");
     if (look.beard) add("beard_" + look.beard, "px-bob lyr-head");
-    if (look.acc === "scarf") add("acc_scarf", "px-bob lyr-torso");
-    if (look.acc === "cape") add("acc_cape_front", "px-bob lyr-torso");
-    add("hair_" + look.hair, "px-bob lyr-head");
-    if (race === "elf") add("race_elf_ears", "px-bob lyr-head");
-    if (look.acc === "glasses" || look.acc === "eyepatch") add("acc_" + look.acc, "px-bob lyr-head");
-    if (look.acc === "flower") add("acc_flower", "px-bob lyr-head");
-    if (race === "beast") add("race_beast_ears_" + (rv || "cat"), "px-bob lyr-head");
-    if (race === "demon") add("race_demon_horns_" + (rv || "small"), "px-bob lyr-head");
-    if (look.hat) add("hat_" + look.hat, "px-bob lyr-hat");
+    if (look.acc === "scarf" || look.acc === "ribbon" || look.acc === "bell") add("acc_" + look.acc, "px-bob lyr-torso", { palRole: "acc", walk: true });
+    if (look.acc === "cape") add("acc_cape_front", "px-bob lyr-torso", { palRole: "acc" });
+    if (look.hair) add("hair_" + look.hair, "px-bob lyr-head", isAnimalHead ? { clearEyes: true } : null);
+    if (look.ears === "elf") add(earSprite("elf", false), "px-bob lyr-head", isPoint ? { walk: true, palRole: "coat2skin" } : { walk: true });
+    if (look.acc === "glasses" || look.acc === "eyepatch") add("acc_" + look.acc, "px-bob lyr-head", Object.assign({ palRole: "acc" }, eyeStyle ? { style: eyeStyle, offsetY: -4 } : {}));
+    if (look.acc === "flower") add("acc_flower", "px-bob lyr-head", { palRole: "acc" });
+    if (look.ears && look.ears !== "elf") add(earSprite(look.ears, false), "px-bob lyr-head", isPoint ? { walk: true, palRole: "coat2skin" } : { walk: true });
+    add(hornSprite(look.horns, false), "px-bob lyr-head", { walk: true });
+    if (look.hat) add("hat_" + look.hat, "px-bob lyr-hat", { palRole: "hat", walk: true });
     add(wKey, "px-bob lyr-weapon", { weapon: true });
     return L;
   }
 
   /**
-   * look: the saved look (old v1 looks are upgraded on the fly)
+   * look: the saved look (old v1/v2 looks are upgraded on the fly to v3)
    * opts.large / opts.xl  bigger stack
    * opts.walking          walk cycle (cutscenes, lobby patrol)
    * opts.backView         seen from behind
@@ -81,55 +158,53 @@
     look = DH.AVATAR.normalize(look, job);
     var pal = palette(look);
     var mode = opts.walking ? " is-walking" : (opts.still ? "" : " is-idle");
-    var race = look.race, rv = look.raceVar;
-    var cls = "avatar-stack race-" + race + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode;
+    var race = look.race || "human";
+    var wTier = (DH.Combat && opts.streak != null) ? (" wt-" + DH.Combat.weaponTier(opts.streak)) : "";
+    var wCrack = opts.streakBroken ? " is-wt-crack" : "";
+    var cls = "avatar-stack race-" + race + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
     var grip = "transform-origin:" + (GRIP[job] || "60% 70%");
     var wKey = weaponKey(look, job);
 
-    function walkLayer(base, pal, cls) {
-      if (!opts.walking || !DH.AvatarColor.has(base + "_s1")) return img(base, pal, cls);
-      return img(base, pal, cls + " step-idle") +
-        img(base + "_s1", pal, cls + " step-s1") +
-        img(base + "_s2", pal, cls + " step-s2");
-    }
-    function outfit() {
-      return walkLayer("outfit_" + look.outfit, pal, "px-bob lyr-torso");
-    }
-    function tail() {
-      if (race === "beast") return img("race_beast_tail_" + (rv || "cat"), pal, "px-bob lyr-tail");
-      if (race === "demon") return img("race_demon_tail", pal, "px-bob lyr-tail");
-      return "";
-    }
-    function cape() {
-      return look.acc === "cape" ? img("acc_cape", pal, "px-bob lyr-cape") : (look.acc === "wings" ? img("acc_wings", pal, "px-bob lyr-wings") : "");
-    }
-    function headTop() {
-      var h = "";
-      if (race === "beast") h += img("race_beast_ears_" + (rv || "cat"), pal, "px-bob lyr-head");
-      if (race === "demon") h += img("race_demon_horns_" + (rv || "small"), pal, "px-bob lyr-head");
-      if (look.hat) h += img("hat_" + look.hat, pal, "px-bob lyr-hat");
-      return h;
+    function walkLayer(base, p, c, role) {
+      if (!opts.walking || !DH.AvatarColor.has(base + "_s1")) return img(base, p, c, "", role);
+      return img(base, p, c + " step-idle", "", role) +
+        img(base + "_s1", p, c + " step-s1", "", role) +
+        img(base + "_s2", p, c + " step-s2", "", role);
     }
 
     var html = '<div class="' + cls + '"><div class="av-scale">';
     if (opts.backView) {
+      var isPointBack = look.coat === "point";
+      var ptRole = isPointBack ? "coat2skin" : undefined;
+      var overOutfitBack = look.markings === "belly" || look.markings === "socks" || look.markings === "chest_v";
       html += img(wKey, pal, "px-bob lyr-weapon", grip);
       html += walkLayer("body_back", pal, "px-bob lyr-torso");
-      html += outfit();
-      html += tail() + cape();
-      html += img("hair_" + look.hair + "_back", pal, "px-bob lyr-head");
-      if (race === "elf") html += img("race_elf_ears", pal, "px-bob lyr-head");
-      html += headTop();
+      html += walkLayer(coatSprite(look.coat, true, true), pal, "px-bob lyr-torso", "coat");
+      if (overOutfitBack) html += walkLayer(markSprite(look.markings, true), pal, "px-bob lyr-torso", "mark");
+      html += walkLayer("outfit_" + look.outfit, pal, "px-bob lyr-torso");
+      html += walkLayer(headSprite(look.head, true), pal, "px-bob lyr-head");
+      html += walkLayer(coatSprite(look.coat, true, false), pal, "px-bob lyr-head", "coat");
+      if (!overOutfitBack) html += walkLayer(markSprite(look.markings, true), pal, "px-bob lyr-head", "mark");
+      html += walkLayer(tailSprite(look.tail, true), pal, "px-bob lyr-tail", ptRole);
+      if (look.acc === "cape") html += walkLayer("acc_cape", pal, "px-bob lyr-cape", "acc");
+      else if (look.acc === "wings") html += walkLayer("acc_wings", pal, "px-bob lyr-wings", "acc");
+      else if (look.acc === "scarf" || look.acc === "ribbon" || look.acc === "bell") html += walkLayer(pickSprite("acc_" + look.acc + "_back", "acc_" + look.acc), pal, "px-bob lyr-torso", "acc");
+      if (look.hair) html += img("hair_" + look.hair + "_back", pal, "px-bob lyr-head");
+      if (look.ears === "elf") html += walkLayer(earSprite("elf", true), pal, "px-bob lyr-head", ptRole);
+      if (look.ears && look.ears !== "elf") html += walkLayer(earSprite(look.ears, true), pal, "px-bob lyr-head", ptRole);
+      html += walkLayer(hornSprite(look.horns, true), pal, "px-bob lyr-head");
+      if (look.hat) html += walkLayer(pickSprite("hat_" + look.hat + "_back", "hat_" + look.hat), pal, "px-bob lyr-hat", "hat");
       html += img(wKey + "_back", pal, "px-bob lyr-torso");
     } else {
       frontLayers(look, job).forEach(function (l) {
-        if (l.blink) { if (!opts.walking && !opts.still) html += img(l.name, pal, l.cls); }
-        else if (l.walk) html += walkLayer(l.name, pal, l.cls);
-        else html += img(l.name, pal, l.cls, l.weapon ? grip : "");
+        var st = l.weapon ? grip : (l.style || "");
+        if (l.blink) { if (!opts.walking && !opts.still) html += img(l.name, pal, l.cls, st, l.palRole, l.clearEyes); }
+        else if (l.walk) html += walkLayer(l.name, pal, l.cls, l.palRole);
+        else html += img(l.name, pal, l.cls, st, l.palRole, l.clearEyes);
       });
     }
     html += '</div>';
-    if (look.pet && !opts.still && !opts.noPet) {
+    if (look.pet && !opts.still && !opts.noPet && DH.AvatarColor.has("pet_" + look.pet)) {
       html += '<img class="av-pet pet-' + look.pet + '" src="' + DH.AvatarColor.url("pet_" + look.pet, pal) + '" alt="">';
     }
     html += '</div>';
@@ -138,9 +213,10 @@
 
   DH.Avatar = {
     render: renderAvatar,
-    // [{ name, cls, walk?, blink?, weapon? }] front view, bottom to top
+    // [{ name, cls, walk?, blink?, weapon?, palRole?, clearEyes?, offsetY? }] front view, bottom to top
     layers: function (look, job) { job = job || "warrior"; return frontLayers(DH.AVATAR.normalize(look, job), job); },
     palette: function (look, job) { return palette(DH.AVATAR.normalize(look, job)); },
+    layerUrl: function (layer, pal) { return DH.AvatarColor.url(layer.name, palFor(pal, layer.palRole), layer.clearEyes ? { clearEyes: true } : null); },
     attackStyle: function (job) { return ATTACK_STYLE[job] || "melee"; }
   };
 })(window);

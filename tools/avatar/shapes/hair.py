@@ -469,6 +469,50 @@ def _drills(p, pb, back):
     return CX
 
 
+# ------------------------------------------------------------------ 3 Animal-friendly styles (never touch eyes or muzzle!)
+@style("tuft")
+def _hair_tuft(p, pb, back):
+    """Cute crown tuft sitting cleanly above the forehead (never drops to eye line)."""
+    if back:
+        p.capsule([(CX, 10.6), (CX - 1.4, 5.4), (CX + 1.8, 3.0)], [2.8, 1.9, 0.7], "hair")
+        p.capsule([(CX - 2.2, 9.6), (CX - 4.4, 6.2)], [1.6, 0.55], "hair", bias=-1)
+        return CX
+    p.capsule([(CX, 9.2), (CX - 1.5, 4.8), (CX + 1.6, 2.8)], [2.7, 1.85, 0.65], "hair")
+    p.capsule([(CX + 1.8, 9.2), (CX + 4.4, 5.8)], [1.5, 0.55], "hair", bias=1)
+    p.capsule([(CX - 2.0, 9.4), (CX - 4.2, 6.4)], [1.4, 0.5], "hair", bias=-1)
+    return CX
+
+
+@style("mane")
+def _hair_mane(p, pb, back):
+    """Full behind-head lion/wolf mane framing neck & cheeks without touching eyes/muzzle."""
+    if back:
+        for deg, rx, ry in ((-0.25, 11.4, 9.8), (0.0, 12.2, 8.2)):
+            p.ellipse(CX, 19.6, rx, ry, "hair", rot=deg)
+        p.poly([(22.0, 26.8), (41.0, 26.8), (39.6, 35.4), (CX, 38.6), (23.4, 35.4)], "hair", round_=1.4)
+        return CX
+    for sgn in (1, -1):
+        p.capsule([(CX - sgn * 7.2, 8.8), (CX - sgn * 10.4, 13.4)], [2.1, 1.35], "hair")
+    p.capsule([(CX - 4.2, 8.2), (CX, 6.8), (CX + 4.2, 8.2)], [2.2, 2.6, 2.2], "hair")
+    pb.ellipse(CX, 20.4, 12.4, 10.2, "hair")
+    pb.poly([(21.4, 26.8), (41.6, 26.8), (39.8, 35.8), (CX, 39.2), (23.2, 35.8)], "hair", round_=1.4)
+    return CX
+
+
+@style("fluff")
+def _hair_fluff(p, pb, back):
+    """Fluffy top cloud crown ending cleanly above the brow line (y <= 11.4)."""
+    if back:
+        p.ellipse(CX, 10.0, 9.6, 5.8, "hair")
+        for dx, dy, r in ((-4.8, 7.6, 2.8), (0.0, 6.4, 3.2), (4.8, 7.6, 2.8)):
+            p.ellipse(CX + dx, dy, r, r * 0.9, "hair")
+        return CX
+    p.ellipse(CX, 8.8, 8.8, 4.2, "hair", clip=Y <= 11.4)
+    for dx, dy, r in ((-4.8, 7.2, 2.6), (0.0, 6.0, 3.0), (4.8, 7.2, 2.6)):
+        p.ellipse(CX + dx, dy, r, r * 0.85, "hair", clip=Y <= 11.2)
+    return CX
+
+
 def build_hair():
     out = {}
     for name, fn in HAIR.items():

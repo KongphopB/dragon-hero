@@ -11,10 +11,11 @@
 //     shield there, and the monster's move is judged on that student's own answer, as in single-player.
 "use strict";
 const { DH } = require("./shared");
+const PT = require("./party");
 
 const MAX_HEARTS = 3;
 const EXHAUSTED_MULT = 0.5;
-const SHIELD_RATE = 0.7;
+const STAGE_CLEAR_HEAL = 1;
 const HEAL_RATE = 0.15;
 
 function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -45,6 +46,15 @@ function resetTurn(p) {
 
 function newStage(room) {
   room.players.forEach((p) => { p.knightUsed = false; });
+}
+
+// Solo / self-paced recovery when a stage monster is defeated (+1 heart, capped at MAX_HEARTS).
+function stageClearHeal(room, soloPlayer) {
+  if (PT.isActive(room)) return;
+  const targets = soloPlayer ? [soloPlayer] : [...room.players.values()].filter((p) => p.ready);
+  targets.forEach((p) => {
+    if (typeof p.hearts === "number") p.hearts = Math.min(MAX_HEARTS, p.hearts + STAGE_CLEAR_HEAL);
+  });
 }
 
 // The question this student may act on right now, whichever mode the room is in.
@@ -104,9 +114,14 @@ function useCard(room, p, msg) {
   p.cards.splice(idx, 1);
   p.armed = cid;
   if (cid === "heal") {
-    const before = p.hearts;
-    p.hearts = Math.min(MAX_HEARTS, p.hearts + (p.job === "priest" ? 2 : 1));
-    p.hint = { kind: "msg", text: p.hearts > before ? "💚 ฟื้นหัวใจ +" + (p.hearts - before) : "💚 หัวใจเต็มอยู่แล้ว · ถ้าตอบถูกยังได้ดาเมจ +15%" };
+    if (PT.isActive(room)) {
+      const h = PT.healPool(room, p, 1);
+      p.hint = { kind: "msg", text: h && h.gained > 0 ? (h.loneWolf ? "💚 ฟื้น HP ฉายเดี่ยว +" + h.gained : "💚 ฟื้น HP ปาร์ตี้ +" + h.gained) : "💚 HP เต็มอยู่แล้ว · ถ้าตอบถูกยังได้ดาเมจ +15%" };
+    } else {
+      const before = p.hearts;
+      p.hearts = Math.min(MAX_HEARTS, p.hearts + (p.job === "priest" ? 2 : 1));
+      p.hint = { kind: "msg", text: p.hearts > before ? "💚 ฟื้นหัวใจ +" + (p.hearts - before) : "💚 หัวใจเต็มอยู่แล้ว · ถ้าตอบถูกยังได้ดาเมจ +15%" };
+    }
   } else if (cid === "freeze") {
     p.hint = { kind: "msg", text: "❄️ หยุดเวลา: ข้อนี้คุณได้โบนัสความเร็วเต็มไม่ว่าจะตอบช้าแค่ไหน" };
   } else if (cid === "xray") {
@@ -137,7 +152,10 @@ function useUltimate(room, p, msg) {
   if (!t || msg.qn !== t.qn || t.answered || p.ultArmed || p.ult < DH.ULT_MAX) return false;
   p.ultArmed = true;
   p.ult = 0;
-  if (p.job === "priest") p.hearts = MAX_HEARTS;
+  if (p.job === "priest") {
+    if (PT.isActive(room)) PT.healPool(room, p, 1);
+    else p.hearts = MAX_HEARTS;
+  }
   if (p.job === "knight") p.fortress = 2;
   return true;
 }
@@ -153,35 +171,34 @@ function wantsRetry(turn, p, res) {
 }
 
 // ---------------------------------------------------------------- the round
-// Called by game.js at REVEAL for every ready student. Returns the class-level outcome.
+// Called by game.js at REVEAL for every ready student. No class shield: every unsaved miss costs HP.
 function resolveRound(room, ready) {
   const g = room.game;
   const m = g.monster;
   const intent = g.intent;
-  const out = { shield: false, shieldPct: 0, effect: null, heartsLost: 0, stolen: 0, cards: {}, ults: [], meteor: 0 };
+  const partyMode = PT.isActive(room);
+  const sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+  const baseMiss = PT.stageDmgFor(g.stageIdx || 0);
+  const out = { sweep, effect: null, heartsLost: 0, stolen: 0, cards: {}, ults: [], meteor: 0 };
 
-  // 1. damage for each answer (before we know whether the class shield holds)
-  let halfCount = 0, fullCount = 0;
+  // 1. damage for each answer
+  let fullCount = 0;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
-    p.tac = { card: p.armed, ult: p.ultArmed ? p.job : null, exhausted: p.hearts <= 0 };
+    p.tac = { card: p.armed, ult: p.ultArmed ? p.job : null, exhausted: partyMode ? false : p.hearts <= 0 };
     if (p.armed) out.cards[p.armed] = (out.cards[p.armed] || 0) + 1;
     if (p.ultArmed) out.ults.push({ id: p.id, name: p.name, job: p.job });
     if (!a) return;
-    const full = a.res.acc >= 0.999, half = a.res.acc >= 0.5;
-    if (half) halfCount++;
+    const full = a.res.acc >= 0.999;
     if (full) fullCount++;
     a.dmg = damage(g, p, a);
     a.meteor = p.tac.ult === "mage" ? m.baseDmg * 2 : 0;
     out.meteor += a.meteor;
   });
 
-  // 2. class shield (feature 4): enough of the class got it at least half right
   const counted = ready.filter((p) => p.bot || p.sock || g.answers.has(p.id)).length || 1;
-  out.shieldPct = halfCount / counted;
-  out.shield = out.shieldPct >= SHIELD_RATE;
 
-  // 3. hearts, streaks, steals, gauge for each student
+  // 2. hearts (solo), streaks, steals, gauge for each student — monster counters every turn
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
     const online = p.bot || p.sock;
@@ -190,34 +207,39 @@ function resolveRound(room, ready) {
     const full = acc >= 0.999, half = acc >= 0.5;
     let protectedBy = null, lost = 0;
     if (!half) {
-      if (out.shield) protectedBy = "class";
-      else if (p.armed === "shield") protectedBy = "shield";
+      if (p.armed === "shield") protectedBy = "shield";
       else if (p.fortress > 0) { p.fortress--; protectedBy = "fortress"; }
-      else if (p.job === "knight" && !p.knightUsed) { p.knightUsed = true; protectedBy = "knight"; }
-      if (!protectedBy) lost = intent === "heavy" ? 2 : 1;
+      else if (!partyMode && p.job === "knight" && !p.knightUsed) { p.knightUsed = true; protectedBy = "knight"; }
+      if (!protectedBy && !partyMode) {
+        lost = (intent === "heavy" || sweep) ? Math.max(2, baseMiss) : baseMiss;
+      }
     }
     if (a && a.dmg < 0 && protectedBy) a.dmg = 0;     // "double" gone wrong, but you were protected
-    p.hearts = Math.max(0, p.hearts - lost);
-    p.heartsLost += lost;
-    if (lost) out.heartsLost++;
-    if (full) p.streak++;
+    if (!partyMode) {
+      p.hearts = Math.max(0, p.hearts - lost);
+      p.heartsLost += lost;
+      if (lost) out.heartsLost++;
+    }
+    const prevStreak = p.streak || 0;
+    if (full) p.streak = prevStreak + 1;
     else if (!protectedBy) p.streak = 0;
+    const streakBroken = prevStreak >= 2 && p.streak === 0 ? prevStreak : 0;
     if (intent === "steal" && !half && !protectedBy && p.cards.length) {
       p.tac.stolen = p.cards.splice(Math.floor(Math.random() * p.cards.length), 1)[0];
       out.stolen++;
     }
     if (!p.tac.ult) p.ult = Math.min(DH.ULT_MAX, p.ult + (full ? 1 : (half ? 0.5 : 0)));
-    Object.assign(p.tac, { lost, protectedBy, nowExhausted: p.hearts <= 0, dmg: a ? a.dmg + (a.meteor || 0) : 0 });
+    Object.assign(p.tac, {
+      lost, protectedBy, sweep, nowExhausted: partyMode ? false : p.hearts <= 0,
+      streakBroken, crit: !!(a && a.crit),
+      dmg: a ? a.dmg + (a.meteor || 0) : 0
+    });
   });
 
-  // 4. the monster's own move (a whole-class matter)
-  if (!out.shield) {
-    const total = ready.reduce((s, p) => { const a = g.answers.get(p.id); return s + (a ? Math.max(0, a.dmg) + (a.meteor || 0) : 0); }, 0);
-    if (intent === "charge" && total < chargeTarget(g)) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ชาร์จพลังสำเร็จ" };
-    if (intent === "regen" && fullCount < counted / 2) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ฟื้นตัว" };
-  } else if (["heavy", "steal", "charge", "regen"].indexOf(intent) >= 0) {
-    out.effect = { type: "blocked", why: "โล่ทั้งห้องกันท่า" + DH.INTENTS[intent].name + "ไว้ได้" };
-  }
+  // 3. the monster's own move (no class shield)
+  const total = ready.reduce((s, p) => { const a = g.answers.get(p.id); return s + (a ? Math.max(0, a.dmg) + (a.meteor || 0) : 0); }, 0);
+  if (intent === "charge" && total < chargeTarget(g)) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ชาร์จพลังสำเร็จ" };
+  if (intent === "regen" && fullCount < counted / 2) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ฟื้นตัว" };
   return out;
 }
 
@@ -234,8 +256,10 @@ function damage(g, p, a) {
   const maxSpd = p.job === "archer" ? 0.6 : 0.5;
   const sSpeed = half ? 1 + maxSpd * remRatio : 1;
   const streakNext = full ? p.streak + 1 : 0;
-  const mStreak = streakNext >= 5 ? 1.2 : (streakNext >= 3 ? 1.1 : (streakNext >= 2 ? 1.05 : 1));
+  const mStreak = DH.Combat.streakMult(streakNext);
   const mClass = (p.job === "warrior" && streakNext >= 3) ? 1.15 : 1;
+  const crit = DH.Combat.isCrit(res.acc, a.remRatio, (g.timeTotal || 0) > 0);
+  a.crit = crit;
   let dmg = 0;
   if (card === "double") {
     dmg = full ? Math.round(base * sSpeed * mClass * 2 * mStreak) : -Math.round(base * 0.5);
@@ -245,13 +269,15 @@ function damage(g, p, a) {
     dmg = Math.round(base * res.acc * sSpeed * mClass * mCard * mStreak);
   }
   const pierce = card === "breaker" || ult === "warrior" || ult === "archer";
+  const exhausted = !g.partyState && p.hearts <= 0;
   if (dmg > 0) {
+    if (crit) dmg = Math.round(dmg * DH.Combat.CRIT_MULT);
     if (ult === "warrior") dmg = Math.round(dmg * 3);
     if (ult === "archer") dmg = Math.round(dmg * 1.6);
     if (ult === "knight" || ult === "priest") dmg = Math.round(dmg * 1.5);
     if (g.intent === "open") dmg = Math.round(dmg * 1.5);
     if (g.intent === "guard" && !pierce) dmg = Math.round(dmg * 0.5);
-    if (p.hearts <= 0) dmg = Math.round(dmg * EXHAUSTED_MULT);
+    if (exhausted) dmg = Math.round(dmg * EXHAUSTED_MULT);
   }
   if (g.intent === "guard" && dmg > 0 && pierce) p.tac.pierced = true;
   return dmg;
@@ -266,18 +292,22 @@ function resolveSolo(p, run, a) {
   const full = acc >= 0.999, half = acc >= 0.5;
   let dmg = a ? damage(run, p, a) : 0;
   const meteor = p.tac.ult === "mage" ? m.baseDmg * 2 : 0;
+  const sweep = PT.isSweep(run.qInStage || 0, run.monster && run.monster.count);
+  const baseMiss = PT.stageDmgFor(run.stageIdx || 0);
   let protectedBy = null, lost = 0;
   if (!half) {
     if (p.armed === "shield") protectedBy = "shield";
     else if (p.fortress > 0) { p.fortress--; protectedBy = "fortress"; }
     else if (p.job === "knight" && !p.knightUsed) { p.knightUsed = true; protectedBy = "knight"; }
-    if (!protectedBy) lost = intent === "heavy" ? 2 : 1;
+    if (!protectedBy) lost = (intent === "heavy" || sweep) ? Math.max(2, baseMiss) : baseMiss;
   }
   if (dmg < 0 && protectedBy) dmg = 0;
   p.hearts = Math.max(0, p.hearts - lost);
   p.heartsLost += lost;
-  if (full) p.streak++;
+  const prevStreak = p.streak || 0;
+  if (full) p.streak = prevStreak + 1;
   else if (!protectedBy) p.streak = 0;
+  const streakBroken = prevStreak >= 2 && p.streak === 0 ? prevStreak : 0;
   if (intent === "steal" && !half && !protectedBy && p.cards.length) p.tac.stolen = p.cards.splice(Math.floor(Math.random() * p.cards.length), 1)[0];
   if (!p.tac.ult) p.ult = Math.min(DH.ULT_MAX, p.ult + (full ? 1 : (half ? 0.5 : 0)));
   let effect = null;
@@ -286,7 +316,7 @@ function resolveSolo(p, run, a) {
   if (intent === "regen" && !full) effect = { type: "heal", amount: heal, why: "ฟื้นตัว" };
   if (intent === "heavy" && !half && protectedBy) effect = { type: "blocked", why: "กันท่าโจมตีหนักไว้ได้" };
   if (intent === "steal" && !half && protectedBy) effect = { type: "blocked", why: "กันการขโมยไว้ได้" };
-  Object.assign(p.tac, { lost, protectedBy, nowExhausted: p.hearts <= 0, dmg: dmg + meteor });
+  Object.assign(p.tac, { lost, protectedBy, nowExhausted: p.hearts <= 0, streakBroken, crit: !!(a && a.crit), dmg: dmg + meteor });
   return { dmg, meteor, effect };
 }
 
@@ -350,14 +380,16 @@ function botTurn(room, p) {
 // ---------------------------------------------------------------- views
 function playerTactics(room, p) {
   const g = room.game && room.game.self ? p.run : room.game;
+  const noHearts = PT.isActive(room);
   return {
-    hearts: p.hearts, maxHearts: MAX_HEARTS, cards: p.cards, armed: p.armed, ult: p.ult, ultMax: DH.ULT_MAX,
+    hearts: p.hearts, maxHearts: noHearts ? 0 : MAX_HEARTS, noHearts,
+    cards: p.cards, armed: p.armed, ult: p.ult, ultMax: DH.ULT_MAX,
     ultArmed: p.ultArmed, fortress: p.fortress, hint: p.hint, retry: p.retry,
-    intent: g && g.intent ? intentInfo(g) : null, shieldNeed: g && g.solo ? null : SHIELD_RATE   // no class shield when each plays alone
+    intent: g && g.intent ? intentInfo(g) : null
   };
 }
 
 module.exports = {
-  setupPlayer, resetTurn, newStage, rollIntent, intentInfo, useCard, useUltimate, wantsRetry, resolveRound, resolveSolo,
-  offerDraft, offerDrafts, pickDraft, closeDrafts, draftProgress, botTurn, playerTactics, SHIELD_RATE, MAX_HEARTS
+  setupPlayer, resetTurn, newStage, stageClearHeal, rollIntent, intentInfo, useCard, useUltimate, wantsRetry, resolveRound, resolveSolo,
+  offerDraft, offerDrafts, pickDraft, closeDrafts, draftProgress, botTurn, playerTactics, STAGE_CLEAR_HEAL, MAX_HEARTS
 };

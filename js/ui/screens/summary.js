@@ -108,6 +108,76 @@
     return html;
   }
 
+  var HISTORY_KEY = "dh_history";
+
+  function loadHistory() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch (e) { return []; }
+  }
+
+  // Persist this finished run once into dh_history (keep last 10) and return the previous run (if any).
+  function recordHistory(g, lv) {
+    var list = loadHistory();
+    if (!g._historySaved) {
+      var snapTopics = {};
+      DH.Mastery.TOPICS.forEach(function (tp) {
+        var st = g.topicStats && g.topicStats[tp];
+        snapTopics[tp] = {
+          acc: st && st.total ? Math.round(100 * st.ok / st.total) : null,
+          tier: (lv.topics && lv.topics[tp]) || "unseen"
+        };
+      });
+      var entry = {
+        at: Date.now(),
+        score: g.score || 0,
+        acc: Math.round(100 * (g.accSum || 0) / Math.max(1, g.qTotal || 0)),
+        topics: snapTopics
+      };
+      list.push(entry);
+      if (list.length > 10) list = list.slice(list.length - 10);
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+      g._historySaved = true;
+      g._prevHistory = list.length >= 2 ? list[list.length - 2] : null;
+    }
+    return g._prevHistory !== undefined ? g._prevHistory : (list.length >= 2 ? list[list.length - 2] : null);
+  }
+
+  function learningCurveHtml(g) {
+    if (!DH.Mastery) return "";
+    var log = (g.log && g.log.length) ? g.log : (g.qLog || []).map(function (e, i) {
+      return { n: i + 1, qid: "q_" + i, stage: e.stage, topic: null, codes: e.codes || [], acc: e.acc || 0, ok: (e.acc || 0) >= 0.5, ms: 0, edits: 0 };
+    });
+    var lv = DH.Mastery.levels(log);
+    var prev = recordHistory(g, lv);
+    var pts = DH.Mastery.rollingAccuracy(log, 3);
+    var trendRows = "";
+    if (prev && prev.topics) {
+      var items = DH.Mastery.TOPICS.map(function (tp) {
+        var curTier = lv.topics[tp] || "unseen";
+        var oldObj = prev.topics[tp] || { acc: null, tier: "unseen" };
+        if (curTier === "unseen" && oldObj.tier === "unseen") return "";
+        var st = g.topicStats && g.topicStats[tp];
+        var curAcc = st && st.total ? Math.round(100 * st.ok / st.total) : null;
+        var oM = DH.Mastery.TIER_META[oldObj.tier] || DH.Mastery.TIER_META.unseen;
+        var cM = DH.Mastery.TIER_META[curTier] || DH.Mastery.TIER_META.unseen;
+        return '<div class="lc-trend-row"><span>' + DH.esc(DH.Mastery.TOPIC_SHORT[tp]) + '</span>' +
+          '<b>' + oM.icon + (oldObj.acc != null ? ' ' + oldObj.acc + '%' : '') + ' → ' + cM.icon + (curAcc != null ? ' ' + curAcc + '%' : '') + '</b></div>';
+      }).filter(Boolean);
+      if (items.length) {
+        trendRows = '<div class="lc-trend"><div class="lc-trend-h">🔁 เทียบกับรอบก่อน (ครั้งก่อน → ครั้งนี้)</div>' + items.join("") + '</div>';
+      }
+    }
+    return '<div class="lc-box">' +
+      '<div class="lc-head"><h3>📈 กราฟพัฒนาการ</h3><span class="lc-key">🟢 ผ่าน · 🔴 พลาด · เส้น = เฉลี่ย 3 ข้อล่าสุด</span></div>' +
+      DH.Mastery.chartSvg(pts) +
+      DH.Mastery.topicBadgesHtml(lv.topics) +
+      '<div class="lc-legend">🟢 คล่องแล้ว · 🔵 ถูกแล้ว รอวัดซ้ำ · 🟡 กำลังดีขึ้น · 🔴 ยังไม่นิ่ง · ⚪ ยังไม่เจอ</div>' +
+      trendRows +
+    '</div>';
+  }
+
   DH.Screens.scene("SUMMARY", {
     html: function (g, charDraft) {
       var avgAcc = Math.round(100 * g.accSum / Math.max(1, g.qTotal));
@@ -120,6 +190,7 @@
           '<div style="font-size:1.5rem;font-weight:900;color:var(--gold)">' + g.score + ' ดาเมจสะสม · แม่นยำ ' + avgAcc + '%</div>' +
         '</div>' +
         '<div class="rpg-card">' +
+          learningCurveHtml(g) +
           '<h3 style="margin:0 0 8px;color:var(--gold)">🧠 สรุปจุดที่คุณมักพลาดในเกมนี้</h3>' +
           (mList.length ? mList.slice(0, 5).map(function (pair) {
             var meta = DH.MISTAKE_META[pair[0]] || { label: pair[0], tip: "" };

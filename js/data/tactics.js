@@ -54,3 +54,30 @@ window.DH.ULTIMATES = {
   knight:  { name: "ป้อมปราการ",       icon: "🏰", color: "#60a5fa", desc: "ตอบผิดได้อีก 2 ข้อโดยไม่เสียหัวใจ · ตานี้ดาเมจ ×1.5" },
   priest:  { name: "แสงศักดิ์สิทธิ์",    icon: "🌟", color: "#fde047", desc: "ฟื้นหัวใจเต็ม หายหมดแรง · ตานี้ดาเมจ ×1.5" }
 };
+
+// Streak multiplier, weapon glow tier & critical-hit rules (T30) — shared by single-player, classroom & server.
+window.DH.Combat = {
+  CRIT_MULT: 1.3,
+  CRIT_REM_MIN: 0.6,
+  streakMult: function (s) {
+    s = Number(s) || 0;
+    return s >= 5 ? 1.2 : (s >= 3 ? 1.1 : (s >= 2 ? 1.05 : 1));
+  },
+  weaponTier: function (s) {
+    s = Number(s) || 0;
+    if (s >= 5) return "fire";
+    if (s === 4) return "gold";
+    if (s === 3) return "silver";
+    if (s === 2) return "bronze";
+    return "iron";
+  },
+  isCrit: function (acc, remRatio, timed) {
+    if (!timed) return false;
+    return Number(acc) >= 0.999 && Number(remRatio) >= 0.6 - 1e-9;
+  },
+  streakBadge: function (s) {
+    s = Number(s) || 0;
+    if (s < 2) return "";
+    return '<span class="streak-pill wt-' + this.weaponTier(s) + '">🔥 ' + s + ' ×' + this.streakMult(s) + '</span>';
+  }
+};

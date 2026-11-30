@@ -80,3 +80,15 @@
   .ed-packs, .qf-side { position: static; }
   .qf-forces, .qf-two { grid-template-columns: 1fr; }
 }
+
+/* Themed object picker (picture grid) */
+.qf-obs-head { font-size: 12px; opacity: .75; margin: 4px 0; }
+.qf-obs { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 6px; margin-bottom: 8px; }
+.qf-ob { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; min-height: 44px;
+  background: rgba(255,255,255,.04); border: 2px solid rgba(255,255,255,.12); border-radius: 10px; color: inherit;
+  font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
+.qf-ob img { width: 48px; height: 48px; image-rendering: pixelated; }
+.qf-ob .qf-ob-box { font-size: 30px; line-height: 48px; }
+.qf-ob:hover { border-color: rgba(255,255,255,.3); }
+.qf-ob.on { border-color: var(--gold, #f5c542); background: rgba(245,197,66,.14); }
+.qf-obs-more summary { cursor: pointer; font-size: 12px; opacity: .8; margin: 2px 0 6px; }

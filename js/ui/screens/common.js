@@ -17,7 +17,9 @@
     var fallbackSrc = DH.esc(m.sprite);
     var baseSrc = rig.baseSrc ? DH.esc(rig.baseSrc) : fallbackSrc;
     var baseClip = rig.base ? (' style="clip-path:' + rig.base + '"') : "";
-    var parts = (rig.parts || []).map(function (p) {
+    var mini = m.mini && m.look ? m.look : null;
+    var hidden = (mini && mini.hide) || [];
+    var parts = (rig.parts || []).filter(function (p) { return hidden.indexOf(p.name) < 0; }).map(function (p) {
       var pSrc = p.src ? DH.esc(p.src) : fallbackSrc;
       var st = "transform-origin:" + (p.pivot || "50% 50%") + ";z-index:" + (p.z || 3) + (p.clip ? ";clip-path:" + p.clip : "");
       return '<img class="mon-part part-' + p.name + '" src="' + pSrc + '" alt="" style="' + st + '">';
@@ -30,14 +32,16 @@
     var atkHtml = atkSeq.map(function (src, idx) {
       return '<img class="mon-atk-frame atk-f-' + idx + '" src="' + DH.esc(src) + '?v=9" alt="">';
     }).join("");
-    return '<div class="monster-slot mon-' + DH.esc(m.id) + seqTag + ' ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
-      '<div class="mon-act">' +
-        '<div class="monster-obj mon-rig rig-' + DH.esc(m.id) + (m.isBoss ? " is-boss phase-" + (m.phase || 1) : "") + '" role="img" aria-label="' + DH.esc(m.name) + '">' +
+    var miniAct = mini ? ' style="scale:' + (Number(mini.size) || 0.6) + ';transform-origin:50% 100%"' : '';
+    var miniObj = mini && mini.filter ? ' style="filter:' + DH.esc(mini.filter) + '"' : '';
+    return '<div class="monster-slot mon-' + DH.esc(m.id) + seqTag + (mini ? " is-mini" : "") + ' ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
+      '<div class="mon-act"' + miniAct + '>' +
+        '<div class="monster-obj mon-rig rig-' + DH.esc(m.id) + (m.isBoss ? " is-boss phase-" + (m.phase || 1) : "") + '" role="img" aria-label="' + DH.esc(m.name) + '"' + miniObj + '>' +
           '<div class="mon-idle-layer"><img class="mon-base" src="' + baseSrc + '" alt=""' + baseClip + '>' + parts + fx + '</div>' +
           atkHtml +
         '</div>' +
       '</div>' +
-      '<div class="monster-shadow shadow-' + DH.esc(m.id) + '"></div>' +
+      '<div class="monster-shadow shadow-' + DH.esc(m.id) + '"' + (mini ? ' style="scale:' + (Number(mini.size) || 0.6) + ';transform-origin:50% 50%"' : '') + '></div>' +
     '</div>';
   };
 
@@ -48,9 +52,11 @@
     for (var i = 0; i < g.maxHearts; i++) hs += i < g.hearts ? "❤️" : "🖤";
     var tired = g.hearts <= 0 && g.phase !== "LOBBY";
     return '<div class="hud-strip">' +
-      '<span>' + jb.icon + ' ' + DH.esc(charDraft.name) + ' ' + hs + (tired ? ' <b class="hud-tired" title="หัวใจหมด: ดาเมจ ×0.5 จนกว่าจะฟื้น">😵 หมดแรง</b>' : '') + '</span>' +
+      '<span>' + jb.icon + ' ' + DH.esc(charDraft.name) + ' ' + hs +
+        (tired ? ' <b class="hud-tired" title="หัวใจหมด: ดาเมจ ×0.5 จนกว่าจะฟื้น">😵 หมดแรง</b>' : '') +
+      '</span>' +
       '<span id="sTimerTxt" style="color:var(--gold)">ด่าน ' + (g.stageIdx + 1) + '/' + DH.STAGES.length + '</span>' +
-      '<span style="color:var(--gold)">⚔️ ' + g.score + (g.streak >= 2 ? ' · 🔥' + g.streak : '') + K.muteButtonHtml() + '</span>' +
+      '<span style="color:var(--gold)">⚔️ ' + g.score + (g.streak >= 2 ? ' ' + (DH.Combat ? DH.Combat.streakBadge(g.streak) : '· 🔥' + g.streak) : '') + K.muteButtonHtml() + '</span>' +
     '</div>';
   };
 
@@ -96,6 +102,19 @@
     return '<div class="target-line t-' + cls + '">' + txt + '</div>';
   };
 
+  K.hitStop = function (stageEl, delayMs, durMs) {
+    if (!stageEl) return;
+    var wait = delayMs == null ? 460 : delayMs;
+    var hold = durMs == null ? 80 : durMs;
+    setTimeout(function () {
+      if (!stageEl || !stageEl.isConnected) return;
+      stageEl.classList.add("is-hitstop");
+      setTimeout(function () {
+        if (stageEl) stageEl.classList.remove("is-hitstop");
+      }, hold);
+    }, wait);
+  };
+
   // Melee dashes and monster lunges should close the actual gap between the two, whatever the screen width.
   K.setDashDistance = function () {
     var stage = document.querySelector(".scene-stage");
@@ -133,17 +152,48 @@
   };
 
   // ---------------------------------------------------------------- story (js/data/story.js)
-  function storyOf(m) { return (DH.STORY && DH.STORY.stages[m.id]) || null; }
+  function storyOf(m) { return (DH.STORY && DH.STORY.stages[m.zoneId || m.id]) || null; }
 
-  // Chapter opening on the ENCOUNTER card: title, scene, the boss's line, Hooky's lesson.
-  K.chapterHtml = function (m, bonusHp) {
+  // Chapter opening on the ENCOUNTER card: title, active side-quest, scene, the boss's line, ป้ามิว's quest note.
+  K.chapterHtml = function (m, bonusHp, activeQuest, rewardMsg) {
     var S = storyOf(m);
     if (!S) return "";
+    var tipWho = (DH.STORY.who && DH.STORY.who.tip) || "🐱 ป้ามิว";
+    var tipPic = DH.NPCS ? DH.NPCS.portraitHtml(tipWho, { size: "sm" }) : "";
+    var qHtml = "";
+    if (activeQuest) {
+      var qPic = DH.NPCS ? DH.NPCS.portraitHtml(activeQuest.who, { size: "sm" }) : "";
+      qHtml = '<div class="npc-line story-side-quest">' + qPic +
+        '<div class="npc-line-body"><b>📋 เควสกิลด์: ' + DH.esc(activeQuest.title) + '</b> — ' + DH.esc(activeQuest.flavour) +
+          (rewardMsg ? '<div class="story-q-rew">' + DH.esc(rewardMsg) + '</div>' : '') +
+        '</div></div>';
+    }
+    var tipHtml = '<div class="npc-line story-hooky">' + tipPic +
+        '<div class="npc-line-body"><b>' + DH.esc(tipWho) + ':</b> ' + DH.esc(S.hooky) + '</div>' +
+      '</div>';
+    // Zones with sub-stages (js/data/trails.js): the zone opening shows on the first minion, the boss line on the boss.
+    var steps = m.trailLen ? (m.trailLen + 1) : 0;
+    var stepTag = steps ? ' <span class="story-step">' + (m.mini ? "ด่านย่อย " : "บอส ") + ((m.trailIdx || 0) + 1) + '/' + steps + '</span>' : "";
+    if (m.mini) {
+      var npc = DH.NPCS ? DH.NPCS.resolve(m.who) : null;
+      var npcPic = DH.NPCS ? DH.NPCS.portraitHtml(m.who, { size: "sm" }) : "";
+      var first = !m.trailIdx;
+      return '<div class="story-chapter">' +
+        '<div class="story-title">' + (first ? "📖 " : "🗺️ ") + DH.esc(S.title) + stepTag + '</div>' +
+        (first ? qHtml + '<div class="story-open">' + DH.esc(S.open) + '</div>' : '') +
+        '<div class="npc-line story-trail">' + npcPic +
+          '<div class="npc-line-body">' + (npc ? '<b>' + DH.esc(npc.name) + ':</b> ' : '') + DH.esc(m.open) + '</div>' +
+        '</div>' +
+        (first ? tipHtml : '') +
+      '</div>';
+    }
     return '<div class="story-chapter">' +
-      '<div class="story-title">📖 ' + DH.esc(S.title) + '</div>' +
-      '<div class="story-open">' + DH.esc(S.open) + (bonusHp > 0 && S.openBonus ? " " + DH.esc(S.openBonus) : "") + '</div>' +
+      '<div class="story-title">📖 ' + DH.esc(S.title) + stepTag + '</div>' +
+      (steps ? '' : qHtml) +
+      (steps ? (bonusHp > 0 && S.openBonus ? '<div class="story-open">' + DH.esc(S.openBonus) + '</div>' : '')
+             : '<div class="story-open">' + DH.esc(S.open) + (bonusHp > 0 && S.openBonus ? " " + DH.esc(S.openBonus) : "") + '</div>') +
       '<div class="story-boss">💬 "' + DH.esc(S.boss) + '"</div>' +
-      '<div class="story-hooky">🦉 <b>ฮูกี้:</b> ' + DH.esc(S.hooky) + '</div>' +
+      tipHtml +
     '</div>';
   };
 
@@ -153,12 +203,18 @@
     return S && S[kind] ? '<div class="story-line">' + DH.esc(S[kind]) + '</div>' : "";
   };
 
-  // The ending: "win", "eat" or "burn".
+  // The ending: "win", "eat" or "burn" — with speaker NPC portrait (T40).
   K.endingHtml = function (kind) {
     var E = DH.STORY && DH.STORY.endings;
     if (!E || !E[kind]) return "";
+    var isWin = kind === "win";
+    var who = isWin ? ((DH.STORY.who && DH.STORY.who.sage) || "🐻 หัวหน้าบรุน") : ((DH.STORY.who && DH.STORY.who.retry) || "🐱 ป้ามิว");
+    var pic = DH.NPCS ? DH.NPCS.portraitHtml(who, { size: "md" }) : "";
+    var line = isWin ? E.sage : E.retry;
     return '<div class="story-line">' + DH.esc(E[kind]) + '</div>' +
-      '<div class="story-boss">' + (kind === "win" ? '🦎 <b>ปราชญ์นิวท์:</b> "' + DH.esc(E.sage) + '"' : '🦉 <b>ฮูกี้:</b> "' + DH.esc(E.retry) + '"') + '</div>';
+      '<div class="npc-line story-ending-npc">' + pic +
+        '<div class="npc-line-body"><b>' + DH.esc(who) + ':</b> "' + DH.esc(line) + '"</div>' +
+      '</div>';
   };
 
   // ---------------------------------------------------------------- battle-beat lab (index.html?lab=1)

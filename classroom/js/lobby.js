@@ -211,6 +211,7 @@
     k.el.style.top = p.y.toFixed(1) + "px";
     k.el.style.transform = "translate(-50%, -100%) scale(" + s.toFixed(3) + ")";
     k.el.style.zIndex = String(10 + Math.round(k.y * 100));
+    k._pw = g.W; k._ph = g.H;
   }
 
   // Next stroll: a nearby free spot that does not mean walking through the fountain.
@@ -229,18 +230,19 @@
     var g = geo();
     var step = SPEED * g.W * dt;              // pixels this frame
     kids.forEach(function (k) {
+      var resized = k._pw !== g.W || k._ph !== g.H;
       // Held (menu open) and offline students stand still.
-      if (k === held || !k.online) { if (k.walking) setWalking(k, false); k.wait = Math.max(k.wait, 0.5); place(k, g); return; }
+      if (k === held || !k.online) { if (k.walking) setWalking(k, false); k.wait = Math.max(k.wait, 0.5); if (resized) place(k, g); return; }
       if (!k.walking) {
         k.wait -= dt;
         if (k.wait <= 0) {
           var t = pickTarget(g, k);
-          if (!t) { k.wait = rnd(0.5, 1.5); return; }
+          if (!t) { k.wait = rnd(0.5, 1.5); if (resized) place(k, g); return; }
           k.tx = t.x; k.ty = t.y;
           k.flip.classList.toggle("face-left", k.tx < k.x);
           setWalking(k, true);
         }
-        place(k, g);
+        if (resized) place(k, g);
         return;
       }
       var dx = (k.tx - k.x) * g.rw, dy = (k.ty - k.y) * g.rh;
@@ -443,6 +445,12 @@
     renderPartyBoard(m.partyLobby);
   }
 
+  // Ask the teacher for a party name. Some browsers (embedded panes, kiosk mode) block prompt():
+  // then the default name is used so the button still works.
+  function askPartyName(def) {
+    try { return prompt("ตั้งชื่อปาร์ตี้ใหม่", def); } catch (err) { return def; }
+  }
+
   // ---------------------------------------------------------------- interactions
   document.addEventListener("click", function (e) {
     var pop = $("lbPop");
@@ -463,13 +471,13 @@
     if (t.closest("[data-move-new]")) {
       var pid = t.closest("[data-move-new]").dataset.moveNew;
       var def = "ปาร์ตี้ " + ((partyLobby ? partyLobby.parties.length : 0) + 1);
-      var nm = prompt("ตั้งชื่อปาร์ตี้ใหม่", def);
+      var nm = askPartyName(def);
       if (nm && nm.trim()) net.send({ t: "host:party_create", name: nm.trim(), playerIds: [pid] });
       pop.hidden = true; held = null; return;
     }
     if (t.closest("[data-host-newparty]")) {
       var defN = "ปาร์ตี้ " + ((partyLobby ? partyLobby.parties.length : 0) + 1);
-      var nmN = prompt("ตั้งชื่อปาร์ตี้ใหม่", defN);
+      var nmN = askPartyName(defN);
       if (nmN && nmN.trim()) net.send({ t: "host:party_create", name: nmN.trim(), playerIds: [] });
       return;
     }

@@ -9,9 +9,26 @@
 
   function storyOf(m) { return (DH.STORY && DH.STORY.stages[m.id]) || null; }
 
+  function npcRow(whoOrId, bodyHtml, size) {
+    var pic = DH.NPCS ? DH.NPCS.portraitHtml(whoOrId, { size: size || "sm" }) : "";
+    if (!pic) return '<span>' + bodyHtml + '</span>';
+    return '<span class="hg-cap-npc">' + pic + '<span class="hg-cap-npc-txt">' + bodyHtml + '</span></span>';
+  }
+
+  function rankBadgeHtml(from, to, isS) {
+    return '<span class="hg-rank-up' + (isS ? ' is-s' : '') + '">🏅 กิลด์เลื่อนแรงก์ ' + K.esc(from) + ' → <b>' + K.esc(to) + '</b>!</span>';
+  }
+
+  function autoQuestOf(monsterId) {
+    return (DH.QUESTS && DH.QUESTS.forStage(monsterId)[0]) || null;
+  }
+
   function prologueCaption() {
     var P = DH.STORY.prologue, pg = P[page];
-    K.caption(pg.icon + ' ' + (pg.who ? '<b>' + K.esc(pg.who) + ':</b> "' + K.esc(pg.text) + '"' : K.esc(pg.text)) +
+    var whoKey = pg.who || (pg.text && pg.text.indexOf("ปาร์ตี้ดาบเงิน") >= 0 ? "silver" : "");
+    var pic = DH.NPCS ? DH.NPCS.portraitHtml(whoKey, { size: "md" }) : "";
+    var line = pg.who ? '<b>' + K.esc(pg.who) + ':</b> "' + K.esc(pg.text) + '"' : K.esc(pg.text);
+    K.caption((pic ? '<span class="hg-cap-npc is-hero">' + pic + '<span class="hg-cap-npc-txt">' + line + '</span></span>' : (pg.icon + ' ' + line)) +
       '<span>เรื่องเล่า ' + (page + 1) + '/' + P.length + '</span>', "is-big");
     K.setButtons(page < P.length - 1 ? "ถัดไป ▶" : "ออกเดินทาง ▶", "ข้ามเรื่องเล่า");
   }
@@ -58,8 +75,13 @@
       var m = v.monster;
       K.world(m, v.party || [], "anim-mon-enter");
       var S = storyOf(m);
-      K.caption((S ? '📖 <b>' + K.esc(S.title) + '</b><span>' + K.esc(S.open) + (m.isBoss && v.bossBonusHp > 0 && S.openBonus ? ' ' + K.esc(S.openBonus) : '') +
-          '</span><span class="hg-boss-line">💬 "' + K.esc(S.boss) + '"</span><span>🦉 <b>ฮูกี้:</b> ' + K.esc(S.hooky) + '</span>' : '') +
+      var tipWho = (DH.STORY.who && DH.STORY.who.tip) || "🐱 ป้ามิว";
+      var q = autoQuestOf(m.id);
+      var qHtml = q ? npcRow(q.who, '<b>📋 เควสกิลด์: ' + K.esc(q.title) + '</b> — ' + K.esc(q.flavour), "sm") : "";
+      K.caption((S ? '📖 <b>' + K.esc(S.title) + '</b>' + qHtml +
+          '<span>' + K.esc(S.open) + (m.isBoss && v.bossBonusHp > 0 && S.openBonus ? ' ' + K.esc(S.openBonus) : '') + '</span>' +
+          '<span class="hg-boss-line">💬 "' + K.esc(S.boss) + '"</span>' +
+          npcRow(tipWho, '<b>' + K.esc(tipWho) + ':</b> ' + K.esc(S.hooky), "sm") : '') +
         (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
         '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ' +
         (m.isBoss && v.bossBonusHp > 0 ? ' · ได้เลือดเสริม +' + v.bossBonusHp.toLocaleString() + ' จากมอนที่หนีไป' : '') +
@@ -74,18 +96,32 @@
     return '🎁 ทุกคนเลือกการ์ดรางวัลบนมือถือ · เลือกแล้ว <b>' + d.picked + '/' + d.total + '</b>' + (d.picked < d.total ? ' (กดไปต่อได้เลย คนที่ยังไม่เลือกจะได้การ์ดสุ่ม)' : ' ครบแล้ว!');
   }
 
+  function afterBossCaption(v) {
+    var m = v.monster, S = storyOf(m);
+    var stageIdx = Math.max(0, (m.stage || 1) - 1);
+    var rk = DH.QUESTS ? DH.QUESTS.rankAfterStage(stageIdx, true) : null;
+    var winNpc = DH.NPCS ? DH.NPCS.forStage(m.id) : null;
+    var nextSt = DH.STAGES && DH.STAGES[stageIdx + 1];
+    var nextQ = nextSt ? autoQuestOf(nextSt.monsterId) : null;
+    var line = S && S.win
+      ? (winNpc ? npcRow(winNpc.id, '<b>' + K.esc(winNpc.name) + ':</b> ' + K.esc(S.win), "md") : '<span>📖 ' + K.esc(S.win) + '</span>')
+      : '';
+    var rankHtml = rk && rk.promoted ? rankBadgeHtml(rk.from, rk.to, false) : '';
+    var nextQHtml = nextQ ? '<span>📋 เควสถัดไป (บอร์ดกิลด์): <b>' + K.esc(nextQ.title) + '</b></span>' : '';
+    return '💥 <b>โค่น ' + K.esc(m.name.split(" (")[0]) + ' สำเร็จ!</b>' + rankHtml + line + nextQHtml + '<span>' + draftLine(v) + '</span>';
+  }
+
   DH.HostGame.scene(["MON_DEFEAT", "MON_ESCAPE"], {
     update: function (v) {
-      var S = storyOf(v.monster);
-      if (v.phase === "MON_DEFEAT") K.caption('💥 <b>โค่น ' + K.esc(v.monster.name.split(" (")[0]) + ' สำเร็จ!</b>' + (S && S.win ? '<span>📖 ' + K.esc(S.win) + '</span>' : '') + '<span>' + draftLine(v) + '</span>', "is-good");
+      if (v.phase === "MON_DEFEAT") K.caption(afterBossCaption(v), "is-good");
     },
     enter: function (v) {
       var dead = v.phase === "MON_DEFEAT", m = v.monster;
       K.setMonsterAnim(dead ? "anim-mon-dead" : "anim-mon-flee");
-      var S = storyOf(m), line = S && S[dead ? "win" : "escape"] ? '<span>📖 ' + K.esc(S[dead ? "win" : "escape"]) + '</span>' : '';
+      var S = storyOf(m), escLine = S && S.escape ? '<span>📖 ' + K.esc(S.escape) + '</span>' : '';
       K.caption(dead
-        ? '💥 <b>โค่น ' + K.esc(m.name.split(" (")[0]) + ' สำเร็จ!</b>' + line + '<span>' + draftLine(v) + '</span>'
-        : '💨 <b>' + K.esc(m.name.split(" (")[0]) + ' หนีไปได้!</b><span>เลือดที่เหลือ +' + m.hp.toLocaleString() + ' HP ถูกส่งไปเพิ่มให้มังกรบอส (รวม +' + v.bossBonusHp.toLocaleString() + ')</span>' + line,
+        ? afterBossCaption(v)
+        : '💨 <b>' + K.esc(m.name.split(" (")[0]) + ' หนีไปได้!</b><span>เลือดที่เหลือ +' + m.hp.toLocaleString() + ' HP ถูกส่งไปเพิ่มให้มังกรบอส (รวม +' + v.bossBonusHp.toLocaleString() + ')</span>' + escLine,
         dead ? "is-good" : "is-warn");
       K.setButtons("มุ่งหน้าสู่ด่านถัดไป ▶");
     }
@@ -100,10 +136,16 @@
       var heroes = document.querySelectorAll("#hgParty .hg-hero");
       heroes.forEach(function (h) { h.classList.add(win ? "anim-walk" : "anim-hurt"); });
       var E = DH.STORY.endings;
+      var sageWho = (DH.STORY.who && DH.STORY.who.sage) || "🐻 หัวหน้าบรุน";
+      var retryWho = (DH.STORY.who && DH.STORY.who.retry) || "🐱 ป้ามิว";
       K.caption(win
-        ? '🎉 <b>ชัยชนะ!</b> ทั้งห้องโค่นมังกรเพลิงบรรพกาลได้สำเร็จ!<span>📖 ' + K.esc(E.win) + '</span><span>🦎 <b>ปราชญ์นิวท์:</b> "' + K.esc(E.sage) + '"</span><span>ไปดูว่าใครคือฮีโร่ของห้องนี้</span>'
+        ? '🎉 <b>ชัยชนะ!</b> ทั้งห้องทำให้แม่มังกรสงบและคืนไข่ได้สำเร็จ!' + rankBadgeHtml("B", "S", true) +
+          '<span>📖 ' + K.esc(E.win) + '</span>' +
+          npcRow(sageWho, '<b>' + K.esc(sageWho) + ':</b> "' + K.esc(E.sage) + '"', "md") +
+          '<span>ไปดูว่าใครคือฮีโร่ของห้องนี้</span>'
         : (v.defeatFate === "eat" ? '🐉 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ทุกคนถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้…</b> ดาเมจไม่พอ ทุกคนถูกเปลวไฟมังกรเผาวอด!') +
-          '<span>📖 ' + K.esc(E[v.defeatFate === "eat" ? "eat" : "burn"]) + '</span><span>🦉 <b>ฮูกี้:</b> "' + K.esc(E.retry) + '"</span>',
+          '<span>📖 ' + K.esc(E[v.defeatFate === "eat" ? "eat" : "burn"]) + '</span>' +
+          npcRow(retryWho, '<b>' + K.esc(retryWho) + ':</b> "' + K.esc(E.retry) + '"', "md"),
         win ? "is-good is-big" : "is-bad is-big");
       K.setButtons("🏆 ดูผลอันดับ ▶");
     }

@@ -36,6 +36,9 @@
     o = o || {};
     var m = v.monster;
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
+    var streak = v.streak || 0;
+    var wTier = DH.Combat ? DH.Combat.weaponTier(streak) : "iron";
+    var stBadge = (streak >= 2 && DH.Combat) ? ' ' + DH.Combat.streakBadge(streak) : '';
     return '<div class="scene-stage pg-stage stage-' + esc(m.id) + (o.shake ? " " + o.shake : "") + '">' +
       '<img class="scene-bg" src="../' + esc(m.bg) + '" style="' + (o.bgStyle || bgFilter(m)) + '" alt="">' +
       (o.overlay || "") +
@@ -44,10 +47,10 @@
         '<div class="hp-text">HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '') + '</div></div>' +
       (o.impact || "") + (o.fx || "") +
       '<div class="actors-row">' +
-        (o.projectile ? '<span class="proj proj-' + esc(me.job) + '"></span>' : '') +
+        (o.projectile ? '<span class="proj proj-' + esc(me.job) + ' wt-' + wTier + '"></span>' : '') +
         '<div class="actor-unit ' + (o.heroAnim || "") + '">' + (o.pop || "") +
-          DH.Avatar.render(me.look, me.job, { walking: !!o.walking }) +
-          '<div class="actor-tag">' + esc(me.name) + '</div></div>' +
+          DH.Avatar.render(me.look, me.job, { walking: !!o.walking, streak: streak, streakBroken: !!o.streakBroken }) +
+          '<div class="actor-tag">' + esc(me.name) + stBadge + '</div></div>' +
         monster(m, o.monAnim) +
       '</div>' +
     '</div>';
@@ -58,37 +61,46 @@
     var my = v.my || {}, m = v.monster;
     var style = DH.Avatar.attackStyle(me.job);
     var hit = v.lastDmg > 0;
-    var blocked = !hit && (v.shield || !!my.protectedBy);
-    var o = {};
+    var isCrit = hit && !!my.crit;
+    var ptLast = v.myParty && v.myParty.last;
+    var ptSaved = !!(ptLast && (ptLast.savedBy || ptLast.shielded));
+    var blocked = !hit && (!!my.protectedBy || ptSaved);
+    var inParty = v.team === "party";
+    var o = { streakBroken: !!my.streakBroken };
     if (hit) {
       o.heroAnim = "anim-atk atk-" + style;
-      o.monAnim = m.hp <= 0 ? "anim-mon-dead" : "anim-mon-hurt";
+      o.monAnim = m.hp <= 0 ? "anim-mon-dead" : (isCrit ? "anim-mon-crit" : "anim-mon-hurt");
       o.impact = impactOnMonster(style);
       o.projectile = style === "ranged";
-      o.shake = "shake-hero-hit";
-      o.fx = '<div class="boss-impact-zone"><div class="big-dmg-pop">-' + v.lastDmg.toLocaleString() + '</div></div>' +
+      o.shake = isCrit ? "shake-crit" : "shake-hero-hit";
+      o.fx = '<div class="boss-impact-zone"><div class="big-dmg-pop' + (isCrit ? ' is-crit' : '') + '">' + (isCrit ? '⚡ CRIT! -' : '-') + v.lastDmg.toLocaleString() + '</div></div>' +
         (my.ult ? '<div class="ult-flash" style="--ult:' + DH.ULTIMATES[my.ult].color + '"></div><div class="ult-banner" style="--ult:' + DH.ULTIMATES[my.ult].color + '">' + DH.ULTIMATES[my.ult].icon + ' ' + DH.ULTIMATES[my.ult].name + '!</div>' : '') +
         (my.meteor ? '<div class="meteor-fx"><span></span></div>' : '') +
         (my.card && !my.ult ? '<div class="card-cast kind-' + DH.CARDS[my.card].kind + '">' + DH.CARDS[my.card].icon + '</div>' : '');
-      o.pop = '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' ⚔️</div>';
+      o.pop = '<div class="actor-dmg ' + (isCrit ? 'is-crit' : 'ok') + '">' + (isCrit ? '⚡ CRIT! +' : '+') + v.lastDmg.toLocaleString() + ' ⚔️</div>';
     } else {
       o.heroAnim = blocked ? "anim-block" : "anim-hurt";
       o.monAnim = "anim-mon-lunge";
       o.impact = impactOnHero(m, blocked);
       o.shake = blocked ? "" : "shake-hit";
-      o.pop = blocked ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ' + (v.shield ? "โล่ทั้งห้อง!" : "ป้องกัน!") + '</div>'
-                      : '<div class="actor-dmg bad">💥' + (my.lost ? ' -' + my.lost + ' ❤️' : '') + '</div>';
+      o.pop = blocked ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ' + (ptLast && ptLast.shielded ? "เกราะฉายเดี่ยว!" : "ป้องกัน!") + '</div>'
+                      : '<div class="actor-dmg bad">💥' + (!inParty && my.lost ? ' -' + my.lost + ' ❤️' : '') + (my.streakBroken ? ' <span class="streak-crack-pop">💔 🔥' + my.streakBroken + '</span>' : '') + '</div>';
     }
     if (v.effect && v.effect.type === "heal" && m.hp > 0) o.fx = (o.fx || "") + '<div class="mon-heal-pop">+' + v.effect.amount.toLocaleString() + ' 💧</div>';
     var text = hit
-      ? (my.answered && my.acc >= 0.999 ? '⚔️ <b>โจมตีเต็มแรง!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : '⚔️ <b>โจมตีโดน!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ')
-      : (blocked ? '🛡️ <b>' + (v.shield ? "โล่ทั้งห้องกันไว้ได้!" : "ป้องกันไว้ได้!") + '</b> ไม่เสียหัวใจ'
-                 : (my.answered ? '💥 <b>โดนมอนสวนกลับ!</b>' : '⏱ <b>ไม่ได้ส่งคำตอบ</b> มอนสวนกลับ!') + (my.lost ? ' เสีย ' + my.lost + ' หัวใจ' : ''));
+      ? (isCrit ? '⚡ <b>คริติคอล ×1.3!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : (my.answered && my.acc >= 0.999 ? '⚔️ <b>โจมตีเต็มแรง!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : '⚔️ <b>โจมตีโดน!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ'))
+      : (blocked ? '🛡️ <b>ป้องกันไว้ได้!</b> ' + (inParty ? 'ไม่เสีย HP' : 'ไม่เสียหัวใจ')
+                 : (my.answered ? '💥 <b>โดนมอนสวนกลับ!</b>' : '⏱ <b>ไม่ได้ส่งคำตอบ</b> มอนสวนกลับ!') + (!inParty && my.lost ? ' เสีย ' + my.lost + ' หัวใจ' : ''));
     return { scene: html(v, me, o), text: text, good: hit || blocked };
   }
 
   function after() {
     if (DH.Screens && DH.Screens.setDashDistance) DH.Screens.setDashDistance();
+    var stage = document.querySelector(".pg-stage");
+    if (stage && DH.Screens && DH.Screens.kit && DH.Screens.kit.hitStop) {
+      if (stage.querySelector(".anim-atk")) DH.Screens.kit.hitStop(stage, 470, 80);
+      else if (stage.querySelector(".anim-hurt")) DH.Screens.kit.hitStop(stage, 600, 80);
+    }
   }
 
   DH.PlayScene = { html: html, battle: battle, after: after };

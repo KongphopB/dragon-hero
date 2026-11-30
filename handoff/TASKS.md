@@ -4,9 +4,10 @@ Status marks: `[ ]` todo · `[~]` in progress · `[x]` done · `[?]` blocked (qu
 Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read `handoff/BRIEF.md` first.**
 
 ## History (done — don't redo)
-- T1 [x] mechanic options (`docs/design/mechanic-proposal.md`) → owner rejected "cut/counter a force".
-- T2 [x] job weapon attacks (`docs/design/job-attacks.md`) → owner rejected 2-step weapon mini-games.
-- Direction [x] `docs/design/game-direction.md` — **the plan below builds this. Read it before T3.**
+- T1–T36.1 are done. Full old queue: `handoff/archive/TASKS-2026-11.md` (read it only if a task points you there).
+  T18 (clips in the game) is parked there until the owner asks for it.
+- Owner's idea picks and rules: `docs/ideas/picks-2026-11-30.md`. New story: `docs/story/guild-story-draft.md`.
+- Rejected designs and old mocks live in `docs/archive/` — don't build from them.
 
 ## Ground rules for this plan
 - Core round = `main`'s fast FBD-only round (≈ 20–30 s). No action buttons, no aiming mini-games.
@@ -23,115 +24,160 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 ---
 
-## Milestone A — Story & in-world questions
-
-## T3 [x] Storyboard + question pass (doc only, size M)
-Write `docs/design/storyboard.md` (Thai for player text, English for notes):
-1. Per stage 1–5: opener (2–4 Thai lines), then one row per bank question of that stage
-   (`js/data/questions.js` — read-only in this task): `id` · what the monster does · FBD subject ·
-   **win line** (right FBD: dodge/counter, ≤ 1 Thai line) · **lose line** (wrong FBD: funny named hit,
-   ≤ 1 Thai line) · new `t` text **only if** the current one doesn't show the monster causing the situation.
-   Keep the physics exactly: same numbers, angles, surface, answer key. If a question can't fit the story,
-   propose a replacement with the same `topic`/`k`, and mark it `REPLACE`.
-2. Stage end lines (monster beaten / monster escapes with the shard) and the finale (3 endings in `js/data/story.js`).
-3. Changes you propose to `js/data/story.js` (quote old → new).
-4. Transfer table: each mistake code that a stage teaches → the later question ids that test it in a different
-   scene (e.g. slick ground: s1 goo → s2 oil → s3 ice). Flag codes with fewer than 2 later questions.
-- No code changes. The owner/advisor review this doc while you do T4–T6.
+## Roadmap from the picks (lead, 2026-11-30) — J done; M1 in progress
+- **J · Battle feel** (now): streak + weapon glow, crit, monster attack bar, hit feel, board feel, music per world.
+- **K · Bosses**: boss changes form at half HP (c11), boss taunts your exact mistake (a31), class-wide ultimate
+  gauge driven by class accuracy (c09/a07), minions that heal (a23), secret mini-boss (c43), drops (c12).
+- **L · Journey (roguelite)**: world map with branching routes (c22, a35), class votes the route (c17), villager-quest
+  nodes (c25), pick 1 of 3 blessings after a stage (a26), shop (c45), weather/world rules that hint slick/rough (a33, c27),
+  cutscene after each boss (c24). Story chosen: `docs/story/guild-story-draft.md` (guild adventurers, 3 acts).
+- **M · My hero**: animal races + lots of dress-up (a28), levels + outfits (c29), arrow skins (c31), pet (a32),
+  skill badges (c30) and skill tree (c33) on top of DH.Mastery.
+- **N · Learning tools**: practice mode (a50), review all misses (a46), first-5 vs last-5 graph (a43), twin questions
+  (a36), one-click lesson presets (a49), fastest-pair shout-out (a05), then new question types (c35–c37, c39).
 
 ---
 
-## Milestone B — Classroom Party mode + 🐺 Lone Wolf
+# Milestone M1 — Free hero creator (owner, 2026-11-30)
+The new story (`docs/story/guild-story-draft.md`, read "กฎหลัก" only) has **no fixed main character**: the hero is
+the one each student creates, freely, from imagination. The owner asked for free creation, not a choice of a few
+characters. The job (warrior/archer/mage/knight/priest) is only a play style and never limits the look.
+Start from what exists: `js/data/avatar-catalog.js` (options + `normalize`), `js/ui/creator.js` (UI), `js/ui/avatar.js`
+(layers), `js/ui/avatar-color.js` (recolour by material keys), `tools/avatar/` (part builder; the unused animal parts
+are in `tools/avatar/shapes/animals.py`, preview `tools/avatar/animal_preview.png`), `server/rooms.js` `cleanLook`.
+Never open `js/data/avatar-sprites.js`; rebuild it with `python tools/avatar/build_parts.py`.
+Keep the current pixel style (64×64 layers, same shading). Old saved looks must still load (upgrade on the fly).
 
-## T4 [x] Party rules on the server (size M)
-- New room setting `team: "solo" | "party"` (only used when `mode === "sync"`). Default `"solo"` = today, unchanged.
-- New `server/party.js`, pure functions, all numbers as constants at the top:
-  - **Parties:** 2–5 players, formed in the lobby (create with a name / join / 🐺 Lone Wolf). Anyone not in a party
-    at game start = Lone Wolf. Teacher can move a player. Joining mid-game = Lone Wolf.
-  - **Party HP:** `PARTY_HP_PER_MEMBER = 3` (Lone Wolf: own pool of 3). Each wrong member costs 1 HP after the
-    battle. At 0 the party is "downed": its damage ×0.5 until the next stage, then HP refills. Nobody is eliminated.
-  - **Job effects** (only inside a party, only when that member's FBD passed):
-    🛡️ Knight blocks the HP loss + streak break of 1 wrong teammate (one per knight);
-    ✨ Priest heals party HP +1 (cap = max);
-    🔮 Mage on a 2+ right streak → whole party damage ×1.15 next question;
-    ⚔️ Warrior / 🏹 Archer keep their current personal bonuses (no new rule).
-  - **Fairness:** Lone Wolf damage ×1.2 + 1 free miss-shield per stage (works like a knight on themselves)
-    + ultimate charge ×1.25 when `cards` is on. Party of 2 → damage ×1.10, party of 3 → ×1.05.
-  - **Rankings:** the individual leaderboard stays 1v1 (everyone, Lone Wolves included). New party board =
-    **average** score per member. Lone Wolves are not on the party board.
-- Hook into `server/game.js` with small calls (e.g. `party.apply(room, results)`); the `"solo"` path is untouched.
-- Tests (`server/test.js`): create/join/leave/Lone Wolf, each job effect, downed state, refill per stage, average
-  ranking, bots can be put in parties, all existing tests still pass.
-- **Balance test:** simulate ≥ 200 questions with bots of equal skill (2 full parties of mixed jobs, 2 parties of 2,
-  4 Lone Wolves). Mean score of Lone Wolves vs party members must be within ±10 %. Put the numbers in the update.
+## T36.2 [x] Coat patterns and breed presets (cats, dogs, more) (size M)
+Owner review 2026-11-30: "I still can't make a ginger cat, a Siamese, a calico, a tortie, a Persian, a Russian Blue…
+or a Shiba, a Husky, a Golden…". One fur colour plus one marking can't make real coats. Add **coat patterns with
+up to 3 colours** and **shape variants**, then **breed presets** built only from those slots (a preset is just a
+quick start; every slot stays changeable).
+- **Look v3 additions** (+ `normalize`, `cleanLook`, tests): `coat` (pattern id), `coatColor2`, `coatColor3` (#rrggbb).
+  Old looks get `coat: "solid"`.
+- **Coat patterns** (work on every furry head + body skin + tail, front/back/walk):
+  - solid
+  - tabby stripes
+  - colour-point: dark mask, ears, paws and tail tip (Siamese)
+  - calico: patches in colours 2 and 3
+  - tortoiseshell: mottled colours 2 and 3
+  - tuxedo: white chest, paws and muzzle
+  - husky mask
+  - urajiro: light cheeks, chest and belly (Shiba)
+  - saddle / back patch
+  - dalmatian spots
+  - The existing markings slot stays and can be added on top.
+- **Shape variants** (new part ids):
+  - Cat ears: normal, folded, big.
+  - Dog ears: pointed, floppy, long floppy.
+  - Rabbit ears: upright, lop.
+  - Cheek ruff / fluffy face for long-haired breeds (Persian, Pomeranian).
+  - Tails: thin, fluffy, curled-over-back (Shiba), short stub (Corgi).
+  - Short / long muzzle for dogs.
+- **Breed presets** (Thai names in the creator, grouped under their species):
+  - **Cats:**
+    - แมวส้ม: ginger tabby
+    - วิเชียรมาศ: cream + dark brown points, blue eyes
+    - สามสี: white + orange + black calico
+    - กระ / แมวเปรอะ: tortoiseshell black + orange
+    - เปอร์เซีย: long fluff, ruff, flat face
+    - รัสเซียนบลู: blue-grey solid, green eyes
+    - ขาวมณี: white, odd or yellow eyes
+    - แมววัว: tuxedo black/white
+    - สก็อตติชโฟลด์: folded ears
+    - แมวดำ: black solid
+  - **Dogs:**
+    - ชิบะ: red + urajiro, curled tail, pointed ears
+    - ไซบีเรียน: grey/black + white husky mask, blue eyes
+    - โกลเด้น: golden, floppy ears, fluffy tail
+    - คอร์กี้: orange + white tuxedo, big ears, stub tail
+    - ปอมเมอเรเนียน: fluff ruff
+    - บีเกิ้ล: tri-colour saddle, long floppy ears
+    - ดัลเมเชียน: white + black spots
+    - ลาบราดอร์: black, yellow or chocolate solid
+    - หลังอาน (Thai Ridgeback): red/blue solid
+    - บางแก้ว: white + brown patches, fluffy
+    - เยอรมันเชพเพิร์ด: black saddle + tan
+  - **Others (cheap):**
+    - Rabbit: ลอป, ดัตช์ (two-tone)
+    - Fox: จิ้งจอกขั้วโลก (white), จิ้งจอกดำ
+    - Bear: หมีขั้วโลก, หมีควาย (black + white V on chest)
+- `DH.AVATAR.breeds`: `{ id, species, name, look:{…slots} }`. T37 shows them as a "สายพันธุ์" quick-pick row.
+- **Preview sheet:** remake `tools/avatar/mixed_preview.png` with every cat and dog breed preset in a row (front + back),
+  labelled. Each breed must be recognisable at a glance; if one isn't, say so in the update.
 
-## T5 [x] Party lobby UI (size M)
-- Teacher setup (`classroom/js/setup.js`): when "whole class" is chosen, a toggle `⚔️ แข่งเดี่ยว` / `🛡️ ปาร์ตี้`.
-- Phone lobby (`classroom/js/lobby.js` / `play.html`), after the character/job screen: `สร้างปาร์ตี้` (name),
-  list of parties to join (members + jobs, "ยังขาด 🛡️✨" hint), `🐺 ฉายเดี่ยว`. Can leave/switch until start.
-- Projector lobby (`classroom/host.html`): one column per party + a 🐺 column; tap a player → move to a party.
-- Check: `npm start`, host + 2 phone tabs + bots (⚙️ → 🤖), phones at 390 px with no horizontal scroll.
+## T37 [x] M1.3 · Creator as the guild's adventurer card (size M)
+**First, two art fixes from the owner's T36.2 review (2026-11-30, owner: "fix them in T37 and go on"):**
+1. **Coat patterns must never paint over clothes or shoes.** Chest/belly/paw patches (urajiro, tuxedo, husky, Dutch,
+   socks, belly) now show as white blocks on the shirt and boots. Draw them only on fur that shows: face, neck, hands,
+   tail. The outfit and shoes always sit on top of the coat.
+2. **Upright-eared dogs read as foxes/cats** (Shiba, Thai Ridgeback, Pomeranian, GSD, Bangkaew). Give dog heads a
+   wider, longer muzzle with a clear nose and a broader skull than the fox. Give the Pomeranian a big fluffy neck ruff.
+   Rebuild and remake the breed sheet (`tools/avatar/mixed_preview.png`); put the path in the update.
 
-## T6 [x] Party mode during the game (size M)
-- Projector: party HP bars; one callout per effect each question (`🛡️ <knight> กันให้ <name>`, `✨ ฮีล +1`,
-  `🔮 คอมโบ ×1.15`, `🐺` badge on Lone Wolves); at rank time the party board next to the individual Top 10.
-- Phone: own party HP, and "who saved you" in the reveal.
-- End screen + CSV (`server/game.js` `csv`): party name column, Lone Wolf flag.
-- Check: a full game with bots in 2 parties + 2 Lone Wolves to the end screen; a `"solo"` game looks exactly as before.
+- The creator is themed as filling in the **adventurer card at the guild counter** (Thai text, no story NPC lines yet).
+- Steps/tabs: tribe preset → head & ears & tail & horns → markings → hair → eyes & mouth → outfit → hat & accessory →
+  weapon → colours → name → job (job last, labelled as play style; changing it never changes the look except the weapon).
+- **Colour picker:** a row of preset swatches plus a free picker (`<input type="color">`) for each colour slot
+  (incl. coat colours 2 and 3 when the pattern uses them).
+- **สายพันธุ์ row** (from `DH.AVATAR.breeds`) under the tribe step: one tap fills the slots; everything stays editable.
+- Buttons: random hero, random colours only, undo last change. Big live preview, front/back toggle.
+- Works on phone 390px and desktop; all touch targets ≥ 40px.
+- Lead review of T36: hats 1 (witch), 4 (hood) and 5 (helmet) ignore `hatColor` (the hood even takes the hair colour);
+  make them follow `hatColor` like beret/feather (crowns may stay gold).
 
-**STOP** — the owner tries party mode and reviews `docs/design/storyboard.md`.
+## T38 [x] M1.4 · The created hero everywhere (size S)
+- Same hero (v3) in: single-player battle stage (`js/stage/hero.js`), journey/outcome screens, classroom phone
+  creator (`classroom/js/play.js`), projector lobby/party/battle views, summary.
+- Checks: `file://` desktop + 390px; classroom game with 20 bots using random v3 looks; 0 console errors; projector
+  with 40 different heroes stays smooth.
+
+**STOP** — the owner makes a few heroes and says if creation feels free enough. (Milestone L tasks come after this.)
 
 ---
 
-## Milestone C — Apply the storyboard
+# Milestone L1 — The guild story shows up in play (owner, 2026-11-30)
+The lead already rewrote `js/data/story.js` (guild story, 5 current stages; speakers in `DH.STORY.who`). Read
+`docs/story/guild-story-draft.md` sections "กฎหลัก" and "ตัวละครที่โผล่ซ้ำทั้งเกม" only. **Don't touch
+`classroom/js/editor/qform.js`**: the lead is rebuilding the question editor's object picker at the same time.
+Target: ready for the advisor presentation (~2026-12-07). Single-player first; the classroom must keep working.
 
-## T7 [ ] Apply the approved storyboard (size M) — copy the approved text exactly
-- `js/data/questions.js` (allowed in this task): replace `t` where the doc says; add `win` and `lose` (Thai, 1 line)
-  to every question; apply approved `REPLACE` rows. Never change ids, numbers or answer keys of kept questions.
-- `js/data/story.js`: the approved changes.
-- Show `win`/`lose` after answers lock: single-player reveal (`js/ui/screens/reveal.js`), classroom projector reveal
-  and phone reveal. Send them to phones only at reveal time (not in `publicQuestion`).
-- Tests: a check that every question has non-empty `win`/`lose`; everything else still passes.
+## T39 [x] New props for the guild story (size S)
+Add to `tools/props/build_props.py` (same style as the existing props), then rebuild `js/data/prop-sprites.js`:
+`veg_crate` (crate of vegetables), `shop_sign` (hanging shop sign), `dragon_egg` (big red egg), `sack`, `water_bucket`,
+`bell` (big bell), `lantern`, `anvil`, `hay_bale`, `mine_cart`, `wooden_beam`, `trunk` (travel trunk).
+Each must read clearly at the FBD board size. List the ids in the update (the lead adds them to the editor).
+Check: a contact sheet image of all props, path in the update.
 
----
+## T40 [x] NPC portraits from the hero creator (size S)
+- New `js/data/npcs.js`: v3 looks (built with the creator's parts and colours) for
+  - ป้ามิว: a tabby cat with glasses and an apron-like outfit.
+  - หัวหน้าบรุน: an old brown bear with an eyepatch or scar and heavy armour.
+  - ปาร์ตี้ดาบเงิน: a silver fox, an owl and a rhino-like grey bear.
+  - ลุงแพะ: a goat farmer.
+  - เชเช: a lizard/dragonkin merchant.
+- Show the speaker's portrait (rendered with `DH.Avatar.render`, head-and-shoulders crop) next to every NPC line:
+  - single-player prologue pages
+  - the chapter card quest note
+  - the ending lines
+  - the classroom projector captions
+- Monsters keep their monster art.
 
-## Milestone D — Proof of real skill (advisor point 5)
+## T41 [x] Guild hall between stages: rank-up + quest board + after-boss scene (size M)
+- **After-boss scene:** after a monster falls (single-player), show a short scene: the stage `win` line with the
+  matching NPC portrait. Skippable with one tap.
+- **Guild hall screen** between stages (single-player):
+  - **Rank-up ceremony:** the hero's adventurer card flips from F→E→D→C→B; after the dragon, it shows S.
+  - **Quest board:** pick 1 of 3 quest notes for the next stage. Every note uses the same next stage and the same
+    questions; it only changes:
+    - the flavour line (Thai, from the guild-story draft's side quests)
+    - the reward: an extra tactic card, +1 heart, or a bigger card choice
+  - Write the quest notes in a data file (`js/data/quests.js`), 3 per stage.
+- **Classroom:**
+  - The projector shows the rank-up and the after-boss scene with portraits.
+  - The quest is picked automatically (the first note) for now; class voting comes later.
+  - No new waiting time: these scenes auto-advance on the projector like the current story captions.
+- **Save/resume:** `dh_solo_run` must keep working through the new screens.
+- **Checks:** `file://` desktop + 390px full run with a win and a loss; classroom game with 20 bots; 0 console errors.
 
-## T8 [ ] Answer telemetry (size S)
-- `js/ui/fbd-board.js`: count edits (arrow placed / moved / removed) and the time to the first touch; include both in
-  the submitted state.
-- Single-player: push one entry per answer to `g.log`:
-  `{ n, qid, stage, topic, codes:[mistake codes], acc, ok, ms, edits }` (`ok` = passed by `js/core/grading.js`).
-  Saved with the run like the rest of `g`.
-- Classroom: the phone sends `edits` + `firstMs` with the answer; the server keeps the same log per player (`p.log`)
-  in both `sync` and `self` modes.
-
-## T9 [ ] Mastery rules + transfer (size M)
-- New `js/core/mastery.js` (`DH.Mastery`), pure. Load it in the browser pages and in `server/shared.js` the same way
-  the other `DH` files are loaded.
-- `DH.Mastery.levels(log)` → per topic and per mistake code: `"mastered" | "improving" | "unstable" | "unseen"`.
-  - 🟢 mastered: the latest **2** attempts on it are right **and** come from 2 different questions
-    (latest **3** if it was attempted ≥ 5 times).
-  - 🟡 improving: it was wrong before, and the latest attempt is right on a **different** question than the miss.
-  - 🔴 unstable: everything else (incl. 1 right in 10, or right once then the same mistake again).
-  - Code-level "attempt" = a question where that code was possible (use `adaptive.js`'s relevance rules).
-- Transfer: after a miss with code X, `js/core/adaptive.js` prefers a later question where X is possible and the
-  question id differs (never repeat the same question in a run). Applies in single-player and classroom `self` mode;
-  classroom `sync` keeps the teacher's order.
-- Tests (`tests/mastery.test.js`, add it to `npm test`): hand-written logs for every tier, incl. "1 right of 10 = 🔴"
-  and "right twice on the same question ≠ 🟢".
-
-## T10 [ ] Learning curve on the end screens (size M)
-- Single-player summary (`js/ui/screens/summary.js`): add above the mistakes block (remove nothing — the advisor
-  likes this screen):
-  - Inline SVG line chart `กราฟพัฒนาการ`: x = answer #, y = rolling accuracy (window 3), a green/red dot per answer.
-  - Topic row with tier badges: `พื้นราบ · แรงตึงเชือก · พื้นเอียง · วัตถุซ้อน · แตกแรง` (🔴🟡🟢, grey = unseen).
-  - Cross-run trend: keep the last 10 finished runs (per-topic accuracy + tier) in `localStorage` `dh_history`;
-    show "ครั้งก่อน → ครั้งนี้" per topic.
-- Classroom: projector summary (`classroom/js/host/summary.js`) = class grid (students × topics, tier colours) +
-  class curve; phone summary = the student's own chart + tiers; CSV adds one tier column per topic + avg `ms`, avg `edits`.
-- Check: phone 390 px, projector 1280×720, single-player from `file://`.
-
-**STOP** — the owner and the advisor review the end screens. The lead then writes Milestone E
-(2–3 s battle clips from `js/stage/` after each answer: right FBD → dodge/counter with the job's VFX, wrong → the
-monster's trap hits).
+**STOP** — the owner plays a full run and says if the guild feels alive.

@@ -31,6 +31,7 @@
           '<div class="hg-hp" id="hgHp"></div>' +
           '<div class="hg-right">' +
             '<span class="hg-qcount" id="hgQ"></span>' +
+            '<button type="button" class="mute-btn hg-mute" id="hgMute" aria-label="ปิดเสียง" title="เปิด/ปิดเสียง">🔊</button>' +
             '<button type="button" class="btn-sec hg-sec" id="hgSec" hidden></button>' +
             '<button type="button" class="btn-pri hg-next" id="hgNext"></button>' +
           '</div>' +
@@ -42,6 +43,18 @@
     window.addEventListener("resize", fit);
     $("hgNext").onclick = function () { if (cur && cur.scene.onNext) cur.scene.onNext(v); else ctx.send({ t: "host:next" }); };
     $("hgSec").onclick = function () { if (cur && cur.scene.onSec) cur.scene.onSec(v); };
+    var mb = $("hgMute");
+    if (mb && DH.SFX) {
+      try { if (localStorage.getItem("dh_sfx") === "off") DH.SFX.setEnabled(false); } catch (e) {}
+      mb.textContent = DH.SFX.isEnabled() ? "🔊" : "🔇";
+      mb.onclick = function () {
+        var next = !DH.SFX.isEnabled();
+        DH.SFX.setEnabled(next);
+        try { localStorage.setItem("dh_sfx", next ? "on" : "off"); } catch (e) {}
+        mb.textContent = next ? "🔊" : "🔇";
+        mb.setAttribute("aria-label", next ? "ปิดเสียง" : "เปิดเสียง");
+      };
+    }
     worldMonsterId = "";
   }
 
@@ -92,9 +105,10 @@
 
   function partyHtml(party) {
     return (party || []).slice(0, 5).map(function (p, i) {
+      var st = (p.streak >= 2 && DH.Combat) ? ' ' + DH.Combat.streakBadge(p.streak) : '';
       return '<div class="actor-unit hg-hero" data-i="' + i + '" data-id="' + esc(p.id || "") + '">' +
-        DH.Avatar.render(p.look, p.job, {}) +
-        '<div class="actor-tag">' + (p.loneWolf ? "🐺 " : "") + esc(p.name) + '</div></div>';
+        DH.Avatar.render(p.look, p.job, { streak: p.streak || 0, streakBroken: !!p.streakBroken }) +
+        '<div class="actor-tag">' + (p.loneWolf ? "🐺 " : "") + esc(p.name) + st + '</div></div>';
     }).join("");
   }
 
@@ -185,6 +199,7 @@
 
   // seconds left until a server timestamp
   function left(ts) { return Math.max(0, Math.ceil((ts - (Date.now() + clockSkew)) / 1000)); }
+  function leftRaw(ts) { return Math.max(0, (ts - (Date.now() + clockSkew)) / 1000); }
 
   // ---------------------------------------------------------------- routing
   function show(view, context) {
@@ -195,6 +210,7 @@
     var prev = v;
     v = view;
     bar(v);
+    if (DH.Music && DH.Music.sync) DH.Music.sync(v.phase, v.monster);
     var sc = scenes[v.phase];
     if (!cur || cur.phase !== v.phase) {
       if (cur && cur.scene.leave) cur.scene.leave(v);
@@ -228,6 +244,8 @@
 
   function hide() {
     clearInterval(tickTimer);
+    document.body.classList.remove("danger-edge");
+    if (DH.Music && DH.Music.stop) DH.Music.stop();
     cur = null; v = null;
     var root = $("game");
     if (root) { root.hidden = true; root.innerHTML = ""; }
@@ -242,7 +260,7 @@
     // helpers for the scene files
     kit: {
       world: world, partyHtml: partyHtml, setMonsterAnim: setMonsterAnim, restartMonsterAnim: restartMonsterAnim,
-      gapTo: gapTo, pop: pop, backdrop: backdrop, setButtons: setButtons, caption: caption, left: left, bar: bar,
+      gapTo: gapTo, pop: pop, backdrop: backdrop, setButtons: setButtons, caption: caption, left: left, leftRaw: leftRaw, bar: bar,
       send: function (m) { ctx.send(m); }, ctx: function () { return ctx; }, view: function () { return v; },
       layer: function () { return $("hgLayer"); }, $: $, esc: esc, scale: scale
     }

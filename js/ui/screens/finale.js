@@ -16,7 +16,17 @@
         '</div>' +
       '</div>' +
       '<div class="rpg-card" style="text-align:center;margin-top:10px;border-color:' + (win ? "#4ade80" : "#ef4444") + '">' +
-        '<div>' + (win ? '🎉 <b>ชัยชนะอันยิ่งใหญ่!</b> คุณโค่นมังกรเพลิงบรรพกาลสำเร็จแล้ว!' : (g.defeatFate === "eat" ? '🐉 <b>พ่ายแพ้...</b> ดาเมจไม่พอโค่นมังกร คุณถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้...</b> ดาเมจไม่พอโค่นมังกร คุณถูกเปลวไฟมังกรเผาวอด!')) + '</div>' +
+        '<div>' + (win ? '🎉 <b>ชัยชนะอันยิ่งใหญ่!</b> คุณทำให้แม่มังกรสงบและคืนไข่สำเร็จแล้ว!' : (g.defeatFate === "eat" ? '🐉 <b>พ่ายแพ้...</b> ดาเมจไม่พอโค่นมังกร คุณถูกมังกรกลืนลงท้อง!' : '🔥 <b>พ่ายแพ้...</b> ดาเมจไม่พอโค่นมังกร คุณถูกเปลวไฟมังกรเผาวอด!')) + '</div>' +
+        (win ? '<div class="gh-rank-box is-rankup" style="margin:10px 0">' +
+          '<div class="gh-hero-card">' +
+            '<div class="gh-hero-art">' + DH.Avatar.render(charDraft.look, charDraft.job, { still: true, noPet: true }) + '</div>' +
+            '<div class="gh-hero-meta"><div class="gh-hero-name">' + DH.esc(charDraft.name) + '</div><div class="gh-hero-sub">🏅 เลื่อนเป็นนักผจญภัยแรงก์ S!</div></div>' +
+            '<div class="gh-rank-flip do-flip is-rank-s">' +
+              '<div class="gh-rank-face is-front"><small>แรงก์</small><b>' + DH.esc(g.rankFrom || "B") + '</b></div>' +
+              '<div class="gh-rank-face is-back"><small>แรงก์สูงสุด</small><b>S</b></div>' +
+            '</div>' +
+          '</div>' +
+        '</div>' : '') +
         K.endingHtml(win ? "win" : g.defeatFate) +
         '<button class="btn-pri" id="btnNext" style="margin-top:10px;width:100%">ดูผลสรุป &amp; จุดที่พลาด ▶</button>' +
       '</div>';

@@ -8,8 +8,10 @@
 
   function prologueHtml() {
     var P = DH.STORY.prologue, pg = P[Math.min(page, P.length - 1)], last = page >= P.length - 1;
+    var whoKey = pg.who || (pg.text && pg.text.indexOf("ปาร์ตี้ดาบเงิน") >= 0 ? "silver" : "");
+    var pic = DH.NPCS ? DH.NPCS.portraitHtml(whoKey, { size: "lg" }) : "";
     return '<div class="story-page">' +
-        '<div class="story-ico">' + pg.icon + '</div>' +
+        (pic ? '<div class="story-portrait">' + pic + '</div>' : '<div class="story-ico">' + pg.icon + '</div>') +
         '<div class="story-text">' + (pg.who ? '<b>' + DH.esc(pg.who) + ':</b> "' + DH.esc(pg.text) + '"' : DH.esc(pg.text)) + '</div>' +
         '<div class="story-dots">' + P.map(function (_, i) { return '<i class="' + (i === page ? "on" : "") + '"></i>'; }).join("") + '</div>' +
       '</div>' +
@@ -75,12 +77,13 @@
         '<img class="scene-bg" src="' + DH.esc(m.bg) + '" style="' + K.bgFilterStyle(m) + '">' +
         '<div class="mon-hud"><div class="mon-title">' + DH.esc(m.name) + '</div><div class="mon-sub">' + DH.esc(m.subtitle) + '</div><div class="hp-track"><div class="hp-fill" style="width:' + (100 * m.hp / m.maxHp) + '%"></div></div><div class="hp-text">HP ' + m.hp + ' / ' + m.maxHp + ' · ต้องสู้ ' + m.count + ' ข้อ' + (m.isBoss && g.bossBonusHp > 0 ? ' (เสริม +' + g.bossBonusHp + ' HP จากมอนหนี)' : '') + '</div>' + K.targetLine(g) + '</div>' +
         '<div class="actors-row">' +
-          '<div class="actor-unit">' + DH.Avatar.render(charDraft.look, charDraft.job) + '<div class="actor-tag">' + DH.esc(charDraft.name) + '</div></div>' +
+          '<div class="actor-unit">' + DH.Avatar.render(charDraft.look, charDraft.job, { streak: g.streak || 0 }) +
+            '<div class="actor-tag">' + DH.esc(charDraft.name) + (g.streak >= 2 && DH.Combat ? ' ' + DH.Combat.streakBadge(g.streak) : '') + '</div></div>' +
           K.monsterHtml(m, "anim-mon-enter") +
         '</div>' +
       '</div>' +
       '<div class="rpg-card" style="text-align:center;margin-top:10px;border-color:var(--gold)">' +
-        K.chapterHtml(m, g.bossBonusHp) +
+        K.chapterHtml(m, g.bossBonusHp, g.activeQuest, g.questRewardMsg) +
         '<div>' + (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + DH.esc(m.name) + (m.isBoss && g.bossBonusHp > 0 ? ' <span style="color:#fb923c">(ได้รับเลือดเสริมจากมอนที่หนี +' + g.bossBonusHp + ' HP!)</span>' : '') + '</div>' +
         '<button class="btn-pri" id="btnNext" style="margin-top:10px;width:100%">เข้าโจมตี ⚔️</button>' +
       '</div>';

@@ -113,6 +113,48 @@ suite("Scene templates", ["js/stage/fx.js", "js/stage/kit.js", "js/stage/templat
   }
 });
 
+// ------------------------------------------------------------------ Milestone E (T17): clash clip template
+suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/clash.js"], (DH) => {
+  const C = DH.StageTemplates && DH.StageTemplates.clash;
+  ok(!!C && typeof C.build === "function", "clash template exists");
+  if (!C) return;
+  const mockCtx = {
+    fillStyle: "", globalAlpha: 1, font: "", textAlign: "left",
+    save() {}, restore() {}, translate() {}, rotate() {}, scale() {}, transform() {}, setTransform() {},
+    fillRect() {}, clearRect() {}, drawImage() {}, fillText() {},
+    measureText(s) { return { width: String(s || "").length * 6 }; }
+  };
+  const stubPuppet = { draw() {}, pose() { return { dur: 1 }; } };
+  const jobs = ["warrior", "archer", "mage", "knight", "priest"];
+  const times = [0, 0.45, 0.95, 1.35, 1.68, 2.1, 2.8, 4.0];
+  let allBuilt = true, allRan = true;
+  jobs.forEach((job) => {
+    [true, false].forEach((win) => {
+      const sc = C.build({ biome: "slime", monster: "king_slime", job, win, hero: { img: null }, puppets: { king_slime: stubPuppet } });
+      if (!(sc && sc.dur > 0 && sc.dur <= 2.8 && sc.ok === win && typeof sc.draw === "function")) allBuilt = false;
+      try {
+        times.forEach((t) => sc.draw(mockCtx, t));
+      } catch (e) {
+        allRan = false;
+      }
+    });
+  });
+  ok(allBuilt, "clash builds for every job x win/lose with dur <= 2.8 s");
+  ok(allRan, "clash draws cleanly for all 10 job x win/lose clips (including hold past dur)");
+  let fallbackOk = true;
+  ["goblin", "fenrir", "orc", "dragon"].forEach((mon) => {
+    [true, false].forEach((win) => {
+      try {
+        const sc = C.build({ biome: mon, monster: mon, job: "mage", win, hero: { img: null }, puppets: {} });
+        times.forEach((t) => sc.draw(mockCtx, t));
+      } catch (e) {
+        fallbackOk = false;
+      }
+    });
+  });
+  ok(fallbackOk, "clash falls back cleanly for stages 2-5 without puppets (no crash)");
+});
+
 // ------------------------------------------------------------------ Task 6: lab mode in the game core
 (function () {
   const store = {};
@@ -153,6 +195,687 @@ suite("Scene templates", ["js/stage/fx.js", "js/stage/kit.js", "js/stage/templat
     ok(g.lastRes.actionOk === false && g.hearts === hearts - (g.lastRes.protectedBy ? 0 : 1), "time out on a defend beat = wrong action, heart lost unless protected");
   });
 })();
+
+  suite("Stage 1 calm-scene data + deriveMove (T27)", ["js/data/prop-sprites.js", "js/data/questions.js", "js/core/moves.js", "js/core/adaptive.js"], (DH) => {
+    const M = DH.Moves;
+    ok(Array.isArray(DH.MOVES_STAGES) && DH.MOVES_STAGES.length === 1 && DH.MOVES_STAGES[0] === 1, "DH.MOVES_STAGES = [1]");
+    ok(M.isMoveStage(1) && !M.isMoveStage(2) && !M.isMoveStage(5), "isMoveStage true for stage 1 only");
+
+    // Always derived from physics fields (ignores any stale move field)
+    ok(M.deriveMove({ k: "flat", move: "drop", ex: [["W", 270], ["N", 90]] }) === "slide", "deriveMove always derives from physics fields (ignores explicit move)");
+    ok(M.deriveMove({ k: "ws", ia: 30 }) === "stack" && M.deriveMove({ k: "b2" }) === "stack" && M.deriveMove({ k: "b3" }) === "stack", "deriveMove: multi-body -> stack");
+    ok(M.deriveMove({ k: "inc", ia: 30 }) === "slope", "deriveMove: incline -> slope");
+    ok(M.deriveMove({ k: "r", rp: [] }) === "throw", "deriveMove: rope scene with empty rp -> throw even without ex (publicQuestion)");
+    ok(M.deriveMove({ k: "r", rp: [90] }) === "drop", "deriveMove: single vertical rope without F -> drop");
+    ok(M.deriveMove({ k: "r", rp: [120], fa: [0] }) === "swing" && M.deriveMove({ k: "r", rp: [45, 135] }) === "swing", "deriveMove: angled/2 ropes -> swing");
+    ok(M.deriveMove({ k: "flat", fa: [180] }) === "shove", "deriveMove: flat + fa -> shove");
+    ok(M.deriveMove({ k: "flat", ex: [["W", 270]] }) === "throw", "deriveMove: flat + only W -> throw");
+    ok(M.deriveMove({ k: "flat", ex: [["W", 270], ["N", 90]] }) === "slide", "deriveMove: default flat -> slide");
+
+    // Stage 1 bank checks: 8 original + 4 new = 12, total bank = 40
+    const origS1 = ["s1_flat_rest", "s1_hang_1", "s1_flat_pull_smooth", "s1_flat_push_left", "s1_hang_wall_push", "s1_hang_2_horiz", "s1_flat_pull_right_f", "s1_hang_2_sym"];
+    const newS1 = ["s1_move_spit", "s1_flat_push_smooth_left", "s1_flat_slide_stop", "s1_hang_pull_left"];
+    // Owner 2026-11-30: monster-picture questions are parked (DH.QUESTIONS_PARKED); count both lists.
+    const BANK = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []);
+    const s1 = BANK.filter((q) => q.stage === 1);
+    ok(BANK.length === 62 && s1.length === 12, "bank has 62 questions (36 original + 4 stage 1 + 22 lead 2026-11-30), parked ones included");
+    ok(DH.QUESTIONS.every((q) => !/^mon_/.test(q.ob || "")), "no question in play draws a monster picture as the FBD object");
+    ok(origS1.concat(newS1).every((id) => s1.some((q) => q.id === id)), "all 8 original + 4 new stage 1 IDs present");
+    ok(s1.every((q) => !("move" in q) && M.VALID.indexOf(M.deriveMove(q)) >= 0 && [1, 2, 3].indexOf(q.tier) >= 0), "every stage 1 question drops move, derives valid scene, and keeps tier");
+    ok(s1.every((q) => q.ob && DH.PROP_SPRITES[q.ob]), "every stage 1 question has a valid ob sprite");
+    ok(s1.every((q) => /^อ่านแรงขาด!/.test(q.win || "") && !/เตรียม(กระโดด|ทิ้งตัว|ดีด|ตัดเชือก)|รวมร่าง|ดูดพลัง/.test(q.t || "")), "all 12 stage-1 stories are calm scenes with read-the-forces win lines (no magic eye since L1)");
+    const spit = s1.find((q) => q.id === "s1_move_spit");
+    ok(spit && spit.ob === "goo_ball" && spit.ex.length === 1 && spit.ex[0][0] === "W" && M.deriveMove(spit) === "throw", "s1_move_spit uses goo_ball, only W, and derives throw");
+    // Physics sanity: no monster self-push (if subject is mon_slime and F is in ex, hero pushes it)
+    const noSelfPush = s1.every((q) => {
+      if (q.ob !== "mon_slime") return true;
+      const hasF = Array.isArray(q.ex) && q.ex.some((e) => e[0] === "F");
+      return !hasF || q.t.indexOf("คุณ") >= 0;
+    });
+    ok(noSelfPush, "physics sanity: mon_slime never pushes itself");
+
+    // Adaptive picker tier preference + fallback
+    const p1 = DH.Adaptive.pick(s1, [], {}, { tier: 1 });
+    const p3 = DH.Adaptive.pick(s1, [], {}, { tier: 3 });
+    const s2 = DH.QUESTIONS.filter((q) => q.stage === 2);
+    const p2Fallback = DH.Adaptive.pick(s2, [], {}, { tier: 1 });
+    ok(p1.q.tier === 1 && p3.q.tier === 3 && !!p2Fallback.q, "Adaptive.pick prefers tier 1 opener, tier 3 sweep, and falls back on untiered stages");
+  });
+
+  suite("Magic-eye scene template (T28)", ["js/data/questions.js", "js/core/moves.js", "js/stage/physics.js", "js/stage/puppet.js",
+    "js/stage/engine.js", "js/stage/fx.js", "js/stage/kit.js", "js/stage/templates/move.js"], (DH) => {
+    ok(DH.StageTemplates && DH.StageTemplates.move && typeof DH.StageTemplates.move.build === "function", "move template exists");
+    const s1 = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []).filter((q) => q.stage === 1);
+    ok(s1.length === 12, "12 stage-1 questions tested");
+    const mockCtx = {
+      fillStyle: "", strokeStyle: "", globalAlpha: 1, font: "", textAlign: "left",
+      fillRect() {}, clearRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
+      drawImage() {}, fillText() {}, measureText(s) { return { width: String(s || "").length * 6 }; },
+      beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {}, fill() {}
+    };
+    const mockPuppet = { draw() {} };
+    const env = { biome: "slime", puppets: { king_slime: mockPuppet, mini_slime: mockPuppet }, hero: { img: {} } };
+    let allRan = true;
+    s1.forEach((q) => {
+      const built = DH.StageTemplates.move.build(q, env);
+      if (!built || !built.intro || !(built.intro.dur > 0) || !built.magicEye || !(built.magicEye.dur >= 1.2 && built.magicEye.dur <= 1.8)) allRan = false;
+      [0, built.intro.dur * 0.5, built.intro.dur].forEach((t) => built.intro.draw(mockCtx, t));
+      [0, 0.3, 0.8, built.magicEye.dur, built.magicEye.dur + 0.2].forEach((t) => built.magicEye.draw(mockCtx, t));
+      ["read", "miss"].forEach((kind) => {
+        const end = built.ending(kind, { acc: kind === "read" ? 0.75 : 0, dmg: kind === "read" ? 75 : 0 });
+        const out = built.outcome(kind, { acc: kind === "read" ? 1 : 0, dmg: kind === "read" ? 100 : 0 });
+        if (!end || !(end.dur > 0) || end.kind !== kind || !out || !(out.dur > built.magicEye.dur)) allRan = false;
+        [0, end.dur * 0.3, end.dur * 0.65, end.dur].forEach((t) => end.draw(mockCtx, t));
+        [0, 0.5, 1.5, 2.2, out.dur].forEach((t) => out.draw(mockCtx, t));
+      });
+    });
+    ok(allRan, "all 12 stage-1 questions build and run intro + magicEye + ending(read/miss) + outcome cleanly");
+  });
+
+  // T26 + T29.1: T16 rules everywhere — 0.5–0.999 loses no heart in every stage (1..5), stage 1 plays like stage 2 (straight to REVEAL, then BATTLE)
+  (function () {
+    const store = {};
+    ctx.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+    ctx.location = { search: "" };
+    ctx.setInterval = () => 1; ctx.clearInterval = () => {}; ctx.setTimeout = () => 1;
+    suite("Single-player T16 rules across all stages (T26 / T29.1)", ["js/data/tactics.js", "js/data/mistakes.js", "js/data/stages.js",
+      "js/data/questions.js", "js/core/grading.js", "js/core/adaptive.js", "js/core/game.js"], (DH) => {
+      DH.SFX = { roar() {}, hit() {}, hurt() {}, win() {}, lose() {}, tick() {}, card() {} };
+      DH.LAB = false;
+      const G = DH.Game;
+      G.setCallbacks(() => {}, () => {});
+      Object.assign(G.getChar(), { name: "ฮีโร่", job: "warrior", timed: false });
+
+      const partialPlace = (q) => {
+        if (Array.isArray(q.ex)) {
+          if (q.ex.length === 1) return { all: { [q.ex[0][0]]: q.ex[0][1], F: 180 }, A: {}, B: {} };
+          return { all: Object.fromEntries(q.ex.slice(0, Math.ceil(q.ex.length / 2))), A: {}, B: {} };
+        }
+        const mk = (arr) => arr.reduce((o, e) => { const a = Array.isArray(e[1]) ? e[1][0] : e[1]; o[e[0]] = o[e[0]] === undefined ? a : [].concat(o[e[0]], a); return o; }, {});
+        return { all: {}, A: mk(q.ex.A), B: mk(q.ex.B.slice(0, Math.max(1, q.ex.B.length - 1))) };
+      };
+      const perfectPlace = (q) => {
+        if (Array.isArray(q.ex)) return { all: Object.fromEntries(q.ex), A: {}, B: {} };
+        const mk = (arr) => arr.reduce((o, e) => { const a = Array.isArray(e[1]) ? e[1][0] : e[1]; o[e[0]] = o[e[0]] === undefined ? a : [].concat(o[e[0]], a); return o; }, {});
+        return { all: {}, A: mk(q.ex.A), B: mk(q.ex.B) };
+      };
+
+      // 1. Every stage (1..5): a 0.5–0.999 answer deals scaled damage, loses 0 hearts, and goes straight to REVEAL
+      let allStagesOk = true;
+      for (let idx = 0; idx < DH.STAGES.length; idx++) {
+        G.newRun(idx);
+        G.enterEncounter();
+        G.startQuestion();
+        const g = G.getState();
+        g.intent = "heavy"; // even under heavy intent, >= 0.5 must NOT lose hearts
+        g.armedCard = null;
+        G.submitAnswer(false, partialPlace(g.curQ));
+        const r = G.getState().lastRes;
+        if (!(G.getState().phase === "REVEAL" && r.acc >= 0.5 && r.acc < 0.999 && r.heartsLost === 0 && G.getState().hearts === 3 && r.dmg > 0 && !("weakTurns" in G.getState()))) {
+          allStagesOk = false;
+        }
+      }
+      ok(allStagesOk, "0.5–0.999 answer goes straight to REVEAL, loses no heart, and deals positive damage in every stage (1..5)");
+
+      // 2. Stage 1 plays like stage 2: REVEAL -> BATTLE -> QUESTION, and < 0.5 loses a heart
+      G.newRun(0);
+      G.getState().monster.hp = 500;
+      G.getState().monster.maxHp = 500;
+      G.getState().monster.count = 5;
+      G.enterEncounter();
+      G.startQuestion();
+      let g = G.getState();
+      ok(g.curQ.stage === 1 && g.curQ.tier === 1, "stage 1 opens with tier 1 question");
+      G.submitAnswer(false, perfectPlace(g.curQ));
+      g = G.getState();
+      ok(g.phase === "REVEAL" && g.hearts === 3 && g.lastRes.dmg > 0, "stage 1 full answer goes straight to REVEAL with full dmg and 3 hearts");
+      G.afterReveal();
+      ok(G.getState().phase === "BATTLE", "afterReveal in stage 1 enters BATTLE like stages 2-5");
+      G.afterBattle();
+      g = G.getState();
+      ok(g.phase === "QUESTION", "afterBattle advances to next QUESTION");
+      g.intent = "open";
+      G.submitAnswer(true, { all: {}, A: {}, B: {} });
+      g = G.getState();
+      ok(g.lastRes.dmg === 0 && g.hearts === 2, "wrong/timeout (< 0.5) deals 0 dmg and loses 1 heart");
+
+      // 3. T30: streak multiplier table, weapon tiers, crit window, untimed = no crit, streak crack
+      const C = DH.Combat;
+      ok(C.streakMult(0) === 1 && C.streakMult(1) === 1 && C.streakMult(2) === 1.05 && C.streakMult(3) === 1.1 && C.streakMult(4) === 1.1 && C.streakMult(5) === 1.2 && C.streakMult(9) === 1.2,
+        "T30: streakMult table (0/1->1, 2->1.05, 3/4->1.1, 5+->1.2)");
+      ok(C.weaponTier(0) === "iron" && C.weaponTier(1) === "iron" && C.weaponTier(2) === "bronze" && C.weaponTier(3) === "silver" && C.weaponTier(4) === "gold" && C.weaponTier(5) === "fire" && C.weaponTier(8) === "fire",
+        "T30: weaponTier levels up iron -> bronze -> silver -> gold -> fire at 0/2/3/4/5+");
+      ok(C.isCrit(1, 0.6, true) && !C.isCrit(1, 0.599, true) && !C.isCrit(0.9, 0.9, true) && !C.isCrit(1, 0.95, false),
+        "T30: isCrit requires acc=1, first 40% of time (rem>=0.6), and timed mode");
+
+      // Single-player timed crit vs slow vs untimed + streak crack
+      G.getChar().timed = true;
+      G.newRun(1);
+      G.getState().monster.hp = 2000; G.getState().monster.maxHp = 2000; G.getState().monster.count = 5;
+      G.enterEncounter(); G.startQuestion();
+      g = G.getState();
+      g.timeLeft = g.timeTotal * 0.75; // 25% elapsed -> crit!
+      G.submitAnswer(false, perfectPlace(g.curQ));
+      g = G.getState();
+      // (no dmg comparison with the next question: questions differ in base damage, so it was flaky)
+      ok(g.lastRes.crit === true && g.crits === 1 && g.log[0].crit === true && g.streak === 1, "T30: single-player fast perfect in timed mode triggers CRIT and logs it");
+      G.afterReveal(); G.afterBattle();
+      g = G.getState();
+      g.timeLeft = g.timeTotal * 0.4; // 60% elapsed -> no crit
+      G.submitAnswer(false, perfectPlace(g.curQ));
+      g = G.getState();
+      ok(g.lastRes.crit === false && g.crits === 1 && g.streak === 2, "T30: single-player slower perfect does not crit and builds streak=2");
+      G.afterReveal(); G.afterBattle();
+      g = G.getState();
+      g.intent = "open"; g.armedCard = null;
+      G.submitAnswer(true, { all: {}, A: {}, B: {} });
+      g = G.getState();
+      ok(g.streak === 0 && g.lastRes.streakBroken === 2, "T30: miss drops streak back to 0 with streakBroken crack count");
+
+      // Untimed single-player: never crits even with instant answer
+      G.getChar().timed = false;
+      G.newRun(1);
+      G.enterEncounter(); G.startQuestion();
+      g = G.getState();
+      G.submitAnswer(false, perfectPlace(g.curQ));
+      g = G.getState();
+      ok(g.lastRes.crit === false && g.crits === 0 && g.log[0].crit === false, "T30: untimed single-player never crits");
+    });
+  })();
+
+  // T32 + T34: FBD board fixed lock angles (15° + 3-4-5 + 67°), ±4° pull, 7° hysteresis & 180° flip
+  suite("FBD board snap & 180° flip (T32 / T34)", ["js/data/characters.js", "js/data/questions.js", "js/ui/fbd-board.js"], (DH) => {
+    const F = ctx.FBD;
+    ok(typeof F.snapAngle === "function" && typeof F.flipAngle === "function" && typeof F.flipPlaced === "function" && Array.isArray(F.LOCK_ANGLES),
+      "FBD exposes pure snapAngle, flipAngle, flipPlaced, LOCK_ANGLES");
+    // Fixed lock set covers every answer angle in DH.QUESTIONS (never depends on current question)
+    const lockSet = new Set(F.LOCK_ANGLES);
+    let allBankCovered = true;
+    DH.QUESTIONS.forEach((q) => {
+      const lists = Array.isArray(q.ex) ? [q.ex] : Object.values(q.ex);
+      lists.forEach((arr) => arr.forEach((e) => {
+        const as = Array.isArray(e[1]) ? e[1] : [e[1]];
+        as.forEach((a) => { if (!lockSet.has(((a % 360) + 360) % 360)) allBankCovered = false; });
+      }));
+    });
+    ok(allBankCovered, "T34: fixed global LOCK_ANGLES covers every answer angle in js/data/questions.js (incl. 3-4-5 & 67°)");
+
+    // T34 snap cases: 35->37 locked, 33->30 locked, 37->43 hysteresis stays 37, 37->45 goes to 45, 22 unsnapped 1° step
+    const s35 = F.snapAngle(35), s33 = F.snapAngle(33), s0 = F.snapAngle(357), s67 = F.snapAngle(65);
+    ok(s35.angle === 37 && s35.snapped, "T34: 35° snaps cleanly to 37° (30° and 37° never fight)");
+    ok(s33.angle === 30 && s33.snapped, "T34: 33° snaps cleanly to 30°");
+    ok(s0.angle === 0 && s0.snapped && s67.angle === 67 && s67.snapped, "T34: 357°->0° and 65°->67° snap within ±4°");
+    const hHold = F.snapAngle(43, 37), hLeave = F.snapAngle(45, 37), hFree = F.snapAngle(22, null);
+    ok(hHold.angle === 37 && hHold.snapped, "T34: hysteresis 37° -> 43° (< 7° away) stays locked at 37°");
+    ok(hLeave.angle === 45 && hLeave.snapped, "T34: hysteresis 37° -> 45° (>= 7° away) releases and locks to 45°");
+    ok(hFree.angle === 22 && hFree.snapped === false, "T34: between locks (e.g. 22°) moves freely in 1° steps");
+
+    // All 24 x 15° ticks + 3-4-5 family snap identically (no question parameter, zero right/wrong hint)
+    let allSym = true;
+    for (let deg = 0; deg < 360; deg += 15) {
+      const a = F.snapAngle(deg + 2), b = F.snapAngle(deg - 2);
+      if (!(a.snapped && a.angle === deg && b.snapped && b.angle === deg)) allSym = false;
+    }
+    [37, 53, 67, 127, 143, 217, 233, 307, 323].forEach((deg) => {
+      const a = F.snapAngle(deg + 2), b = F.snapAngle(deg - 2);
+      if (!(a.snapped && a.angle === deg && b.snapped && b.angle === deg)) allSym = false;
+    });
+    ok(allSym, "all 24 x 15° ticks and 3-4-5 (+67°) family snap symmetrically for any question");
+
+    // 180° flip (scalar & repeatable array)
+    ok(F.flipAngle(0) === 180 && F.flipAngle(90) === 270 && F.flipAngle(270) === 90 && F.flipAngle(30) === 210 && F.flipAngle(345) === 165,
+      "flipAngle flips any angle cleanly by 180°");
+    const pl = { W: 90, P: [30, 180] };
+    ok(F.flipPlaced(pl, "W", 0) === 270 && pl.W === 270, "flipPlaced flips scalar placed force 90° -> 270°");
+    ok(F.flipPlaced(pl, "P", 1) === 0 && pl.P[0] === 30 && pl.P[1] === 0, "flipPlaced flips indexed repeatable force P[1] 180° -> 0°");
+  });
+
+  // T33: per-world WebAudio chiptune tracks, boss <30% speedup, stingers, mute & autoplay arming
+  suite("Music per world (T33)", ["js/sfx.js", "js/music.js"], (DH) => {
+    const M = DH.Music;
+    const worlds = ["slime", "goblin", "fenrir", "orc", "dragon"];
+    ok(worlds.every((w) => M.TRACKS[w] && M.TRACKS[w].lead.length === 32 && M.TRACKS[w].bass.length === 32 && M.TRACKS[w].bpm > 100),
+      "all 5 stage worlds have 32-step lead + bass chiptune tracks");
+    ok(new Set(worlds.map((w) => JSON.stringify(M.TRACKS[w].lead))).size === 5, "all 5 worlds have distinct melodies");
+    ok(M.tempoFor("dragon", true) > M.tempoFor("dragon", false), "dragon boss urgent variant speeds up (<30% HP)");
+    ok(Array.isArray(M.STINGERS.victory) && M.STINGERS.victory.length >= 4 && Array.isArray(M.STINGERS.defeat) && M.STINGERS.defeat.length >= 4,
+      "victory and defeat stingers defined");
+
+    // Autoplay-blocked arming (before unlock): never throws, stays armed
+    M.sync("QUESTION", { id: "goblin", isBoss: false, hp: 100, maxHp: 200 });
+    let st = M.getState();
+    ok(st.desiredWorld === "goblin" && st.armed === true && st.playingWorld === null, "before user tap, music arms cleanly without starting AudioContext");
+
+    // Boss <30% HP triggers urgent speedup; >=30% stays normal
+    M.sync("QUESTION", { id: "dragon", isBoss: true, hp: 250, maxHp: 500 });
+    ok(M.getState().desiredWorld === "dragon" && M.getState().desiredUrgent === false, "boss at 50% HP plays normal boss tempo");
+    M.sync("QUESTION", { id: "dragon", isBoss: true, hp: 100, maxHp: 500 });
+    ok(M.getState().desiredWorld === "dragon" && M.getState().desiredUrgent === true, "boss under 30% HP switches to urgent speedup");
+
+    // Victory & defeat stingers stop looping BGM
+    M.sync("VICTORY", { id: "dragon", isBoss: true, hp: 0, maxHp: 500 });
+    ok(M.getState().desiredWorld === null && M.getState().lastStinger === "victory", "VICTORY plays victory stinger and stops BGM");
+    M.sync("DEFEAT", { id: "dragon", isBoss: true, hp: 100, maxHp: 500 });
+    ok(M.getState().desiredWorld === null && M.getState().lastStinger === "defeat", "DEFEAT plays defeat stinger and stops BGM");
+
+    // Mute sync
+    M.sync("QUESTION", { id: "slime", isBoss: false, hp: 100, maxHp: 100 });
+    DH.SFX.setEnabled(false);
+    ok(M.getState().muted === true && M.getState().playingWorld === null, "muting SFX silences music immediately");
+    DH.SFX.setEnabled(true);
+    ok(M.getState().muted === false && M.getState().desiredWorld === "slime", "unmuting restores desired world state");
+    M.stop();
+  });
+
+  // T35: Look v3 — free #rrggbb colours, v1/v2 -> v3 upgrade, mix-and-match part slots & rendering
+  suite("Look v3 free colours + mix-and-match (T35)", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js"], (DH) => {
+    const A = DH.AVATAR, P = DH.AVATAR_PALETTES;
+    const hex = (list, i) => A.rgbToHex(list[i % list.length]);
+
+    // 1. v1 -> v3 upgrade preserves skin, hair, hairColor, outfit colour, hat
+    const u1 = A.normalize({ skin: 2, hair: 3, hairColor: 4, outfit: 2, hat: 1 }, "archer");
+    ok(u1.v === 3 && u1.skin === hex(P.skin, 2) && u1.hair === "band" && u1.hairColor === hex(P.hair, 4) && u1.main === hex(P.cloth, 4) && u1.hat === "1" && u1.ears === "" && u1.tail === "" && u1.horns === "",
+      "T35: v1 -> v3 upgrade keeps the exact same skin, hair, colours, and hat");
+
+    // 2. v2 -> v3 upgrade keeps exact colours and maps race/raceVar to independent slots
+    const u2Elf = A.normalize({ v: 2, race: "elf", raceVar: "", skin: 1, eyes: "sharp", eyeColor: 2, mouth: "cat", beard: "", blush: false, hair: "long", hairColor: 5, outfit: "mage", main: 8, trim: 2, hat: "1", acc: "scarf", pet: "owl", weapons: { mage: "moon" } }, "mage");
+    ok(u2Elf.v === 3 && u2Elf.ears === "elf" && u2Elf.tail === "" && u2Elf.horns === ""
+      && u2Elf.skin === hex(P.skin, 1) && u2Elf.eyeColor === hex(P.eye, 2) && u2Elf.hairColor === hex(P.hair, 5)
+      && u2Elf.main === hex(P.cloth, 8) && u2Elf.trim === hex(P.cloth, 2) && u2Elf.hatColor === u2Elf.main && u2Elf.accColor === u2Elf.main
+      && u2Elf.weapons.mage === "moon" && u2Elf.blush === false,
+      "T35: v2 elf -> v3 keeps exact palette hexes, ears='elf', and all parts");
+
+    const u2Fox = A.normalize({ v: 2, race: "beast", raceVar: "fox", skin: 3, hair: "spiky", hairColor: 1, outfit: "rogue", main: 3, trim: 6 }, "warrior");
+    ok(u2Fox.v === 3 && u2Fox.ears === "fox" && u2Fox.tail === "fox" && u2Fox.horns === "",
+      "T35: v2 beast(fox) -> v3 fills ears='fox' and tail='fox'");
+
+    const u2Demon = A.normalize({ v: 2, race: "demon", raceVar: "ram", skin: 6, hair: "short", hairColor: 0, outfit: "knight", main: 7, trim: 2 }, "knight");
+    ok(u2Demon.v === 3 && u2Demon.horns === "ram" && u2Demon.tail === "demon" && u2Demon.ears === "",
+      "T35: v2 demon(ram) -> v3 fills horns='ram' and tail='demon'");
+
+    // 3. Free mix-and-match + arbitrary hex colours render without missing layers (front + back)
+    const mix = A.normalize({
+      v: 3, race: "human", head: "human", ears: "cat", tail: "fox", horns: "small", markings: "",
+      skin: "#7ec8e3", hair: "ponytail", hairColor: "#ff55aa", eyes: "big", eyeColor: "#22ff88",
+      mouth: "grin", beard: "goatee", blush: true, outfit: "samurai", main: "#334499", trim: "#ffd700",
+      hat: "2", hatColor: "#cc2244", acc: "cape", accColor: "#22aa77", pet: "cat", weapons: { warrior: "katana" }
+    }, "warrior");
+    const layers = DH.Avatar.layers(mix, "warrior");
+    const names = layers.map((l) => l.name);
+    ok(names.includes("ears_cat") && names.includes("tail_fox") && names.includes("horns_small") && names.includes("hat_2") && names.includes("acc_cape"),
+      "T35: mixed hero (cat ears + fox tail + small horns + hat + cape) emits all part layers");
+    ok(layers.every((l) => DH.AvatarColor.has(l.name)), "T35: every emitted layer exists in DH.AVATAR_SPRITES (zero missing layers)");
+    const htmlFront = DH.Avatar.render(mix, "warrior", {});
+    const htmlBack = DH.Avatar.render(mix, "warrior", { backView: true });
+    const htmlBald = DH.Avatar.render(Object.assign({}, mix, { hair: "", ears: "", tail: "", horns: "", hat: "", acc: "", pet: "" }), "mage", { walking: true });
+    ok(htmlFront.includes("lyr-tail") && htmlFront.includes("lyr-hat") && htmlBack.includes("lyr-tail") && !htmlBald.includes('src=""'),
+      "T35: front, back, and all-'none' renders cleanly with no empty sprite src");
+
+    // 4. Arbitrary hex colour ramp preserves 6 distinct shading levels
+    const r = DH.AvatarColor.ramp("#7ec8e3", "skin");
+    ok(Array.isArray(r) && r.length === 6 && r[0][0] >= r[5][0] && r[0][2] >= r[5][2],
+      "T35: AvatarColor.ramp works with arbitrary hex colours and keeps 6 shading levels");
+  });
+
+  // T36: 14 animal species + markings + horns + hats/accs + back view + walk frames
+  suite("Animal tribes, markings, horns & walk/back frames (T36)", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js"], (DH) => {
+    const A = DH.AVATAR, S = DH.AVATAR_SPRITES;
+    const species = ["cat", "dog", "fox", "wolf", "rabbit", "bear", "mouse", "tiger", "panda", "raccoon", "goat", "owl", "frog", "dragonkin"];
+    const hasAll6 = (base) => ["", "_s1", "_s2", "_back", "_back_s1", "_back_s2"].every((suf) => !!S[base + suf]);
+
+    ok(species.every((sp) => hasAll6("head_" + sp) && hasAll6("ears_" + sp) && hasAll6("tail_" + sp)),
+      "T36: all 14 animal species have head/ears/tail with front, _s1/_s2 walk frames, and _back/_back_s1/_back_s2");
+    ok(hasAll6("ears_elf") && hasAll6("tail_demon"),
+      "T36: elf ears and demon tail also have full front/walk/back frames");
+    ok(["small", "ram", "antlers", "dragon"].every((h) => hasAll6("horns_" + h)),
+      "T36: all 4 horn styles (small, ram, antlers, dragon) have front/walk/back frames");
+    ok(["stripes", "spots", "eyemask", "belly", "socks"].every((m) => hasAll6("mark_" + m)),
+      "T36: all 5 markings (stripes, spots, eyemask, belly, socks) have front/walk/back frames");
+    ok(["beret", "feather", "leaf"].every((h) => hasAll6("hat_" + h)) && ["ribbon", "bell"].every((a) => hasAll6("acc_" + a)),
+      "T36: new hats (beret, feather, leaf) and accessories (ribbon, bell) have front/walk/back frames");
+
+    // Every species tribe preset + cross-species mix renders front/walk/back without empty srcs
+    const renderOk = species.concat(["human", "elf", "dwarf", "demon"]).every((race, i) => {
+      const look = A.applyRacePreset(A.normalize({}, "warrior"), race, "ram");
+      look.markings = ["stripes", "spots", "eyemask", "belly", "socks"][i % 5];
+      look.hat = ["beret", "feather", "leaf", "1", ""][i % 5];
+      look.acc = ["ribbon", "bell", "scarf", "cape", ""][i % 5];
+      const f = DH.Avatar.render(look, "warrior", { walking: true });
+      const b = DH.Avatar.render(look, "warrior", { walking: true, backView: true });
+      return !f.includes('src=""') && !b.includes('src=""') && f.includes("step-s1") && b.includes("step-s2");
+    });
+    ok(renderOk, "T36: all 18 tribes render cleanly in front/back walking cycles with no missing sprites");
+
+    // T36.1: Frog has no ears/tail/hair, animal presets default hair="", 3 animal-friendly hairs, bigger palettes, clearEyes on animal head
+    const frog = A.racePreset("frog");
+    const tiger = A.racePreset("tiger");
+    const dragon = A.racePreset("dragonkin");
+    ok(frog.ears === "" && frog.tail === "" && frog.hair === "" && frog.skin === "#52b848",
+      "T36.1: frog preset sets no ears, no tail, no hair, and green skin");
+    ok(tiger.hair === "" && tiger.markings === "stripes" && tiger.skin === "#e47428" && tiger.markColor === "#242430",
+      "T36.1: tiger preset sets no hair, orange fur, and black stripes");
+    ok(dragon.hair === "" && dragon.horns === "dragon" && dragon.tail === "dragonkin",
+      "T36.1: dragonkin preset sets no hair, dragon horns, and dragonkin tail");
+    ok(species.every((sp) => A.racePreset(sp).hair === ""), "T36.1: every animal preset starts with no hair (hair='')");
+    ok(["tuft", "mane", "fluff"].every((h) => !!S["hair_" + h] && !!S["hair_" + h + "_back"]),
+      "T36.1: 3 animal-friendly hairstyles (tuft, mane, fluff) built with back views");
+    ok(DH.AVATAR_PALETTES.skin.length >= 22 && DH.AVATAR_PALETTES.cloth.length >= 20,
+      "T36.1: expanded fur (>=22) and outfit (>=20) palettes built");
+    const animalWithSweep = DH.Avatar.layers(Object.assign(A.normalize({}, "warrior"), { head: "cat", hair: "sweep" }), "warrior");
+    const hairLyr = animalWithSweep.find((l) => l.name === "hair_sweep");
+    ok(hairLyr && hairLyr.clearEyes === true, "T36.1: existing hairstyles on animal heads clear the eye window");
+
+    // T36.2: Look v3 coat patterns, shape variants, and 27 breed presets
+    const coats = ["solid", "tabby", "point", "calico", "tortie", "tuxedo", "husky", "urajiro", "saddle", "dalmatian"];
+    ok(Array.isArray(A.coats) && coats.every((c) => A.coats.some((o) => o.id === c)),
+      "T36.2: catalog defines all 10 coat patterns");
+    ok(coats.slice(1).every((c) => hasAll6("coat_" + c) && hasAll6("coat_" + c + "_body")),
+      "T36.2: all 9 non-solid coat patterns have front/walk/back frames for head and body");
+    ok(["cat_fluff", "dog_fluff", "dog_short", "dog_long"].every((h) => hasAll6("head_" + h))
+      && ["cat_fold", "cat_big", "dog_point", "dog_long", "rabbit_lop"].every((e) => hasAll6("ears_" + e))
+      && ["thin", "fluff", "curl", "stub"].every((t) => hasAll6("tail_" + t))
+      && hasAll6("mark_chest_v"),
+      "T36.2: all new head, ear, tail shape variants and chest_v marking have front/walk/back frames");
+
+    // Old v1/v2 looks default coat="solid" + valid hex coatColor2/coatColor3
+    const oldV1 = A.normalize({ skin: 1, hair: 0 }, "warrior");
+    const oldV2 = A.normalize({ v: 2, race: "cat", skin: 2, main: 0, trim: 2 }, "warrior");
+    ok(oldV1.coat === "solid" && A.isHex(oldV1.coatColor2) && A.isHex(oldV1.coatColor3)
+      && oldV2.coat === "solid" && A.isHex(oldV2.coatColor2) && A.isHex(oldV2.coatColor3),
+      "T36.2: v1 and v2 looks upgrade cleanly with coat='solid' and valid hex coatColor2/coatColor3");
+
+    // Point coat tints ears & tail with coat2skin role
+    const siamese = A.applyBreed(A.normalize({}, "warrior"), "cat_siamese");
+    const siamLayers = DH.Avatar.layers(siamese, "warrior");
+    ok(siamLayers.some((l) => l.name === "coat_point" && l.palRole === "coat")
+      && siamLayers.some((l) => l.name === "ears_cat_big" && l.palRole === "coat2skin")
+      && siamLayers.some((l) => l.name === "tail_thin" && l.palRole === "coat2skin"),
+      "T36.2: point coat applies coat layer and coat2skin tinting to ears and tail");
+
+    // All 27 breed presets (10 cats, 11 dogs, 6 others) normalize & render front/back/walk with zero missing sprites
+    const catB = A.breeds.filter((b) => b.species === "cat");
+    const dogB = A.breeds.filter((b) => b.species === "dog");
+    const othB = A.breeds.filter((b) => b.species !== "cat" && b.species !== "dog");
+    ok(catB.length === 10 && dogB.length === 11 && othB.length === 6,
+      "T36.2: DH.AVATAR.breeds contains 10 cats, 11 dogs, and 6 rabbit/fox/bear presets (27 total)");
+    const allBreedsOk = A.breeds.every((b) => {
+      const l = A.normalize(A.applyBreed(A.normalize({}, "warrior"), b.id), "warrior");
+      const lyrs = DH.Avatar.layers(l, "warrior");
+      const f = DH.Avatar.render(l, "warrior", { walking: true });
+      const bk = DH.Avatar.render(l, "warrior", { walking: true, backView: true });
+      return lyrs.every((x) => DH.AvatarColor.has(x.name)) && !f.includes('src=""') && !bk.includes('src=""');
+    });
+    ok(allBreedsOk, "T36.2: all 27 breed presets normalize and render front/back/walk cleanly with 0 missing sprites");
+
+    // T37: coat_body & markings render UNDER outfit_* (clothes/shoes always on top of fur)
+    const shibaL = DH.Avatar.layers(A.applyBreed(A.normalize({ markings: "socks" }, "warrior"), "dog_shiba"), "warrior");
+    const shibaNames = shibaL.map((l) => l.name);
+    const idxCoatBody = shibaNames.indexOf("coat_urajiro_body");
+    const idxOutfit = shibaNames.indexOf("outfit_tunic");
+    const idxHead = shibaNames.indexOf("head_dog_short");
+    ok(idxCoatBody >= 0 && idxOutfit > idxCoatBody && idxHead > idxOutfit,
+      "T37: coat_*_body sits under outfit_* so clothes/shoes never get painted over by coat patterns");
+
+    // T37: hats 1 (witch), 3 (headband), 4 (hood), 5 (helmet) follow hatColor ("hat" palRole)
+    const hatOk = ["1", "3", "4", "5", "beret", "feather"].every((hid) => {
+      const lyrs = DH.Avatar.layers(A.normalize({ v: 3, hat: hid, hatColor: "#11cc88" }, "warrior"), "warrior");
+      return lyrs.some((l) => l.name === "hat_" + hid && l.palRole === "hat");
+    });
+    ok(hatOk, "T37: hats 1, 3, 4, 5, beret, and feather all use palRole='hat' (hatColor)");
+
+    // T38: 40 random Look v3 heroes (with breeds/coats/free hexes) render cleanly with 0 missing sprites
+    const jobs = ["warrior", "archer", "mage", "knight", "priest"];
+    let all40 = true;
+    for (let i = 0; i < 40; i++) {
+      const jb = jobs[i % jobs.length];
+      const rl = A.normalize(A.random(jb, () => false), jb);
+      const lyrs = DH.Avatar.layers(rl, jb);
+      const fr = DH.Avatar.render(rl, jb, { walking: true });
+      const bk = DH.Avatar.render(rl, jb, { walking: true, backView: true });
+      if (!lyrs.every((x) => DH.AvatarColor.has(x.name)) || fr.includes('src=""') || bk.includes('src=""')) all40 = false;
+    }
+    ok(all40, "T38: 40 random Look v3 heroes render cleanly in front/back/walk with 0 missing sprites");
+  });
+
+  // T37: Creator pure helper check (randomizeColorsOnly preserves all shape/part slots)
+  suite("Creator Adventurer Card helpers (T37)", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/ui/creator.js"], (DH) => {
+    const A = DH.AVATAR;
+    const orig = A.applyBreed(A.normalize({ outfit: "mage", hat: "4", acc: "scarf", pet: "owl" }, "mage"), "dog_husky");
+    const copy = JSON.parse(JSON.stringify(orig));
+    DH.Creator.randomizeColorsOnly(copy);
+    ok(copy.race === orig.race && copy.head === orig.head && copy.ears === orig.ears && copy.tail === orig.tail
+      && copy.coat === orig.coat && copy.outfit === orig.outfit && copy.hat === orig.hat && copy.acc === orig.acc && copy.pet === orig.pet
+      && A.isHex(copy.skin) && A.isHex(copy.coatColor2) && A.isHex(copy.coatColor3) && A.isHex(copy.main) && A.isHex(copy.trim) && A.isHex(copy.hatColor),
+      "T37: randomizeColorsOnly keeps every part/coat/outfit/gear slot intact and writes valid #rrggbb hexes");
+  });
+
+  // T39: 12 new guild story props built into DH.PROP_SPRITES
+  suite("Guild story props (T39)", ["js/data/prop-sprites.js"], (DH) => {
+    const newProps = ["veg_crate", "shop_sign", "dragon_egg", "sack", "water_bucket", "bell", "lantern", "anvil", "hay_bale", "mine_cart", "wooden_beam", "trunk"];
+    ok(newProps.every((id) => typeof DH.PROP_SPRITES[id] === "string" && DH.PROP_SPRITES[id].startsWith("data:image/png;base64,")),
+      "T39: all 12 new guild story props exist in DH.PROP_SPRITES as valid data URLs");
+  });
+
+  // T40: NPC portraits from Look v3 creator parts
+  suite("NPC portraits (T40)", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/data/story.js", "js/data/npcs.js"], (DH) => {
+    const N = DH.NPCS, A = DH.AVATAR;
+    const reqIds = ["mew", "brun", "silver_fox", "silver_owl", "silver_rhino", "uncle_goat", "cheche"];
+    ok(reqIds.every((id) => N.list[id] && N.list[id].look && N.list[id].look.v === 3),
+      "T40: all 7 guild NPC entries defined with Look v3");
+    ok(reqIds.every((id) => {
+      const npc = N.list[id];
+      const lyrs = DH.Avatar.layers(A.normalize(npc.look, npc.job), npc.job);
+      const html = N.portraitHtml(id);
+      return lyrs.every((l) => DH.AvatarColor.has(l.name)) && html.includes("npc-portrait") && !html.includes('src=""');
+    }), "T40: every NPC portrait renders cleanly via DH.Avatar.render with 0 missing sprites");
+    ok(N.portraitHtml("🐱 ป้ามิว").includes("npc-portrait")
+      && N.portraitHtml("🐻 หัวหน้าบรุน").includes("npc-portrait")
+      && N.portraitHtml("ปาร์ตี้ดาบเงิน").includes("npc-portrait-trio")
+      && N.portraitHtml("ลุงแพะ").includes("npc-portrait")
+      && N.portraitHtml("เชเช").includes("npc-portrait"),
+      "T40: portraitHtml resolves all Thai speaker labels including Silver Sword trio");
+    ok(["slime", "goblin", "fenrir", "orc", "dragon"].every((id) => !!N.forStage(id)),
+      "T40: every stage has a matching NPC for its after-boss scene");
+  });
+
+  // T41: Guild Hall (rank-up F->E->D->C->B->S, 3 quest notes per stage, rewards, after-boss skip, save/resume)
+  // Lead 2026-11-30: each zone is minion -> minion -> boss (js/data/trails.js); rank only after the boss.
+  suite("Zone sub-stages: minion, minion, boss (trails)", [
+    "js/data/characters.js", "js/data/tactics.js", "js/data/mistakes.js", "js/data/stages.js", "js/data/trails.js",
+    "js/data/story.js", "js/data/quests.js", "js/data/questions.js",
+    "js/core/grading.js", "js/core/adaptive.js", "js/core/mastery.js", "js/sfx.js", "js/core/game.js"
+  ], (DH) => {
+    const G = DH.Game, T = DH.TRAILS;
+    ok(DH.STAGES.every((st) => (T[st.monsterId] || []).length === 2), "every zone has 2 minions before its boss");
+    ok(Object.keys(T).every((k) => T[k].every((tr) => tr.name && tr.open && tr.win && tr.escape && tr.count >= 1 && tr.look && typeof tr.who === "string")),
+      "every minion has a name, lines, a question count, a look and a speaker (\"\" = narration)");
+    G.setCallbacks(() => {}, () => {});
+    G.newRun(0);
+    let g = G.getState();
+    ok(g.monster.mini === true && g.monster.trailIdx === 0 && g.monster.zoneId === "slime" && g.rank === "F", "a run starts on minion 1 of the slime zone at rank F");
+    const bonus0 = g.bossBonusHp, cards0 = g.cards.length;
+    g.monster.hp = 0; G.afterBattle(); g = G.getState();
+    ok(g.phase === "TRAIL_CLEAR" && g.trailWon === true && !g.draft && g.rank === "F" && g.cards.length === cards0, "beating a minion: TRAIL_CLEAR, no card draft, rank unchanged");
+    G.nextTrail(); g = G.getState();
+    ok(g.phase === "ENCOUNTER" && g.monster.mini && g.monster.trailIdx === 1 && g.qInStage === 0, "next: minion 2 of the same zone");
+    g.qInStage = g.monster.count; G.afterBattle(); g = G.getState();
+    ok(g.phase === "TRAIL_CLEAR" && g.trailWon === false && g.bossBonusHp === bonus0, "a minion that runs away adds no HP to the dragon");
+    G.nextTrail(); g = G.getState();
+    ok(g.phase === "ENCOUNTER" && !g.monster.mini && g.monster.id === "slime" && g.monster.name === DH.STAGES[0].name, "then the zone boss");
+    g.monster.hp = 0; G.afterBattle(); g = G.getState();
+    ok(g.phase === "MON_DEFEAT" && Array.isArray(g.draft), "the boss still gives the card draft");
+    G.finishAfterBoss(); G.enterGuildHall(); g = G.getState();
+    ok(g.phase === "GUILD_HALL" && g.rankTo === "E", "rank goes up only after the boss");
+    G.pickQuest(g.questNotes[0].id); g = G.getState();
+    ok(g.stageIdx === 1 && g.monster.mini && g.monster.trailIdx === 0 && g.monster.zoneId === "goblin", "the next zone starts again on its first minion");
+    G.newRun(4); g = G.getState();
+    ok(g.monster.mini && DH.TRAILS.dragon[1].mon === "orc", "dragon zone: minion art can come from another monster (orc carrying the egg)");
+    delete DH.TRAILS; // later suites test the one-boss-per-stage flow (classroom-style)
+  });
+
+  suite("Guild Hall, quests, after-boss & save/resume (T41)", [
+    "js/data/characters.js", "js/data/tactics.js", "js/data/mistakes.js", "js/data/stages.js",
+    "js/data/story.js", "js/data/quests.js", "js/data/questions.js",
+    "js/core/grading.js", "js/core/adaptive.js", "js/core/mastery.js", "js/sfx.js", "js/core/game.js"
+  ], (DH) => {
+    const Q = DH.QUESTS, G = DH.Game;
+    const stages = ["slime", "goblin", "fenrir", "orc", "dragon"];
+    ok(stages.every((id) => Q.forStage(id).length === 3), "T41: every stage has 3 quest notes in DH.QUESTS");
+    ok(stages.every((id) => {
+      const rews = new Set(Q.forStage(id).map((q) => q.reward));
+      return rews.has("card") && rews.has("heart") && rews.has("draft");
+    }), "T41: each stage's 3 quest notes offer all 3 reward types (card, heart, draft)");
+    ok(Q.rankAfterStage(0, true).to === "E" && Q.rankAfterStage(1, true).to === "D"
+      && Q.rankAfterStage(2, true).to === "C" && Q.rankAfterStage(3, true).to === "B"
+      && Q.rankAfterStage(4, true).to === "S",
+      "T41: rank progression follows F->E->D->C->B->S");
+
+    // Full single-player transition: afterBattle (kill) -> MON_DEFEAT (afterBossDone=false) -> finishAfterBoss -> enterGuildHall (rank F->E) -> pickQuest (heart/card/draft) -> ENCOUNTER + save/resume
+    G.setCallbacks(() => {}, () => {});
+    G.newRun(0);
+    let g = G.getState();
+    ok(g.rank === "F", "T41: new run starts at guild rank F");
+    g.monster.hp = 0;
+    G.afterBattle();
+    g = G.getState();
+    ok(g.phase === "MON_DEFEAT" && g.afterBossDone === false, "T41: defeating a monster opens the skippable after-boss scene");
+    G.finishAfterBoss();
+    ok(G.getState().afterBossDone === true, "T41: one-tap finishAfterBoss reveals draft/next step");
+    G.enterGuildHall();
+    g = G.getState();
+    ok(g.phase === "GUILD_HALL" && g.rankFrom === "F" && g.rankTo === "E" && g.rank === "E" && g.questNotes.length === 3,
+      "T41: Guild Hall promotes rank F->E and offers 3 quest notes for stage 2 (goblin)");
+
+    // Save & resume while in GUILD_HALL
+    G.saveRun(true);
+    const saved = G.getSavedRun();
+    ok(saved && saved.g.phase === "GUILD_HALL" && saved.g.rank === "E", "T41: dh_solo_run saves cleanly on GUILD_HALL");
+    ok(G.resumeRun() === true && G.getState().phase === "GUILD_HALL" && G.getState().questNotes.length === 3,
+      "T41: resumeRun restores GUILD_HALL with rank & quest notes intact");
+
+    // Pick the "draft" quest reward -> enters stage 2 ENCOUNTER with extraDraft=1
+    const draftNote = g.questNotes.find((x) => x.reward === "draft");
+    G.pickQuest(draftNote.id);
+    g = G.getState();
+    ok(g.phase === "ENCOUNTER" && g.stageIdx === 1 && g.extraDraft === 1 && g.activeQuest.id === draftNote.id,
+      "T41: picking draft quest advances to stage 2 ENCOUNTER with extraDraft=+1");
+    // Defeat stage 2 -> draft has +1 extra choice (4 for warrior instead of 3)
+    g.monster.hp = 0;
+    G.afterBattle();
+    ok(G.getState().draft.length === 4, "T41: extraDraft reward grants +1 extra card choice after next stage");
+
+    // Test heart quest reward & S-rank on Dragon victory
+    G.finishAfterBoss();
+    G.enterGuildHall();
+    g = G.getState();
+    g.hearts = 1;
+    const heartNote = g.questNotes.find((x) => x.reward === "heart");
+    G.pickQuest(heartNote.id);
+    ok(G.getState().hearts === 2 && G.getState().rank === "D", "T41: heart quest restores +1 heart and rank is D");
+
+    // Jump to dragon boss kill -> VICTORY with rank S
+    G.newRun(4);
+    g = G.getState();
+    g.rank = "B";
+    g.monster.hp = 0;
+    G.afterBattle();
+    g = G.getState();
+    ok(g.phase === "VICTORY" && g.rank === "S" && g.rankTo === "S", "T41: defeating the dragon promotes rank to S");
+  });
+
+  // T39 + T40 + T41: Guild props, NPC portraits, after-boss scene, rank-up, quest board & save/resume
+  suite("Guild story props, NPC portraits & Guild Hall (T39-T41)", [
+    "js/data/prop-sprites.js", "js/data/characters.js", "js/data/tactics.js",
+    "js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js",
+    "js/data/stages.js", "js/data/story.js", "js/data/npcs.js", "js/data/quests.js",
+    "js/data/mistakes.js", "js/data/questions.js", "js/sfx.js",
+    "js/core/grading.js", "js/core/adaptive.js", "js/core/mastery.js", "js/core/game.js"
+  ], (DH) => {
+    // T39: all 12 new guild story props exist in DH.PROP_SPRITES
+    const newProps = ["veg_crate", "shop_sign", "dragon_egg", "sack", "water_bucket", "bell", "lantern", "anvil", "hay_bale", "mine_cart", "wooden_beam", "trunk"];
+    ok(newProps.every((id) => typeof DH.PROP_SPRITES[id] === "string" && DH.PROP_SPRITES[id].startsWith("data:image/")),
+      "T39: all 12 new guild story props built into DH.PROP_SPRITES");
+
+    // T40: all guild NPCs + Silver Sword trio resolve Thai labels & render cleanly with 0 missing sprites
+    const npcIds = ["mew", "brun", "silver_fox", "silver_owl", "silver_rhino", "uncle_goat", "cheche"];
+    const npcsOk = npcIds.every((id) => {
+      const n = DH.NPCS.list[id];
+      const lyrs = DH.Avatar.layers(n.look, n.job);
+      const html = DH.NPCS.portraitHtml(id, { size: "sm" });
+      return lyrs.every((l) => DH.AvatarColor.has(l.name)) && html.includes("npc-portrait") && !html.includes('src=""');
+    });
+    ok(npcsOk, "T40: all 7 NPC looks (ป้ามิว, หัวหน้าบรุน, ปาร์ตี้ดาบเงิน×3, ลุงแพะ, เชเช) render cleanly with 0 missing sprites");
+    ok(DH.NPCS.portraitHtml("🐱 ป้ามิว").includes("npc-portrait")
+      && DH.NPCS.portraitHtml("🐻 หัวหน้าบรุน").includes("npc-portrait")
+      && DH.NPCS.portraitHtml("ปาร์ตี้ดาบเงิน").includes("npc-portrait-trio")
+      && DH.NPCS.portraitHtml("ลุงแพะ").includes("npc-portrait")
+      && DH.NPCS.portraitHtml("เชเช").includes("npc-portrait"),
+      "T40: Thai speaker labels resolve cleanly to NPC single/trio portraits");
+
+    // T41: 3 quest notes per stage, rank progression F->E->D->C->B->S, after-boss, Guild Hall rewards & save/resume
+    const stageIds = ["slime", "goblin", "fenrir", "orc", "dragon"];
+    ok(stageIds.every((sid) => {
+      const qs = DH.QUESTS.forStage(sid);
+      const rews = new Set(qs.map((q) => q.reward));
+      return qs.length === 3 && rews.has("card") && rews.has("heart") && rews.has("draft");
+    }), "T41: every stage has 3 quest notes covering card, heart, and draft rewards");
+
+    const rSeq = [0, 1, 2, 3, 4].map((i) => DH.QUESTS.rankAfterStage(i, true).to);
+    ok(rSeq.join(",") === "E,D,C,B,S", "T41: rank progression flips F->E->D->C->B->S across stages");
+
+    // Full single-player transition: MON_DEFEAT -> afterBossDone -> GUILD_HALL -> pickQuest (all 3 rewards) -> ENCOUNTER + save/resume
+    const G = DH.Game;
+    G.setCallbacks(() => {}, () => {});
+    G.newRun(0);
+    let g = G.getState();
+    ok(g.rank === "F", "T41: new run starts at Guild rank F");
+    g.monster.hp = 0;
+    G.afterBattle();
+    g = G.getState();
+    ok(g.phase === "MON_DEFEAT" && g.afterBossDone === false, "T41: defeating a normal boss opens after-boss scene first");
+    G.finishAfterBoss();
+    ok(G.getState().afterBossDone === true, "T41: one-tap finishAfterBoss skips/completes after-boss scene");
+    G.pickDraft(G.getState().draft[0]);
+    G.enterGuildHall();
+    g = G.getState();
+    ok(g.phase === "GUILD_HALL" && g.rankFrom === "F" && g.rankTo === "E" && g.rank === "E" && g.questNotes.length === 3,
+      "T41: Guild Hall promotes F->E and presents 3 quest notes for stage 2 (goblin)");
+
+    // Save/resume right inside GUILD_HALL
+    G.saveRun(true);
+    ok(G.resumeRun() === true && G.getState().phase === "GUILD_HALL" && G.getState().rank === "E" && G.getState().questNotes.length === 3,
+      "T41: dh_solo_run saves and resumes cleanly inside GUILD_HALL");
+
+    // Pick 'draft' quest -> enters stage 2 ENCOUNTER with activeQuest and extraDraft=1
+    const qDraft = G.getState().questNotes.find((q) => q.reward === "draft");
+    G.pickQuest(qDraft.id);
+    g = G.getState();
+    ok(g.phase === "ENCOUNTER" && g.stageIdx === 1 && g.activeQuest.id === qDraft.id && g.extraDraft === 1,
+      "T41: picking draft quest enters next stage ENCOUNTER with +1 extraDraft choice");
+    // Defeat goblin -> draft offers +1 choice (4 for warrior instead of 3)
+    g.monster.hp = 0;
+    G.afterBattle();
+    ok(G.getState().draft.length === 4 && G.getState().extraDraft === 0,
+      "T41: extraDraft reward grants +1 card choice in the next treasure draft");
+
+    // Pick 'heart' quest on next Guild Hall (stage 2 -> 3, E -> D)
+    G.finishAfterBoss();
+    G.pickDraft(G.getState().draft[0]);
+    G.getState().hearts = 2;
+    G.enterGuildHall();
+    const qHeart = G.getState().questNotes.find((q) => q.reward === "heart");
+    G.pickQuest(qHeart.id);
+    ok(G.getState().rank === "D" && G.getState().hearts === 3 && G.getState().stageIdx === 2,
+      "T41: heart quest restores +1 heart and advances E->D to stage 3");
+
+    // Dragon win -> VICTORY with rank S
+    G.newRun(4);
+    G.getState().rank = "B";
+    G.getState().monster.hp = 0;
+    G.afterBattle();
+    ok(G.getState().phase === "VICTORY" && G.getState().rank === "S" && G.getState().rankFrom === "B",
+      "T41: defeating the dragon promotes rank B->S on VICTORY");
+  });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

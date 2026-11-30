@@ -15,6 +15,7 @@ One file per kind of part:
 import shade as SH
 
 from .accessories import build_accessories
+from .animals import build_animals
 from .body import build_body
 from .hair import HAIR, build_hair
 from .hats import build_hats
@@ -32,6 +33,7 @@ def build_all(ascii_parts):
     parts.update(build_hair())
     parts.update(build_outfits())
     parts.update(build_race())
+    parts.update(build_animals())
     parts.update(build_accessories(ascii_parts))
     parts.update(build_hats())
     parts.update(build_weapons())

@@ -251,10 +251,47 @@ body {
   position: fixed;
   z-index: 99;
   pointer-events: none;
-  transform: translate(-50%, -135%);
+  transform: translate(-50%, -165%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.94);
+  border: 2.5px solid var(--fc, #38bdf8);
   color: #fff;
   font-weight: 800;
-  padding: 8px 12px;
-  border-radius: 10px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  padding: 6px 13px;
+  border-radius: 14px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 16px var(--fc, rgba(56, 189, 248, 0.5));
+  transition: transform 0.08s ease-out;
+}
+.fbd-ghost.is-snapped {
+  transform: translate(-50%, -170%) scale(1.06);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 0 22px var(--fc, #fbbf24);
+}
+.fbd-ghost-tag {
+  background: var(--fc, #38bdf8);
+  color: #0b1220;
+  font-weight: 900;
+  font-size: 0.95rem;
+  padding: 2px 7px;
+  border-radius: 7px;
+}
+.fbd-ghost-deg {
+  font-size: 1.48rem;
+  font-weight: 900;
+  color: #fef08a;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.fbd-drag-ring { animation: fbdRingPulse 0.9s ease-in-out infinite; }
+@keyframes fbdRingPulse { 0%, 100% { opacity: 0.82; } 50% { opacity: 1; } }
+.fbd-sp-ring { transform-box: fill-box; transform-origin: center; animation: fbdSpRing 0.4s ease-out forwards; }
+.fbd-sp-ray  { transform-box: fill-box; transform-origin: center; animation: fbdSpRay 0.4s ease-out forwards; }
+@keyframes fbdSpRing {
+  0%   { opacity: 0.95; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(2.4); }
+}
+@keyframes fbdSpRay {
+  0%   { opacity: 1; transform: scale(0.5); }
+  100% { opacity: 0; transform: scale(1.7); }
 }

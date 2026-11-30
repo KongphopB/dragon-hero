@@ -13,6 +13,7 @@
 "use strict";
 const { DH } = require("./shared");
 const T = require("./tactics");
+const PT = require("./party");
 
 const BOSS = DH.STAGES.length - 1;
 const BATTLE_MS = 3600;
@@ -94,7 +95,10 @@ function startQuestion(room, p) {
     const stages = [...new Set(all.map((q) => q.stage))].sort((a, b) => Math.abs(a - st.stage) - Math.abs(b - st.stage));
     pool = all.filter((q) => q.stage === stages[0]);
   }
-  const picked = DH.Adaptive.pick(pool, r.usedQids, p.mistakes);   // this student's own weak spots
+  const nextQ = r.qInStage + 1;
+  const sweepNext = PT.isSweep(nextQ, r.monster && r.monster.count);
+  const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
+  const picked = DH.Adaptive.pick(pool, r.usedQids, p.mistakes, { transfer: true, log: p.log, tier });   // this student's own weak spots + transfer
   r.q = picked.q;
   r.focus = picked.focusCode;
   r.usedQids.push(r.q.id);
@@ -122,7 +126,8 @@ function answer(room, p, msg, timedOut) {
   const res = DH.Grading.gradeAnswer(r.q, place);
   if (!timedOut && game.tactics && T.wantsRetry(r, p, res)) { send(room, p); return; }
   const remRatio = r.timeTotal ? Math.max(0, Math.min(1, (r.endsAt - t) / (r.timeTotal * 1000))) : 0.4;
-  const a = { place, at: t, secs: (t - r.qStartAt) / 1000, res, remRatio, timedOut: !!timedOut };
+  const meta = G().cleanMeta(msg);
+  const a = { place, at: t, secs: (t - r.qStartAt) / 1000, res, remRatio, timedOut: !!timedOut, edits: meta.edits, firstMs: meta.firstMs };
   r.answer = a;
 
   let dmg, meteor = 0, effect = null;
@@ -146,6 +151,8 @@ function answer(room, p, msg, timedOut) {
   p.answered++;
   p.accSum += res.acc;
   if (res.acc >= 0.999) p.correct++;
+  if (a.crit) p.crits = (p.crits || 0) + 1;
+  p.lastStreakBroken = game.tactics ? ((p.tac && p.tac.streakBroken) || 0) : (a.streakBroken || 0);
   res.codes.forEach((c) => {
     p.mistakes[c] = (p.mistakes[c] || 0) + 1;
     game.classMistakes[c] = (game.classMistakes[c] || 0) + 1;
@@ -157,6 +164,20 @@ function answer(room, p, msg, timedOut) {
   qs.n++;
   qs.accSum += res.acc;
   if (res.acc >= 0.999) qs.full++; else if (res.acc >= 0.5) qs.part++; else qs.wrong++;
+  p.log = p.log || [];
+  p.log.push({
+    n: p.log.length + 1,
+    qid: r.q.id,
+    stage: m.stage,
+    topic: r.q.topic || "general",
+    codes: res.codes.slice(),
+    acc: res.acc,
+    ok: res.acc >= 0.5,
+    crit: !!a.crit,
+    ms: Math.max(0, Math.round((a.secs || 0) * 1000)),
+    firstMs: a.firstMs != null ? a.firstMs : null,
+    edits: a.edits || 0
+  });
   G().rank(room);
 
   setRunPhase(room, p, "REVEAL");
@@ -176,7 +197,7 @@ function after(room, p) {
     return startQuestion(room, p);
   }
   if (m.hp <= 0) {
-    if (room.game.tactics) T.offerDraft(p);
+    if (room.game.tactics) { T.stageClearHeal(room, p); T.offerDraft(p); }
     return setRunPhase(room, p, "MON_DEFEAT");
   }
   if (r.qInStage >= m.count) {
@@ -260,16 +281,24 @@ function playerView(room, p) {
   if (r.phase === "REVEAL") {
     const a = r.answer;
     v.q = r.q;
-    v.mine = a && !(a.timedOut && !Object.keys(a.place).length) ? { place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0, secs: Math.round(a.secs * 10) / 10 } : null;
+    v.mine = a && !(a.timedOut && !Object.keys(a.place).length) ? {
+      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0,
+      crit: !!a.crit, secs: Math.round(a.secs * 10) / 10
+    } : null;
     v.classAcc = p.answered ? p.accSum / p.answered : 0;     // on your own: your running accuracy
     v.myAcc = true;
+  }
+  if (r.phase === "QUESTION" || r.phase === "REVEAL" || r.phase === "BATTLE") {
+    v.sweep = PT.isSweep(r.qInStage || 0, r.monster && r.monster.count);
   }
   if (r.phase === "BATTLE") {
     const a = r.answer, t = p.tac || {};
     v.lastDmg = p.lastDmg || 0;
     v.inBattle = true;
-    v.my = { answered: !!a && !a.timedOut, acc: a ? a.res.acc : 0, protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0 };
-    v.shield = false;
+    v.my = {
+      answered: !!a && !a.timedOut, acc: a ? a.res.acc : 0, crit: !!(a && a.crit), streakBroken: p.lastStreakBroken || 0,
+      protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0
+    };
     v.effect = r.effect;
   }
   if (r.phase === "DEFEAT") v.defeatFate = r.fate;

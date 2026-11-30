@@ -14,7 +14,8 @@ commits/pushes. Work only from the task queue.
 
 ## Hard rules
 - **Never push.** Commit locally once per finished task: `git commit -m "T<n>: <title>"` (only if `git status`
-  was clean when you started the task; otherwise don't commit and say so in the update).
+  was clean when you started the task; otherwise don't commit and say so in the update). Uncommitted changes
+  only under `handoff/` (lead edits) don't count: include them in your commit.
 - Single-player must run from `file://`: no `import`/`export`, no `fetch` of local files; data lives in `.js`
   files on `window.DH`. Classic `<script>` tags only.
 - New/changed `js/` or `css/` file → run `python tools/stamp.py` (updates `?v=` hashes; fix any WARNING).
@@ -43,3 +44,7 @@ commits/pushes. Work only from the task queue.
 A scene's motion must follow the question's own numbers (angles, slick or rough ground): a cut rope leaves
 the object swinging around the *other* anchor, slick ground = no friction, falling = straight down, etc.
 Every beat: exactly 3 actions, exactly 1 right, decided by physics (never guessable from the story).
+**An object never pushes or pulls itself.** Every F on the FBD subject comes from another body (the hero, a monster,
+a rope, a cart). If the story says "the goblin pushes the cart", the FBD subject is the cart, not the goblin.
+**Never hint right/wrong before submit** (owner rule): no sound, colour, snap or class view may differ for a right vs a
+wrong arrow while drawing; class-wide arrow views appear only after everyone has answered.

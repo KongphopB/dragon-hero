@@ -8,12 +8,41 @@
 
   var SCENES = [["flat", "🟫 พื้นราบ"], ["inc", "⛰️ พื้นเอียง"], ["r", "🪢 แขวนด้วยเชือก"]];
   // Themed look (sprites in js/data/prop-sprites.js, ground/rope looks in js/ui/fbd-board.js).
-  var OBJECTS = [["", "📦 กล่อง / ทรงกลม (แบบเดิม)"],
-    ["mon_slime", "👑 ราชาสไลม์"], ["slime", "🟢 ลูกสไลม์ (หลับ)"], ["slime_awake", "🟢 ลูกสไลม์"], ["slime_ko", "🟢 ลูกสไลม์ (สลบ)"],
-    ["mon_goblin", "👺 ก๊อบลิน"], ["mon_fenrir", "🐺 เฟนริล"], ["mon_orc", "👹 ออร์ค"], ["mon_dragon", "🐉 มังกร"],
-    ["chest", "🧰 หีบสมบัติ"], ["chest_gold", "🧰 หีบสมบัติมังกร"], ["cage_wood", "🪵 กรงไม้"], ["cage", "⛓️ กรงเหล็ก"],
-    ["sled", "🛷 เลื่อน"], ["shield_sled", "🛡️ เพื่อนบนโล่"], ["boulder", "🪨 หินกลม"], ["stone_block", "🧱 หินเหลี่ยม"],
-    ["lava_rock", "🌋 หินลาวา"], ["spiked_ball", "💥 ลูกตุ้มหนาม"], ["iron_ball", "⚫ ลูกตุ้มเหล็ก"], ["crystal_shard", "💎 เศษลูกแก้ว"]];
+  // [id, name, stages it belongs to, words in the question text that suggest it]. "" = plain box (last resort).
+  // No monster pictures (mon_*): the owner found them odd as FBD objects (2026-11-30).
+  var OBJECTS = [
+    ["slime_awake", "ลูกสไลม์", [1], ["ลูกสไลม์", "สไลม์"]],
+    ["slime", "ลูกสไลม์ (หลับ)", [1], ["สไลม์หลับ", "หลับ"]],
+    ["slime_ko", "ลูกสไลม์ (สลบ)", [1], ["สลบ"]],
+    ["goo_ball", "ก้อนเมือก", [1], ["ก้อนเมือก", "ลูกเมือก"]],
+    ["cart", "รถเข็น / เกวียน", [1, 2], ["เกวียน", "รถเข็น", "รถลาก"]],
+    ["chest", "หีบสมบัติ", [2], ["หีบ", "สมบัติ"]],
+    ["cage_wood", "กรงไม้", [2], ["กรงไม้", "กรง"]],
+    ["boulder", "หินกลม", [2, 3], ["หินกลม", "ก้อนหิน", "หิน"]],
+    ["spiked_ball", "ลูกตุ้มหนาม", [2, 4], ["ลูกตุ้มหนาม", "หนาม"]],
+    ["sled", "เลื่อน", [3], ["เลื่อนหิมะ", "รถเลื่อน"]],
+    ["stone_block", "หินเหลี่ยม", [3, 4], ["หินเหลี่ยม", "ก้อนหินเหลี่ยม", "บล็อก", "แท่งหิน"]],
+    ["iron_ball", "ลูกตุ้มเหล็ก", [4], ["ลูกตุ้มเหล็ก", "ลูกตุ้ม", "ลูกเหล็ก"]],
+    ["cage", "กรงเหล็ก", [5], ["กรงเหล็ก"]],
+    ["chest_gold", "หีบสมบัติมังกร", [5], ["หีบทอง", "สมบัติมังกร"]],
+    ["lava_rock", "หินลาวา", [5], ["หินลาวา", "ก้อนลาวา"]],
+    ["crystal_shard", "คริสตัล", [5], ["คริสตัล", "ผลึก", "อัญมณี"]],
+    ["shield_sled", "เพื่อนบนโล่", [5], ["บนโล่"]],
+    ["veg_crate", "ลังผัก", [1], ["ลังผัก", "ผัก"]],
+    ["hay_bale", "ฟาง", [1], ["ฟาง"]],
+    ["shop_sign", "ป้ายร้าน", [1], ["ป้ายร้าน", "ป้าย"]],
+    ["sack", "กระสอบ", [1, 2], ["กระสอบ"]],
+    ["water_bucket", "ถังน้ำ", [1, 3], ["ถังน้ำ", "ถัง"]],
+    ["wooden_beam", "คานไม้", [2, 4], ["คานไม้", "ท่อนไม้", "คาน"]],
+    ["bell", "ระฆัง", [2, 4], ["ระฆัง"]],
+    ["lantern", "ตะเกียง", [3], ["ตะเกียง", "โคมไฟ"]],
+    ["trunk", "หีบเดินทาง", [3], ["หีบเดินทาง", "กระเป๋าเดินทาง"]],
+    ["mine_cart", "รถเหมือง", [4], ["รถเหมือง", "รถราง", "รถแร่"]],
+    ["anvil", "ทั่งตีเหล็ก", [4], ["ทั่ง"]],
+    ["dragon_egg", "ไข่มังกร", [5], ["ไข่มังกร", "ไข่"]],
+    ["", "กล่องธรรมดา", [], ["กล่อง"]]];
+  // What a new question starts with in each stage (before the text suggests something better).
+  var STAGE_DEFAULT = { 1: "slime_awake", 2: "chest", 3: "sled", 4: "stone_block", 5: "lava_rock" };
   var SURFACES = [["", "ตามด่าน (ฝืด)"], ["ice", "น้ำแข็ง (ลื่น)"], ["goo", "เมือกสไลม์ (ลื่น)"], ["oil", "น้ำมัน (ลื่น)"],
     ["steel", "เหล็กขัดมัน (ลื่น)"], ["obsidian", "ออบซิเดียน (ลื่น)"]];
   var ROPES = [["", "เชือก"], ["vine", "เถาวัลย์"], ["chain", "โซ่"], ["goo", "เส้นเมือก"]];
@@ -68,9 +97,51 @@
     return '<span class="qf-num"><input type="number" id="' + id + '" value="' + val + '" min="' + min + '" max="' + max + '">' + (suffix || "") + '</span>';
   }
 
+  // ---------------------------------------------------------------- themed object (picture picker)
+  // Longest word first, so "หินลาวา" wins over "หิน" and "ราชาสไลม์" over "สไลม์".
+  var OB_WORDS = [];
+  OBJECTS.forEach(function (o) { o[3].forEach(function (w) { OB_WORDS.push([w, o[0]]); }); });
+  OB_WORDS.sort(function (a, b) { return b[0].length - a[0].length; });
+
+  function obGuess(text) {
+    text = String(text || "");
+    for (var i = 0; i < OB_WORDS.length; i++) if (text.indexOf(OB_WORDS[i][0]) >= 0) return OB_WORDS[i][1];
+    return null;
+  }
+  // While the teacher hasn't picked a picture, the object follows the question text, then the stage.
+  function autoOb() {
+    if (!q.__obAuto) return false;
+    var g = obGuess(q.t);
+    var next = g !== null ? g : (STAGE_DEFAULT[q.stage] || "");
+    if (next === (q.ob || "")) return false;
+    q.ob = next;
+    return true;
+  }
+  function obThumb(id) {
+    var src = id && DH.PROP_SPRITES && DH.PROP_SPRITES[id];
+    return src ? '<img src="' + src + '" alt="">' : '<span class="qf-ob-box">📦</span>';
+  }
+  function obButton(o) {
+    return '<button type="button" class="qf-ob' + ((q.ob || "") === o[0] ? " on" : "") + '" data-ob="' + o[0] + '" title="' + esc(o[1]) + '">' +
+      obThumb(o[0]) + '<span>' + esc(o[1]) + '</span></button>';
+  }
+  function obPickerHtml() {
+    var mine = OBJECTS.filter(function (o) { return o[2].indexOf(q.stage) >= 0; });
+    var rest = OBJECTS.filter(function (o) { return o[2].indexOf(q.stage) < 0; });
+    return '<div class="qf-label">วัตถุในฉาก <small>' + (q.__obAuto ? "(เลือกให้อัตโนมัติจากด่านและโจทย์ · แตะรูปเพื่อเปลี่ยน)" : "(แตะรูปเพื่อเปลี่ยน)") + '</small></div>' +
+      '<div class="qf-obs-head">ของในด่าน ' + q.stage + '</div>' +
+      '<div class="qf-obs">' + mine.map(obButton).join("") + '</div>' +
+      '<details class="qf-obs-more"' + (mine.some(function (o) { return o[0] === (q.ob || ""); }) ? "" : " open") + '><summary>ของด่านอื่น ๆ (' + rest.length + ')</summary>' +
+      '<div class="qf-obs">' + rest.map(obButton).join("") + '</div></details>';
+  }
+  function refreshObPicker() {
+    var el = $("qfObWrap");
+    if (el) el.innerHTML = obPickerHtml();
+  }
+
   function sceneHtml() {
     var h = seg("k", SCENES, q.k) +
-      '<div class="qf-row"><label>วัตถุในฉาก</label>' + pick("qfOb", OBJECTS, q.ob) + '</div>';
+      '<div id="qfObWrap">' + obPickerHtml() + '</div>';
     if (q.k !== "r") h += '<div class="qf-row"><label>พื้น <small>(ลื่น = ไม่มี f)</small></label>' + pick("qfSf", SURFACES, q.sf) + '</div>';
     if (q.k === "inc") {
       h += '<div class="qf-row"><label>มุมพื้นเอียง θ</label>' + num("qfIa", q.ia, 5, 80, "°") + '</div>' +
@@ -179,6 +250,14 @@
     if (!q) return;
     var b = e.target.closest("button");
     if (!b) return;
+    if (b.dataset.ob !== undefined) {
+      q.ob = b.dataset.ob;
+      q.__obAuto = false;
+      q.__dirty = true;
+      refreshObPicker();
+      drawBoard();
+      return;
+    }
     if (b.dataset.set) {
       var name = b.dataset.set, val = b.dataset.val;
       if (name === "mode") { mode = val; return draw(); }
@@ -217,15 +296,24 @@
     if (!q) return;
     var t = e.target, id = t.id, v = t.value;
     q.__dirty = true;
-    if (id === "qfOb" || id === "qfSf" || id === "qfRs") {
-      q[{ qfOb: "ob", qfSf: "sf", qfRs: "rs" }[id]] = v;
-      return drawBoard();
+    if (id === "qfSf" || id === "qfRs") {
+      q[{ qfSf: "sf", qfRs: "rs" }[id]] = v;
+      drawBoard();
+      return;
     }
-    if (id === "qfT") q.t = v;
-    else if (id === "qfWhy") q.why = v;
+    if (id === "qfT" || id === "qfStage") {
+      if (id === "qfT") q.t = v; else q.stage = Number(v);
+      if (autoOb() || id === "qfStage") {
+        refreshObPicker();
+        clearTimeout(onInput.obTimer);
+        onInput.obTimer = setTimeout(drawBoard, 300);
+      }
+      checks();
+      return;
+    }
+    if (id === "qfWhy") q.why = v;
     else if (id === "qfTg") q.tg = v;
     else if (id === "qfTm") q.tm = Math.max(8, Math.min(120, Number(v) || 25));
-    else if (id === "qfStage") q.stage = Number(v);
     else if (id === "qfTopic") q.topic = v;
     else if (id === "qfIa" || id === "qfFa" || /^qfRp\d$/.test(id)) {
       // scene numbers redraw the board once the teacher stops typing
@@ -262,6 +350,9 @@
       q.bt = (q.bt || []).filter(function (f) { return S.FORCES.indexOf(f) >= 0; });
       q.rp = q.rp || [];
       q.fa = q.fa || [];
+      // New questions (and old ones still showing the plain box) pick a themed object automatically.
+      q.__obAuto = !q.ob;
+      autoOb();
       done = cb;
       mode = "key";
       document.addEventListener("click", onClick);

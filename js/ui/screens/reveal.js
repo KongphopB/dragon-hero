@@ -34,7 +34,8 @@
       var r = g.lastRes;
       var good = r.acc >= 0.999;
       var partial = r.acc >= 0.5 && !good;
-      var resTitle = good ? "⚔️ โจมตีเข้าเป้าเต็มแรง!" : (partial ? "🟡 โจมตีเฉียด! (" + Math.round(r.acc * 100) + "%)" : (r.outcome === "shielded" ? "🛡️ โล่ป้องกันการโจมตีไว้ได้!" : "💥 พลาดท่า! เตรียมรับการสวนกลับ"));
+      var resTitle = good ? (r.crit ? "⚡ CRIT! โจมตีคริติคอล ×1.3!" : "⚔️ โจมตีเข้าเป้าเต็มแรง!") : (partial ? "🟡 โจมตีเฉียด! (" + Math.round(r.acc * 100) + "%)" : (r.outcome === "shielded" ? "🛡️ โล่ป้องกันการโจมตีไว้ได้!" : "💥 พลาดท่า! เตรียมรับการสวนกลับ"));
+      var storyOutcome = (good || partial) ? r.q.win : r.q.lose;
       return '<div class="tbar"><i id="sTimerBar" style="width:100%"></i></div>' +
         K.monsterMiniHud(g.monster) +
         '<div class="rpg-card" style="border-left:6px solid ' + (good ? "var(--ok)" : (partial ? "var(--warn)" : "var(--bad)")) + '">' +
@@ -42,6 +43,7 @@
             '<b style="font-size:1.05rem">' + (r.timedOut ? "⏱ หมดเวลา · " : "") + resTitle + '</b>' +
             '<b style="font-size:1.15rem;color:' + (r.dmg >= 0 ? "var(--ok)" : "var(--bad)") + '">' + (r.dmg >= 0 ? "+" : "") + r.dmg + ' ดาเมจ</b>' +
           '</div>' +
+          (storyOutcome ? '<div class="rev-story ' + (good || partial ? "is-win" : "is-lose") + '">📖 ' + DH.esc(storyOutcome) + '</div>' : '') +
           revealTacticsHtml(g, r) +
           (r.q.actions ? K.actionsReviewHtml(r.q, r.actionId, DH.Game.getChar().job) : '') +
           (r.exhausted && r.dmg > 0 ? '<div class="tired-note">😵 หมดแรงอยู่ ดาเมจเหลือครึ่งเดียว · ใช้การ์ดฟื้นฟู 💚 เพื่อฟื้นหัวใจ</div>' : '') +

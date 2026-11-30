@@ -12,6 +12,9 @@
   function cardDesc(cid) { return CLASS_DESC[cid] || DH.CARDS[cid].desc; }
 
   function hearts(t) {
+    if (t.noHearts || !t.maxHearts) {
+      return t.fortress ? '<span class="pt-hearts"><span title="ป้อมปราการ">🏰' + t.fortress + '</span></span>' : "";
+    }
     var s = "";
     for (var i = 0; i < t.maxHearts; i++) s += i < t.hearts ? "❤️" : "🖤";
     return '<span class="pt-hearts">' + s + (t.hearts <= 0 ? ' <b class="hud-tired" title="ดาเมจ ×0.5 จนกว่าจะใช้การ์ดฟื้นฟู">😵 หมดแรง</b>' : '') +
@@ -23,8 +26,7 @@
     if (!it) return "";
     return '<div class="intent-bar ' + (it.good ? "is-good" : "is-bad") + '">' +
       '<span class="intent-ico">' + it.icon + '</span>' +
-      '<span><b>มอนเตรียม: ' + esc(it.name) + '</b><br>' + esc(it.desc) + '</span></div>' +
-      (t.shieldNeed ? '<div class="pt-shield">🛡️ ถ้าทั้งห้องตอบถูกอย่างน้อยครึ่ง ' + Math.round(t.shieldNeed * 100) + '% ขึ้นไป มอนทำอะไรใครไม่ได้</div>' : '');
+      '<span><b>มอนเตรียม: ' + esc(it.name) + '</b><br>' + esc(it.desc) + '</span></div>';
   }
 
   function ultBar(t, job) {
@@ -83,23 +85,29 @@
     return o;
   }
 
-  // What the cards, the intent and the class did to you this turn.
+  // What the cards and the intent did to you this turn.
   function revealLog(t, job) {
     var L = t.last, R = t.round, lines = [];
     if (!L) return "";
     if (L.ult) { var u = DH.ULTIMATES[L.ult]; lines.push(u.icon + ' <b>ท่าไม้ตาย ' + u.name + '!</b>'); }
     if (L.card) lines.push(DH.CARDS[L.card].icon + ' ใช้การ์ด <b>' + DH.CARDS[L.card].name + '</b>');
     if (L.pierced) lines.push('🔨 ทะลุการ์ดของมอนได้!');
-    if (R) {
-      lines.push(R.shield ? '🛡️ <b>โล่ทั้งห้อง!</b> ห้องตอบถูก ' + Math.round(R.shieldPct * 100) + '% มอนทำอะไรไม่ได้'
-                          : '💔 โล่ทั้งห้องไม่ขึ้น (ห้องตอบถูก ' + Math.round(R.shieldPct * 100) + '% ต้อง 70%)');
-      if (R.effect && R.effect.type === "heal") lines.push('💧 ' + esc(R.effect.why) + '! มอนฟื้นเลือด +' + R.effect.amount.toLocaleString());
+    if (R && R.effect && R.effect.type === "heal") {
+      lines.push('💧 ' + esc(R.effect.why) + '! มอนฟื้นเลือด +' + R.effect.amount.toLocaleString());
     }
-    if (L.lost) lines.push('💥 <b>เสีย ' + L.lost + ' หัวใจ</b>' + (L.nowExhausted ? ' · 😵 หมดแรงแล้ว ดาเมจเหลือครึ่งจนกว่าจะใช้การ์ดฟื้นฟู' : ''));
-    else if (L.protectedBy && L.protectedBy !== "class") lines.push({ shield: "🛡️ โล่ป้องกันไว้ ไม่เสียหัวใจ", fortress: "🏰 ป้อมปราการรับไว้", knight: "🛡️ พลังอัศวินกันข้อแรกที่ผิดไว้" }[L.protectedBy]);
+    if (!t.noHearts && L.lost) lines.push('💥 <b>เสีย ' + L.lost + ' หัวใจ</b>' + (L.nowExhausted ? ' · 😵 หมดแรงแล้ว ดาเมจเหลือครึ่งจนกว่าจะใช้การ์ดฟื้นฟู' : ''));
+    else if (L.protectedBy) {
+      var prot = {
+        shield: t.noHearts ? "🛡️ การ์ดโล่ป้องกันไว้" : "🛡️ โล่ป้องกันไว้ ไม่เสียหัวใจ",
+        fortress: "🏰 ป้อมปราการรับไว้",
+        knight: "🛡️ พลังอัศวินกันข้อแรกที่ผิดไว้"
+      }[L.protectedBy];
+      if (prot) lines.push(prot);
+    }
     if (L.stolen) lines.push('🫳 มอนขโมยการ์ด ' + DH.CARDS[L.stolen].icon + ' ' + DH.CARDS[L.stolen].name + ' ไป!');
-    if (L.exhausted && L.dmg > 0) lines.push('😵 หมดแรงอยู่ ดาเมจข้อนี้เหลือครึ่ง');
+    if (!t.noHearts && L.exhausted && L.dmg > 0) lines.push('😵 หมดแรงอยู่ ดาเมจข้อนี้เหลือครึ่ง');
     void job;
+    if (!lines.length) return "";
     return '<ul class="tactic-log">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join("") + '</ul>';
   }
 
