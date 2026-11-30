@@ -44,6 +44,7 @@
         '<div class="zb-progress">เลือกทำ ' + need + ' จาก ' + z.quests.length + ' เควส · ทำแล้ว <b>' + done.length + '/' + need + '</b>' +
           (bossReady ? ' · <b style="color:var(--gold)">บอสปลดล็อกแล้ว!</b>' : ' · ครบแล้วบอสประจำเขตจะปรากฏ') + '</div>' +
         '<div class="gh-quests zb-quests">' + cards + '</div>' +
+        (g.stageIdx === 0 && DH.Cutscene ? '<button type="button" class="btn-sec" id="btnReplayFilm" style="width:100%;margin-top:10px">🎬 ดูเรื่องเล่าตอนต้นอีกครั้ง</button>' : '') +
         '<button type="button" class="btn-pri" id="btnZoneBoss" style="width:100%;margin-top:12px"' + (bossReady ? '' : ' disabled') + '>' +
           (bossReady ? '🔥 ไปเผชิญ ' + DH.esc(st.name.split(" (")[0]) + ' ▶' : '🔒 บอส: ทำเควสอีก ' + (need - done.length) + ' อัน') + '</button>' +
       '</div>';
@@ -60,6 +61,12 @@
           DH.Cutscene.play(DH.CUTSCENES.questIntro(zone, zq, { name: c.name }), { hero: { look: c.look, job: c.job, name: c.name }, onDone: go });
         };
       });
+      var film = document.getElementById("btnReplayFilm");
+      if (film) film.onclick = function () {
+        if (DH.Cutscene.playing) return;
+        var c = DH.Game.getChar();
+        DH.Cutscene.play(DH.CUTSCENES.prologue({ name: c.name }), { hero: { look: c.look, job: c.job, name: c.name } });
+      };
       var boss = document.getElementById("btnZoneBoss");
       if (boss) boss.onclick = function () { DH.Game.startZoneBoss(); };
     }

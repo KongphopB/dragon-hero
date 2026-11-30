@@ -846,14 +846,16 @@
   }
 
   function storySeen() {
-    try { return localStorage.getItem("dh_story_seen") === "1"; } catch (e) { return false; }
+    // "dh_film_seen" (2026-11-30): the opening film replaced the old text pages, so players who saw those
+    // ("dh_story_seen") still get the film once.
+    try { return localStorage.getItem("dh_film_seen") === "1"; } catch (e) { return false; }
   }
 
   // Close the prologue: the hero walks out of the gate (the INTRO timer starts counting).
   function releaseIntro() {
     if (!g || g.phase !== "INTRO" || !g.introHold) return;
     g.introHold = false;
-    try { localStorage.setItem("dh_story_seen", "1"); } catch (e) { /* ignore */ }
+    try { localStorage.setItem("dh_film_seen", "1"); } catch (e) { /* ignore */ }
     // The opening film ends at the guild's quest board, so zones skip the walk out of the town gate.
     if (zoneOf(g.stageIdx)) { stopTimer(); enterZone(); return; }
     onRender();
