@@ -181,3 +181,103 @@ Check: a contact sheet image of all props, path in the update.
 - **Checks:** `file://` desktop + 390px full run with a win and a loss; classroom game with 20 bots; 0 console errors.
 
 **STOP** — the owner plays a full run and says if the guild feels alive.
+
+---
+
+# Milestone M2 — Boss scenes for the advisor demo (lead, 2026-12-03)
+The zone quests already play as short films. The zone bosses are still plain cards. Advisor demo ≈ 2026-12-07, so
+polish beats size. **Before T42:** read `handoff/BRIEF.md` → "READ FIRST" (the game changed a lot since T41), and the
+two newest lead entries in `handoff/UPDATES.md`.
+
+How films work (read once, all three tasks use it):
+- Player: `DH.Cutscene.play(steps, { hero: { look, job, name }, onDone })` in `js/ui/cutscene.js`. The comment at the
+  top of that file lists every step type (`bg, add, remove, face, walk, move, say, narr, emote, title, wait, shake, anim,
+  cam, fx, par`). `DH.Cutscene.playing` is true while a film runs.
+- Scripts: `js/data/cutscenes.js` returns arrays of steps. Copy the style of `questIntro`, `questOutro` and `rankUp`
+  (same file). Monsters on stage: `{ add: "boss", kind: "mon", ref: <monster object>, x, y: 19, size, face: "l" }`;
+  for a boss use the stage's own monster (`DH.STAGES.filter(s => s.monsterId === zone)[0]`, or `g.monster`), not `mini()`.
+- Backgrounds: `bg` keys from `js/data/scenes.js` (`farm` slime, `forest` goblin, `mountain` fenrir, `fortress` orc,
+  `volcano` dragon, `guild_hall`). NPC ids: `js/data/npcs.js` (`DH.NPCS.forStage(zone)` gives the zone's NPC).
+- Every `say`/`narr` line gets a `vo` id (e.g. `boss_slime_1`). Add each new line to `docs/story/voice-script.md`.
+- Thai for everything the player sees or hears. Lines short (≤ 2 subtitle lines on a 375px phone).
+- **Self-review rule (owner):** play every film yourself at desktop width and at 375px. Fix before marking done:
+  actors hidden behind subtitles, actors off screen, wrong background, a line too fast to read, a monster too small to
+  feel like a boss. The owner rejects anything that "looks cheap".
+
+## T42 [x] Check the new creator in the classroom phone page (size S)
+- Context: the creator (`js/ui/creator.js`, `css/creator.css`) was rebuilt on 2026-11-30 (UPDATES.md, newest lead
+  entry). The classroom phone page `classroom/play.html` uses the same code through `classroom/js/play.js`
+  `showCreator()`, which passes its own `title`, `intro`, `startLabel`, `assetBase: "../"`, and hides resume/timer/mute.
+- Steps:
+  1. `npm start` (server on port 8080). Open `http://localhost:8080/classroom/host.html` as the teacher, make a room.
+  2. Open `http://localhost:8080/classroom/play.html` in a 390px-wide view, join the room.
+  3. Check: the stage background loads (path uses `../assets/…`), the carousels scroll and pick, the info panel sits on
+     the right of the stage, nothing overflows the screen sideways.
+  4. Press start with no name → the toast "ตั้งชื่อก่อนนะ…" appears and the name box gets focus.
+  5. Type a name, press start → the hero appears on the teacher screen.
+  6. Use the "edit character" path (`editing`) → change tribe and hat, save → the teacher screen updates.
+  7. Repeat 2–5 once at desktop width.
+- Fix only layout/flow bugs you find there (CSS in `css/creator.css`, or `classroom/js/play.js`). Don't change the
+  creator's design or its six choices. Single-player (`index.html`) must look the same as now.
+- Done when: steps 1–7 pass, 0 console errors on both pages, `npm test` all passed, `python tools/stamp.py` clean.
+
+## T43 [ ] Boss intro and after-boss films for the 5 zone bosses (size M)
+**A. Boss intro** (all 5 zones: slime, goblin, fenrir, orc, dragon)
+- Where: `js/ui/screens/zone-board.js`, the `btnZoneBoss` handler (now just `DH.Game.startZoneBoss()`).
+- Change it to the same pattern as the quest cards just above it: play `DH.CUTSCENES.bossIntro(zone, { name })`, and in
+  `onDone` call `DH.Game.startZoneBoss()` then, if the phase is `"ENCOUNTER"`, `DH.Game.startQuestion()`.
+  If `DH.Cutscene` or `DH.CUTSCENES.bossIntro` is missing, just do the old call.
+- The film (8–14 steps): zone `bg`; hero walks in from the left; short `narr` of the place; `shake`; the boss pops in
+  on the right, big (`size` about 1.5–1.8); `title` "บอสเขต" with the boss name as `sub`; the boss says 1–2 lines; the
+  hero or the zone NPC answers with 1 line; the hero steps forward.
+- Lines: why this boss is here, from `docs/story/guild-story-draft.md` and the zone's `win`/`escape` lines in
+  `js/data/story.js` (e.g. the slime king's herd ate the farm because the forest burned). The boss never talks about
+  forces, angles, or which answer is right.
+- Boss names (already used in `rankUp`): ราชาสไลม์, ราชาก๊อบลิน, เฟนริล, จอมทัพออร์ค, แม่มังกร. The dragon zone boss is
+  the final boss (`m.isBoss`); its intro must feel bigger (longer shake, `cam` zoom).
+
+**B. After the boss falls** (zones 1–4; the dragon goes to T44)
+- Where: `js/ui/screens/stage-end.js`, scene `MON_DEFEAT`. Today, while `!g.afterBossDone`, it shows the card `#abCard`
+  (NPC portrait + `win` line + heart heal), and tapping calls `DH.Game.finishAfterBoss()`.
+- Change: in `bind`, when `MON_DEFEAT`, `!g.afterBossDone`, `DH.Cutscene` exists and no film is playing, play
+  `DH.CUTSCENES.bossDown(zone, { name, heal: g.bossHeal, hearts: g.hearts, max: g.maxHearts })`, with
+  `onDone: DH.Game.finishAfterBoss`. Keep the card in `html` as it is: it stays under the film and is the fallback.
+  Guard against playing twice (same idea as `lq.played` in `QUEST_DONE`: set a flag on `g` before playing).
+- The film (6–10 steps): zone `bg`; hero and boss face each other; the boss `anim` (wiggle/shiver), `fx` dust + sparkle,
+  then `remove` the boss; the zone NPC (`DH.NPCS.forStage(zone)`) walks in and says the stage `win` line split into
+  1–3 short lines; if `heal`, an `fx: "card"` "❤️ หัวใจ +1 (h/max)".
+- The card draft (pick 1 card) and "back to the guild" button after the film stay as now.
+
+**C. The boss escapes** (zones 1–4, phase `MON_ESCAPE`)
+- Same file, scene `MON_ESCAPE` shares the `MON_DEFEAT` code. Play `DH.CUTSCENES.bossFlee(zone, { name })` once
+  (flag on `g`), no `onDone` needed: the boss shakes, moves off to the right (`move`), the NPC worries with the
+  stage `escape` line (1–2 lines). The old card stays under it.
+
+**D. Data + checks**
+- Add `bossIntro`, `bossDown`, `bossFlee` to the `DH.CUTSCENES = {…}` export at the end of `js/data/cutscenes.js`.
+- Resume: reload the page in the middle of a boss fight and after it → `dh_solo_run` resumes, no film replays
+  (`MON_DEFEAT` with `afterBossDone` true must show the draft directly).
+- Tests: add a small "Boss films" suite to `tests/lab.test.js`: for each zone, the three functions return arrays
+  whose first step is a `bg` and every `say`/`narr` step has a `vo`.
+- Checks: `npm test`; in the browser (`python -m http.server 8090`, `http://localhost:8090/`) play zone 1: board →
+  2 quests → boss intro → win → after film → draft → guild. Then play zone 2's boss and lose on purpose (answer wrong
+  until it escapes) → flee film. Desktop and 375px. 0 console errors. `python tools/stamp.py`.
+
+## T44 [ ] Ending film after the dragon (size S)
+- Story: the mother dragon (แม่มังกร) only attacked because the orcs stole her egg. Winning = she calms down, gets her
+  egg back, flies home; the north forest grows back; the slimes go home (see `win` in `js/data/story.js` for dragon).
+  It is NOT a kill.
+- Where: `js/ui/screens/finale.js`, scene `VICTORY`. In `bind`, when `VICTORY` and a flag on `g` (e.g. `g.endingFilm`)
+  is not set: set it, then play `DH.CUTSCENES.ending({ name, rankFrom: g.rankFrom })`. The finale card under it stays as is.
+- The film (10–16 steps): `volcano` — the dragon `shiver`s then calms, the egg cage prop opens (`cage`, then `egg` if it
+  exists in `DH.PROP_SPRITES`, else skip the egg prop), the dragon takes the egg and leaves (`move` off screen up/right);
+  `narr` of the forest growing back; `bg: "guild_hall"` — Brun and Mew and NPCs met on the way (`squirrel_chief`,
+  `uncle_goat` …, only ids that exist in `js/data/npcs.js`) cheer (`anim hop`); Brun gives rank S
+  (`fx: "card"` "🪪 <name> · แรงก์ <rankFrom> → S" + `fx: "stamp"` "แรงก์ S"); closing `title` "จบภาคที่ 1" with
+  `sub` "ตำนานกิลด์นักผจญภัย · ยังมีต่อ…".
+- Add `ending` to the `DH.CUTSCENES` export. Add its lines to `docs/story/voice-script.md`.
+- Resume: reload on the finale → the film does not replay.
+- Checks: start a run, then in the console `DH.Game.newRun(4)` to jump to the dragon zone (no new URL hook); win the boss;
+  watch the film at desktop and 375px; Skip button works; `npm test`; `python tools/stamp.py`.
+
+**STOP** — the owner watches the boss films and the ending and says if they feel like an anime.

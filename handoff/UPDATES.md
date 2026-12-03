@@ -14,6 +14,23 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T42 — Check the new creator in the classroom phone page — DONE — 2026-12-03
+- Changed: handoff/{BRIEF.md,TASKS.md,UPDATES.md} (no code changes needed — creator & phone flow already clean)
+- Tests: npm test → all passed (twice: server + lab + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: `npm start` (`http://localhost:8080/classroom/host.html` + `classroom/play.html`) at 390×844 & 1280×800 — all 7 steps passed, 0 console/page/network errors: `../assets/bg/bg_plaza.webp` loaded, all 6 carousels scrolled/picked (‹ › arrows on desktop, swipe on 390px), info panel on right, 0 horizontal overflow (375px<=390px, 1265px<=1280px), empty-name toast+focus worked, submit & `plEdit` edit-character updated teacher lobby live
+- Decisions: Left `css/creator.css` & `classroom/js/play.js` untouched (8px sword-tip touch on translucent right info panel at 390px & desktop ‹ › button edges didn't clip content or hurt usability)
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T42: Check the new creator in the classroom phone page", incl. handoff/ lead edits)
+
+### Lead: character creator rebuilt to the owner's sketch — 2026-11-30 (commit 440c908, pushed to wip/guild-update)
+- `js/ui/creator.js` + `css/creator.css`: tabs and step nav removed. Big centred title "สร้างตัวละครของคุณ"; wide
+  town-square stage (shell widens to 1040px via `.solo-shell:has(> .cc-card)`), info panel overlaid on the right,
+  turn button top-left; name box + random/undo/mute under the stage; one horizontal card carousel per choice
+  (tribe, play style, outfit, eyes, hat, skin) with ‹ › arrows on desktop, swipe on phones.
+- Removed from the creator: breeds, parts, coat, hair, mouth/blush/beard, accessories, pets, weapons, all colours but skin.
+  Old saves keep those slots. "สุ่มทั้งหมด" rolls only the six choices; "สุ่มสีผิว" rolls skin only.
+- Checked desktop 1280px + 375px. Not checked: the classroom phone page (T42).
+
 ### Lead: cutscenes, contact-point FBD, difficulty curve — 2026-11-30
 - Owner review: no cutscenes, wrong backgrounds (shop sign in the slime field), text-page prologue, friction drawn from the
   centre, easy dragon questions. Fixed:
