@@ -263,7 +263,7 @@ How films work (read once, all three tasks use it):
   2 quests → boss intro → win → after film → draft → guild. Then play zone 2's boss and lose on purpose (answer wrong
   until it escapes) → flee film. Desktop and 375px. 0 console errors. `python tools/stamp.py`.
 
-## T44 [ ] Ending film after the dragon (size S)
+## T44 [x] Ending film after the dragon (size S)
 - Story: the mother dragon (แม่มังกร) only attacked because the orcs stole her egg. Winning = she calms down, gets her
   egg back, flies home; the north forest grows back; the slimes go home (see `win` in `js/data/story.js` for dragon).
   It is NOT a kill.

@@ -256,6 +256,7 @@
       rankFrom: null,
       rankTo: null,
       afterBossDone: false,
+      endingFilm: false,
       lastStageDefeated: false,
       questNotes: null,
       activeQuest: null,
@@ -676,6 +677,7 @@
         g.rankFrom = g.rank || "B";
         g.rank = "S";
         g.rankTo = "S";
+        g.endingFilm = false;
         g.phase = "VICTORY";
         g.result = "win";
         DH.SFX.win();

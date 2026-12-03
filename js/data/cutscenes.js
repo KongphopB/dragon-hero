@@ -423,9 +423,75 @@ window.DH = window.DH || {};
     return s;
   }
 
+  // ---------------------------------------------------------------- ending film after calming the dragon (T44)
+  function ending(ctx) {
+    ctx = ctx || {};
+    var n = ctx.name || "นักผจญภัย";
+    var rf = ctx.rankFrom || "B";
+    var props = DH.PROP_SPRITES || {};
+    var eggProp = props.egg ? "egg" : (props.dragon_egg ? "dragon_egg" : null);
+    var npcList = (DH.NPCS && DH.NPCS.list) || {};
+    var crowd = [
+      { id: "uncle_goat", x: 11, face: "r" },
+      { id: "squirrel_chief", x: 21, face: "r" },
+      { id: "cheche", x: 31, face: "r" },
+      { id: "brun", x: 64, face: "l" },
+      { id: "mew", x: 76, face: "l" },
+      { id: "silver_fox", x: 88, face: "l" }
+    ].filter(function (c) { return !!npcList[c.id]; });
+
+    var openCage = [{ remove: "cage" }, { fx: "sparkle", x: 50, y: 38 }];
+    if (eggProp) openCage.push({ add: "egg", kind: "prop", ref: eggProp, x: 50, y: 12, size: 0.9 });
+
+    var flyAway = [
+      { face: "dragon", dir: "l" },
+      { move: "dragon", to: 124, y: 74, ms: 1600 },
+      { fx: "sparkle", x: 64, y: 38 }
+    ];
+    if (eggProp) flyAway.push({ move: "egg", to: 114, y: 66, ms: 1600 });
+
+    var clearVolcano = [{ bg: "guild_hall" }, { remove: "dragon" }, { remove: "hero" }];
+    if (eggProp) clearVolcano.push({ remove: "egg" });
+
+    var addCrowd = crowd.map(function (c) {
+      return { add: c.id, kind: "npc", ref: c.id, x: c.x, face: c.face };
+    });
+    addCrowd.push({ add: "hero", kind: "hero", x: -8, face: "r" });
+
+    var cheer = crowd.map(function (c) { return { anim: c.id, name: "hop", ms: 650 }; });
+    cheer.push({ fx: "sparkle", x: 45, y: 46 });
+
+    return [
+      { bg: "volcano" },
+      { par: [
+        { add: "hero", kind: "hero", x: 26, face: "r" },
+        { add: "dragon", kind: "mon", ref: bossRef("dragon"), name: BOSS_NAME.dragon, x: 74, y: 12, size: BOSS_SIZE.dragon, face: "r" },
+        { add: "cage", kind: "prop", ref: "cage", x: 50, y: 38 }
+      ] },
+      { anim: "dragon", name: "shiver", ms: 850 },
+      { narr: "แม่มังกรหมดแรงสู้ ลมหายใจเพลิงค่อย ๆ สงบลง…", vo: "ending_1" },
+      { par: [{ walk: "hero", to: 41, ms: 850 }, { emote: "hero", icon: "🔓", wait: 400 }] },
+      { par: openCage },
+      { par: [{ move: "dragon", to: 62, ms: 800 }, { emote: "dragon", icon: "❤️", wait: 400 }] },
+      { narr: "เจ้าปลดกรงวางไข่คืนตรงหน้า แม่มังกรโอบลูกไว้แนบอกอย่างแผ่วเบา", vo: "ending_2" },
+      { par: flyAway },
+      { narr: "แม่มังกรคาบไข่บินกลับรัง ป่าทางเหนือเริ่มงอกใหม่ และฝูงสไลม์ก็ค่อย ๆ ไหลกลับบ้าน", vo: "ending_3" },
+      { par: clearVolcano },
+      { par: addCrowd },
+      { walk: "hero", to: 45, ms: 1300 },
+      { par: cheer },
+      { say: "mew", text: "ยินดีต้อนรับกลับกิลด์จ้ะ! ทุกคนมารอแสดงความยินดีกันเต็มเลย!", vo: "ending_4" },
+      { say: "brun", text: "เจ้าไม่ได้ชนะเพราะดาบ แต่เพราะมองออกว่าแรงไหนกระทำกับอะไร", vo: "ending_5" },
+      { say: "brun", text: "ยินดีด้วย " + n + " — นักผจญภัยแรงก์ S ของเมืองลมอุ่น!", vo: "ending_6" },
+      { fx: "card", text: "🪪 " + n + " · แรงก์ " + rf + " → S", x: 50, y: 66, ms: 3200, wait: 600 },
+      { fx: "stamp", text: "แรงก์ S", x: 66, y: 58, ms: 2600, wait: 1500 },
+      { title: "จบภาคที่ 1", sub: "ตำนานกิลด์นักผจญภัย · ยังมีต่อ…", ms: 3400 }
+    ];
+  }
+
   DH.CUTSCENES = {
     prologue: prologue, questIntro: questIntro, questOutro: questOutro,
     bossIntro: bossIntro, bossDown: bossDown, bossFlee: bossFlee,
-    rankUp: rankUp, quests: Q
+    rankUp: rankUp, ending: ending, quests: Q
   };
 })();

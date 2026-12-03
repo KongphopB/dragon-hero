@@ -34,9 +34,17 @@
 
     bind: function (g) {
       var el = document.getElementById("btnNext");
-      if (!el) return;
-      el.onclick = DH.Game.goSummary;
+      if (el) el.onclick = DH.Game.goSummary;
       if (g.phase === "DEFEAT") K.setDashDistance();
+      if (g.phase === "VICTORY" && !g.lab && !g.endingFilm && DH.Cutscene && DH.CUTSCENES && DH.CUTSCENES.ending && !DH.Cutscene.playing) {
+        var c = DH.Game.getChar();
+        g.endingFilm = true;
+        DH.Game.saveRun(true);
+        DH.Cutscene.play(
+          DH.CUTSCENES.ending({ name: c.name, rankFrom: g.rankFrom || "B" }),
+          { hero: { look: c.look, job: c.job, name: c.name } }
+        );
+      }
     }
   });
 })(window);

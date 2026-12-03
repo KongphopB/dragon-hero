@@ -941,6 +941,18 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     const dragonIntro = C.bossIntro("dragon", { name: "เทส" });
     ok(flatSteps(dragonIntro).some((s) => s && s.cam && s.cam.zoom > 1),
       "T43: dragon bossIntro uses camera zoom for a bigger final-boss feel");
+
+    // T44: Ending film after calming the dragon
+    ok(typeof C.ending === "function", "T44: DH.CUTSCENES exports ending");
+    const end = C.ending({ name: "เทส", rankFrom: "B" });
+    const flatEnd = flatSteps(end);
+    ok(checkSteps(end) && end[0].bg === "volcano", "T44: ending starts with volcano bg and every say/narr has vo");
+    ok(flatEnd.some((s) => s && s.bg === "guild_hall"), "T44: ending transitions to guild_hall for celebration");
+    ok(flatEnd.some((s) => s && s.fx === "card" && /B → S/.test(s.text || ""))
+      && flatEnd.some((s) => s && s.fx === "stamp" && s.text === "แรงก์ S"),
+      "T44: ending shows Rank B -> S card and Rank S stamp");
+    ok(end[end.length - 1] && end[end.length - 1].title === "จบภาคที่ 1",
+      "T44: ending closes with 'จบภาคที่ 1' title card");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

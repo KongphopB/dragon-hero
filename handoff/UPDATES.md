@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T44 — Ending film after the dragon — DONE — 2026-12-04
+- Changed: js/data/cutscenes.js, js/ui/screens/finale.js, js/core/game.js, docs/story/voice-script.md, tests/lab.test.js, index.html, preview.html
+- Tests: npm test → all passed (server + lab incl. 5 T44 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: n/a (skipped browser checks per owner rule 2026-12-04; owner plays at STOP)
+- Decisions: Egg prop dynamically resolves `egg` or `dragon_egg` in `DH.PROP_SPRITES` (skips cleanly if absent); cheering guild crowd filters against `DH.NPCS.list` (6 NPCs spaced evenly left/right); `g.endingFilm` persisted via `saveRun(true)` before playing so reloading `VICTORY` does not replay
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T44: Ending film after the dragon")
+
 ### T43 — Boss intro and after-boss films for the 5 zone bosses — DONE — 2026-12-03
 - Changed: js/data/cutscenes.js, js/ui/cutscene.js, js/ui/screens/{zone-board,stage-end}.js, js/core/game.js, docs/story/voice-script.md, tests/lab.test.js, index.html
 - Tests: npm test → all passed (twice: server + lab incl. 22 new Boss films checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
