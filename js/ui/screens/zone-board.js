@@ -68,7 +68,17 @@
         DH.Cutscene.play(DH.CUTSCENES.prologue({ name: c.name }), { hero: { look: c.look, job: c.job, name: c.name } });
       };
       var boss = document.getElementById("btnZoneBoss");
-      if (boss) boss.onclick = function () { DH.Game.startZoneBoss(); };
+      if (boss) boss.onclick = function () {
+        var g = DH.Game.getState();
+        var zone = DH.STAGES[g.stageIdx].monsterId;
+        function go() {
+          DH.Game.startZoneBoss();
+          if (DH.Game.getState() && DH.Game.getState().phase === "ENCOUNTER") DH.Game.startQuestion();
+        }
+        if (!DH.Cutscene || !DH.CUTSCENES || !DH.CUTSCENES.bossIntro || DH.Cutscene.playing) return go();
+        var c = DH.Game.getChar();
+        DH.Cutscene.play(DH.CUTSCENES.bossIntro(zone, { name: c.name }), { hero: { look: c.look, job: c.job, name: c.name }, onDone: go });
+      };
     }
   });
 })(window);

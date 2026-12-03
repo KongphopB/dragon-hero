@@ -221,7 +221,7 @@ How films work (read once, all three tasks use it):
   creator's design or its six choices. Single-player (`index.html`) must look the same as now.
 - Done when: steps 1–7 pass, 0 console errors on both pages, `npm test` all passed, `python tools/stamp.py` clean.
 
-## T43 [ ] Boss intro and after-boss films for the 5 zone bosses (size M)
+## T43 [x] Boss intro and after-boss films for the 5 zone bosses (size M)
 **A. Boss intro** (all 5 zones: slime, goblin, fenrir, orc, dragon)
 - Where: `js/ui/screens/zone-board.js`, the `btnZoneBoss` handler (now just `DH.Game.startZoneBoss()`).
 - Change it to the same pattern as the quest cards just above it: play `DH.CUTSCENES.bossIntro(zone, { name })`, and in

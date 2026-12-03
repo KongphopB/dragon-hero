@@ -172,7 +172,6 @@
       var p = st.vo || st.speak ? DH.Voice.speak(st.speak || st.title, "narr", st.vo) : Promise.resolve();
       return Promise.all([p, sleep(st.ms || 2400, run)]).then(function () { t.classList.remove("on"); return sleep(500, run); });
     }
-    if (st.wait) return sleep(st.wait, run);
     if (st.shake) { R.classList.add("cs-shake"); return sleep(st.shake, run).then(function () { R.classList.remove("cs-shake"); }); }
     if (st.anim) {
       var aa = run.actors[st.anim];
@@ -192,6 +191,7 @@
       setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, st.ms || 1600);
       return sleep(st.wait || 0, run);
     }
+    if (st.wait) return sleep(st.wait, run);
     return Promise.resolve();
   }
 

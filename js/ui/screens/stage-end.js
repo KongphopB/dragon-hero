@@ -79,6 +79,23 @@
       document.querySelectorAll("[data-draft]").forEach(function (b) {
         b.onclick = function () { DH.Game.pickDraft(b.dataset.draft); };
       });
+      if (gg && !gg.lab && DH.Cutscene && DH.CUTSCENES && !DH.Cutscene.playing) {
+        var c = DH.Game.getChar();
+        var heroOpt = { look: c.look, job: c.job, name: c.name };
+        var zone = gg.monster && gg.monster.id;
+        if (gg.phase === "MON_DEFEAT" && !gg.afterBossDone && !gg.bossDownPlayed && DH.CUTSCENES.bossDown) {
+          gg.bossDownPlayed = true;
+          DH.Game.saveRun(true);
+          DH.Cutscene.play(
+            DH.CUTSCENES.bossDown(zone, { name: c.name, heal: gg.bossHeal, hearts: gg.hearts, max: gg.maxHearts }),
+            { hero: heroOpt, onDone: DH.Game.finishAfterBoss }
+          );
+        } else if (gg.phase === "MON_ESCAPE" && !gg.bossFleePlayed && DH.CUTSCENES.bossFlee) {
+          gg.bossFleePlayed = true;
+          DH.Game.saveRun(true);
+          DH.Cutscene.play(DH.CUTSCENES.bossFlee(zone, { name: c.name }), { hero: heroOpt });
+        }
+      }
     }
   });
 

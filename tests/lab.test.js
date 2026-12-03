@@ -905,5 +905,43 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T41: defeating the dragon promotes rank B->S on VICTORY");
   });
 
+  // T43: Boss intro, after-boss win, and boss flee films for all 5 zones
+  suite("Boss films (T43)", [
+    "js/data/stages.js", "js/data/story.js", "js/data/npcs.js",
+    "js/data/zones.js", "js/data/cutscenes.js"
+  ], (DH) => {
+    const zones = ["slime", "goblin", "fenrir", "orc", "dragon"];
+    const C = DH.CUTSCENES;
+    ok(typeof C.bossIntro === "function" && typeof C.bossDown === "function" && typeof C.bossFlee === "function",
+      "T43: DH.CUTSCENES exports bossIntro, bossDown, and bossFlee");
+
+    const checkSteps = (steps) => {
+      if (!Array.isArray(steps) || !steps.length || !steps[0].bg) return false;
+      const walk = (arr) => arr.every((s) => {
+        if (!s) return true;
+        if (s.par) return walk(s.par);
+        if (s.say || s.narr) return typeof s.vo === "string" && s.vo.trim().length > 0;
+        return true;
+      });
+      return walk(steps);
+    };
+
+    const flatSteps = (arr) => arr.reduce((out, s) => out.concat(s && s.par ? flatSteps(s.par) : [s]), []);
+    zones.forEach((z) => {
+      const intro = C.bossIntro(z, { name: "เทส" });
+      const down = C.bossDown(z, { name: "เทส", heal: true, hearts: 3, max: 3 });
+      const flee = C.bossFlee(z, { name: "เทส" });
+      ok(checkSteps(intro), "T43: bossIntro('" + z + "') starts with bg and every say/narr has vo");
+      ok(checkSteps(down), "T43: bossDown('" + z + "') starts with bg and every say/narr has vo");
+      ok(checkSteps(flee), "T43: bossFlee('" + z + "') starts with bg and every say/narr has vo");
+      ok(flatSteps(down).some((s) => s && s.fx === "card" && /หัวใจ/.test(s.text || "")),
+        "T43: bossDown('" + z + "') with heal=true shows heart heal card");
+    });
+
+    const dragonIntro = C.bossIntro("dragon", { name: "เทส" });
+    ok(flatSteps(dragonIntro).some((s) => s && s.cam && s.cam.zoom > 1),
+      "T43: dragon bossIntro uses camera zoom for a bigger final-boss feel");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

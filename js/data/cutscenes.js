@@ -202,6 +202,204 @@ window.DH = window.DH || {};
 
   // Back at the guild after a zone boss: Chief Brun stamps the new rank.
   var BOSS_NAME = { slime: "ราชาสไลม์", goblin: "ราชาก๊อบลิน", fenrir: "เฟนริล", orc: "จอมทัพออร์ค", dragon: "แม่มังกร" };
+  var ZONE_BG = { slime: "farm", goblin: "forest", fenrir: "mountain", orc: "fortress", dragon: "volcano" };
+  var BOSS_SIZE = { slime: 1.48, goblin: 1.48, fenrir: 1.55, orc: 1.55, dragon: 1.65 };
+
+  function bossRef(zone) {
+    var st = (DH.STAGES || []).filter(function (s) { return s.monsterId === zone; })[0] || (DH.STAGES && DH.STAGES[0]) || { monsterId: zone, sprite: "" };
+    return Object.assign({ id: st.monsterId || zone }, st, { name: BOSS_NAME[zone] || st.name });
+  }
+
+  function zoneNpcList(zone, flee) {
+    if (flee && zone === "fenrir") return ["cheche"];
+    var info = DH.NPCS && DH.NPCS.forStage ? DH.NPCS.forStage(zone) : null;
+    if (!info || !info.members || !info.members.length) return ["mew"];
+    return info.members.map(function (m) { return m.id; });
+  }
+
+  // ---------------------------------------------------------------- zone boss intro (all 5 zones)
+  function bossIntro(zone, ctx) {
+    var n = (ctx && ctx.name) || "นักผจญภัย";
+    var bg = ZONE_BG[zone] || "farm";
+    var bName = BOSS_NAME[zone] || "บอสเขต";
+    var sz = BOSS_SIZE[zone] || 1.6;
+    var isDragon = zone === "dragon";
+    var D = {
+      slime: {
+        npc: "uncle_goat",
+        narr: "กลางทุ่งเมือกท้ายฟาร์ม พื้นดินสั่นสะเทือนอย่างรุนแรง!",
+        boss: ["ป่าทางเหนือไหม้หมดแล้ว… ฝูงข้าหิวโซ ข้าไม่ยอมถอยจากแปลงผักนี้!"],
+        reply: ["npc", "นั่นไงหัวโจกตัวใหญ่! ช่วยไล่มันไปจากฟาร์มที นักผจญภัย!"]
+      },
+      goblin: {
+        npc: "squirrel_chief",
+        narr: "ลึกเข้าไปในป่ากับดัก เสียงหัวเราะแหลมดังก้องลงมาจากยอดสน",
+        boss: ["ฮิฮิ! เกล็ดแดงจากทางเหนือขายได้ราคาดี ใครขวางข้าจะจับแขวนให้หมด!"],
+        reply: ["npc", "เจ้านั่นแหละที่ตัดเชือกหมู่บ้านเรา ระวังกับดักของมันด้วยนะ!"]
+      },
+      fenrir: {
+        npc: "",
+        narr: "ลมหิมะพัดกระหน่ำหน้าทางขึ้นยอดเขา เสียงคำรามก้องสะท้อนไปทั่วหุบผา",
+        boss: ["แกร๊วว… กลับไปซะ! ทางเหนือมีแต่เปลวไฟ ข้าจะไม่ให้ใครผ่านไปตาย!"],
+        reply: ["narr", "ดวงตาของเฟนริลเต็มไปด้วยความกลัว แต่ต้องผ่านไปช่วยปาร์ตี้ดาบเงินให้ได้!"]
+      },
+      orc: {
+        npc: "brun",
+        narr: "ประตูเหล็กกลางป้อมทุ่งเถ้าเปิดออก เสียงเครื่องจักรศึกดังสนั่น",
+        boss: ["ไข่มังกรใบนี้คือกุญแจของข้า! ตราบใดที่ข้าถือมันไว้ มังกรก็ต้องฟังข้า!"],
+        reply: ["npc", "ออร์คโง่เอ๊ย… เจ้าขโมยไข่มาทำลายทั้งเมือง! ลุยเลย " + n + "!"]
+      },
+      dragon: {
+        npc: "brun",
+        narr: "เหนือบ่อลาวา กรงไข่มังกรห้อยต่องแต่งท่ามกลางเปลวไฟร้อนระอุ",
+        boss: [
+          "คืนลูกข้ามา!! ใครก็ตามที่เข้าใกล้ จะถูกเผาเป็นเถ้า!",
+          "โฮกกก!! พวกเจ้าเอาไข่ของข้าไปซ่อนไว้ที่ไหน!!"
+        ],
+        reply: ["npc", "นางคลั่งจนไม่ฟังใครแล้ว! ทำให้แม่มังกรสงบลง แล้วเราค่อยคืนไข่ให้!"]
+      }
+    }[zone] || {};
+
+    var s = [{ bg: bg }];
+    if (D.npc) s.push({ add: "npc", kind: "npc", ref: D.npc, x: 16, face: "r" });
+    s.push({ add: "hero", kind: "hero", x: -8 }, { walk: "hero", to: D.npc ? 31 : 28, ms: 1600 });
+    if (D.narr) s.push({ narr: D.narr, vo: "boss_" + zone + "_in_0" });
+    if (isDragon) {
+      s.push({ par: [{ shake: 1200 }, { cam: { zoom: 1.1, x: -4 }, ms: 1200 }] });
+    } else {
+      s.push({ shake: 700 });
+    }
+    // Monster sprites already face left natively, so face:"r" keeps them facing the hero without mirroring.
+    s.push({
+      par: [
+        { add: "boss", kind: "mon", ref: bossRef(zone), name: bName, x: isDragon ? 72 : 74, y: 12, size: sz, face: "r" },
+        { fx: "dust", x: isDragon ? 72 : 74, y: 14 }
+      ]
+    });
+    s.push({ title: isDragon ? "บอสใหญ่ · สอบแรงก์ S" : "บอสเขต", sub: bName, ms: isDragon ? 2400 : 2000 });
+    (D.boss || []).forEach(function (line, i) {
+      s.push({ say: "boss", text: line, vo: "boss_" + zone + "_in_" + (i + 1) });
+    });
+    if (isDragon) s.push({ cam: { zoom: 1, x: 0 }, ms: 600 });
+    if (D.reply) {
+      var rVo = "boss_" + zone + "_in_" + ((D.boss || []).length + 1);
+      s.push(D.reply[0] === "narr"
+        ? { narr: D.reply[1], vo: rVo }
+        : { say: D.reply[0], text: D.reply[1], vo: rVo });
+    }
+    s.push({ par: [{ walk: "hero", to: D.npc ? 42 : 39, ms: 850 }, { emote: "hero", icon: isDragon ? "🔥" : "⚔️", wait: 400 }] });
+    return s;
+  }
+
+  // ---------------------------------------------------------------- after-boss film (zones 1-4; dragon uses ending)
+  function bossDown(zone, ctx) {
+    ctx = ctx || {};
+    var bg = ZONE_BG[zone] || "farm";
+    var bName = BOSS_NAME[zone] || "บอสเขต";
+    var sz = BOSS_SIZE[zone] || 1.6;
+    var npcs = zoneNpcList(zone, false);
+    var LINES = {
+      slime: [
+        "ราชาสไลม์ยอมพาฝูงถอยไปกินหญ้าที่ทุ่งร้างแล้ว!",
+        "ฟาร์มของข้ารอดแล้ว ขอบใจเจ้ามาก กิลด์ต้องเลื่อนแรงก์ให้เจ้าแน่!"
+      ],
+      goblin: [
+        "ราชาก๊อบลินร่วงจากกับดักตัวเอง ชาวบ้านกระรอกปลอดภัยทุกคน!",
+        "เกล็ดแดงที่ตกอยู่นี่ทั้งอุ่นทั้งใหญ่… มันต้องมาจากทางเหนือแน่ ๆ"
+      ],
+      fenrir: [
+        "เฟนริลสงบลงแล้วพาเจ้ามาเจอพวกเราในซอกหิน… ขอบใจที่ช่วยลากลงเขา",
+        "รีบกลับไปบอกหัวหน้าบรุนเถอะ… แม่มังกรเพลิงทางเหนือตื่นแล้ว!"
+      ],
+      orc: [
+        "เครื่องจักรสงครามพังหมดแล้ว จอมทัพออร์คทรุดลงต่อหน้าเจ้า!",
+        "แต่ลูกน้องมันหอบไข่มังกรหนีไปทางภูเขาไฟแล้ว รีบตามไป!"
+      ],
+      dragon: [
+        "แม่มังกรสงบลงและได้ไข่คืนแล้ว สันติสุขกลับคืนสู่เมืองลมอุ่น!"
+      ]
+    }[zone] || ["จัดการบอสได้สำเร็จแล้ว!"];
+
+    var s = [
+      { bg: bg },
+      { add: "hero", kind: "hero", x: 34, face: "r" },
+      { add: "boss", kind: "mon", ref: bossRef(zone), name: bName, x: 74, y: 12, size: sz, face: "r" },
+      { par: [{ anim: "boss", name: "shiver", ms: 800 }, { shake: 450 }] },
+      { par: [{ fx: "dust", x: 74, y: 14 }, { fx: "sparkle", x: 72, y: 34 }] },
+      { remove: "boss" },
+      { wait: 350 }
+    ];
+    if (npcs.length === 1) {
+      s.push({ add: "npc", kind: "npc", ref: npcs[0], x: 108, face: "l" },
+        { walk: "npc", to: 66, ms: 1500, thenFace: "l" },
+        { anim: "npc", name: "hop", ms: 550 });
+    } else {
+      var walkSteps = [];
+      npcs.forEach(function (ref, i) {
+        var id = i === 0 ? "npc" : "npc" + i;
+        s.push({ add: id, kind: "npc", ref: ref, x: 106 + i * 12, face: "l" });
+        walkSteps.push({ walk: id, to: 62 + i * 12, ms: 1500 + i * 200, thenFace: "l" });
+      });
+      s.push({ par: walkSteps });
+    }
+    LINES.forEach(function (line, i) {
+      s.push({ say: "npc", text: line, vo: "boss_" + zone + "_down_" + (i + 1) });
+    });
+    if (ctx.heal) {
+      s.push({ par: [
+        { fx: "card", text: "❤️ หัวใจ +1 (" + (ctx.hearts || 0) + "/" + (ctx.max || 3) + ")", x: 50, y: 62, ms: 2600, wait: 2000 },
+        { fx: "sparkle", x: 34, y: 38, ms: 1600 }
+      ] });
+    }
+    return s;
+  }
+
+  // ---------------------------------------------------------------- boss escapes film (zones 1-4)
+  function bossFlee(zone, ctx) {
+    var bg = ZONE_BG[zone] || "farm";
+    var bName = BOSS_NAME[zone] || "บอสเขต";
+    var sz = BOSS_SIZE[zone] || 1.6;
+    var npcRef = zoneNpcList(zone, true)[0];
+    var LINES = {
+      slime: [
+        "ราชาสไลม์ไหลหนีไปพร้อมฝูง ทิ้งทางเมือกยาวเหยียดเลย!",
+        "มันขู่ว่าจะกลับมากินใหม่… รีบกลับกิลด์ไปตั้งหลักกันเถอะ"
+      ],
+      goblin: [
+        "ราชาก๊อบลินโหนเชือกหนีขึ้นยอดไม้พร้อมถุงเกล็ดแดงไปแล้ว!",
+        "มันบอกทางเหนือยังมีอีกเพียบ… เรื่องนี้ไม่ธรรมดาแน่ ๆ"
+      ],
+      fenrir: [
+        "เฟนริลกระโจนหนีขึ้นเขาไปแล้ว! ดูไกล ๆ สิ มีควันดำจากป่าที่ไหม้!",
+        "ต้องมีใครสักคนรู้ว่าเกิดอะไรขึ้น รีบกลับไปรายงานกิลด์เถอะ"
+      ],
+      orc: [
+        "จอมทัพออร์คขี่เครื่องจักรที่เหลือหนีไปทางภูเขาไฟพร้อมไข่มังกรแล้ว!",
+        "รีบตามมันไปที่รังมังกร อย่าให้มันใช้ไข่บังคับแม่มังกรได้เด็ดขาด!"
+      ],
+      dragon: [
+        "แม่มังกรบินกลับเข้าถ้ำลาวาไปแล้ว ต้องเตรียมตัวให้พร้อมกว่านี้!"
+      ]
+    }[zone] || ["บอสหนีไปได้แล้ว รีบกลับกิลด์ไปตั้งหลักกันเถอะ!"];
+
+    var s = [
+      { bg: bg },
+      { add: "hero", kind: "hero", x: 34, face: "r" },
+      { add: "boss", kind: "mon", ref: bossRef(zone), name: bName, x: 72, y: 12, size: sz, face: "r" },
+      { par: [{ shake: 500 }, { anim: "boss", name: "shiver", ms: 500 }] },
+      { face: "boss", dir: "l" },
+      { par: [{ move: "boss", to: 122, ms: 1300 }, { fx: "dust", x: 74, y: 14 }] },
+      { remove: "boss" },
+      { add: "npc", kind: "npc", ref: npcRef, x: -8, face: "r" },
+      { walk: "npc", to: 18, ms: 1200, thenFace: "r" },
+      { emote: "npc", icon: "😰", wait: 350 }
+    ];
+    LINES.forEach(function (line, i) {
+      s.push({ say: "npc", text: line, vo: "boss_" + zone + "_flee_" + (i + 1) });
+    });
+    return s;
+  }
+
   function rankUp(zone, from, to, ctx) {
     var promoted = from !== to;
     var s = [
@@ -225,5 +423,9 @@ window.DH = window.DH || {};
     return s;
   }
 
-  DH.CUTSCENES = { prologue: prologue, questIntro: questIntro, questOutro: questOutro, rankUp: rankUp, quests: Q };
+  DH.CUTSCENES = {
+    prologue: prologue, questIntro: questIntro, questOutro: questOutro,
+    bossIntro: bossIntro, bossDown: bossDown, bossFlee: bossFlee,
+    rankUp: rankUp, quests: Q
+  };
 })();

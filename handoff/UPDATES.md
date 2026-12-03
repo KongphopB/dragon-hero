@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T43 — Boss intro and after-boss films for the 5 zone bosses — DONE — 2026-12-03
+- Changed: js/data/cutscenes.js, js/ui/cutscene.js, js/ui/screens/{zone-board,stage-end}.js, js/core/game.js, docs/story/voice-script.md, tests/lab.test.js, index.html
+- Tests: npm test → all passed (twice: server + lab incl. 22 new Boss films checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: `http://localhost:8090/` at 1280×800 & 375×812 — Zone 1 full loop (board → 2 quests → bossIntro → mid-battle reload no replay → win + heal → bossDown + ❤️ heal card → draft reload no replay → guild), Zone 2 bossFlee + reload no replay, plus visual check of all 5 bosses (incl. dragon zoom/shake & Fenrir 3 Silver Sword NPCs); 0 console/page errors
+- Decisions: Fixed 3 visual bugs caught in self-review: (1) monster sprites natively face left so bosses use `face:"r"` (and flip right when fleeing), (2) boss `y:12` + tuned `BOSS_SIZE` (`1.48–1.65`) for 375px headroom, (3) moved `if (st.wait)` below `if (st.fx)` in `js/ui/cutscene.js` so `fx: "card"`/`"stamp"` with `wait:` render instead of being swallowed
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T43: Boss intro and after-boss films for the 5 zone bosses")
+
 ### T42 — Check the new creator in the classroom phone page — DONE — 2026-12-03
 - Changed: handoff/{BRIEF.md,TASKS.md,UPDATES.md} (no code changes needed — creator & phone flow already clean)
 - Tests: npm test → all passed (twice: server + lab + mastery); stamp: ok (`all stamps up to date`, 0 warnings)

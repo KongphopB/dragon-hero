@@ -692,6 +692,7 @@
       g.extraDraft = 0;
       g.draft = drawDraft(Math.min(DH.ALL_CARDS.length, draftN));
       g.afterBossDone = !!g.lab;
+      g.bossDownPlayed = false;
       g.lastStageDefeated = true;
       g.phase = "MON_DEFEAT";
       onRender();
@@ -701,6 +702,7 @@
       if (m.isBoss) { g.phase = "DEFEAT"; g.result = "lose"; DH.SFX.lose(); onRender(); return; }
       g.bossBonusHp += m.hp;
       g.lastStageDefeated = false;
+      g.bossFleePlayed = false;
       g.phase = "MON_ESCAPE";
       onRender();
       return;
