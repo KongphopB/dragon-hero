@@ -337,7 +337,8 @@
       }
       later(t + 150, function () {
         var mon = K.$("hgWorld").querySelector(".monster-obj");
-        var hasHeal = !!(b.effect && b.effect.type === "heal" && m.hp > 0);
+        var healAmt = (b.healed != null) ? b.healed : (b.effect && b.effect.type === "heal" ? b.effect.amount : 0);
+        var hasHeal = !!(b.effect && b.effect.type === "heal" && m.hp > 0 && healAmt > 0);
         if (hasHeal && b.hpAfterHit != null) barWithHp(v, b.hpAfterHit);
         else K.bar(v);
         if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
@@ -355,7 +356,7 @@
         if (hasHeal) {
           later(700, function () {
             var monNow = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
-            if (monNow) K.pop(monNow, "+" + b.effect.amount.toLocaleString() + " 💧", "is-heal");
+            if (monNow) K.pop(monNow, "+" + healAmt.toLocaleString() + " 💧", "is-heal");
             var fill = K.$("hgHp") && K.$("hgHp").querySelector(".hg-hp-track i");
             if (fill) {
               fill.classList.add("is-heal-flash");
@@ -363,7 +364,7 @@
             }
             K.bar(v);
             var whyNote = b.effect.why === "ฟื้นตัว" ? "ทั้งห้องตอบถูกครบไม่ถึงครึ่ง" : "ทั้งห้องทำดาเมจไม่ถึงเป้า";
-            K.caption('💧 <b>' + K.esc(b.effect.why || "ฟื้นตัว") + '!</b> ' + whyNote + ' · มอนฟื้น +' + b.effect.amount.toLocaleString() + ' HP' +
+            K.caption('💧 <b>' + K.esc(b.effect.why || "ฟื้นตัว") + '!</b> ' + whyNote + ' · มอนฟื้น +' + healAmt.toLocaleString() + ' HP' +
               '<span>มอนสเตอร์เหลือ HP ' + m.hp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในด่านนี้</span>',
               "is-warn");
           });

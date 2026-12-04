@@ -403,6 +403,7 @@ function battle(room) {
   if (eff && eff.type === "heal" && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + eff.amount);
   g.battle.hpBefore = hpBefore;
   g.battle.hpAfterHit = hpAfterHit;
+  g.battle.healed = m.hp - hpAfterHit;
   if (m.isBoss) {
     m.phase = bossPhase(m);
     g.battle.phaseUp = m.phase > before && m.hp > 0 ? m.phase : 0;
@@ -683,6 +684,7 @@ function playerView(room, p) {
       protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0
     };
     v.effect = g.battle.effect;
+    v.healed = g.battle.healed;
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
   if (ph === "BATTLE" || ph === "BOARD") {

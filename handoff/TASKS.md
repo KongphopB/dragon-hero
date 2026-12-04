@@ -517,3 +517,21 @@ Fix:
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T54 [x] Heal pop shows "+45" when the monster is already at full HP (size XS)
+Lead check on the live site after T53 (2026-12-05): T53 works (bar drops for the damage, then rises with the heal).
+But in a round with 0 damage at full HP (300/300) the teacher screen still pops "+45 💧" and the caption says
+"มอนฟื้น +45 HP", while the HP stays 300: the heal was capped at max HP, so nothing healed.
+Fix:
+1. `server/game.js` `battle()`: after the heal, store the real amount `g.battle.healed = m.hp - hpAfterHit`
+   (0 when no heal, or when capped at full). Same in `server/selfpaced.js` (~line 144) if it shows a heal amount.
+2. `classroom/js/host/battle.js`: use `b.healed` (fall back to `b.effect.amount` if missing) for the pop and the
+   caption. When it is 0, show no heal pop, no flash and no heal caption: keep the normal damage caption.
+   Also the "💧 มอนฟื้น" part anywhere else on the teacher or phone screen after the battle, if it shows the amount.
+3. Do NOT change the warning before the answer (`classroom/js/host/question.js` line ~181): that one is a promise
+   ("จะฟื้น +N"), fine as is.
+- Test: in `server/test.js`, a heal round at full HP with 0 damage gives `healed === 0`; a round with damage gives
+  `healed === min(heal, maxHp - hpAfterHit)`.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

@@ -141,7 +141,9 @@ function answer(room, p, msg, timedOut) {
   // the blow lands now (the battle animation replays it)
   const m = r.monster;
   if (total > 0) m.hp = Math.max(0, m.hp - total);
+  const hpAfterHit = m.hp;
   if (effect && effect.type === "heal" && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + effect.amount);
+  r.healed = m.hp - hpAfterHit;
   if (m.isBoss) m.phase = G().bossPhase(m);
 
   // personal and class statistics
@@ -300,6 +302,7 @@ function playerView(room, p) {
       protectedBy: t.protectedBy || null, lost: t.lost || 0, card: t.card || null, ult: t.ult || null, meteor: a ? a.meteor || 0 : 0
     };
     v.effect = r.effect;
+    v.healed = r.healed;
   }
   if (r.phase === "DEFEAT") v.defeatFate = r.fate;
   if (r.phase === "DONE") {

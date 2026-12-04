@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T54 — Heal pop shows "+45" when the monster is already at full HP — DONE — 2026-12-05
+- Changed: server/{game,selfpaced,test}.js, classroom/js/host/battle.js, classroom/js/play/scene.js, classroom/{host,play}.html, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab + mastery incl. T54 full-HP 0-dmg healed===0 & capped-heal checks); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Stored `healed = m.hp - hpAfterHit` in `server/game.js` and `r.healed` in `server/selfpaced.js` (forwarded to phone `playerView`); gated host heal pop, flash, and heal caption (`classroom/js/host/battle.js`) and phone `mon-heal-pop` (`classroom/js/play/scene.js`) on `healAmt > 0` (`b.healed` / `v.healed`, falling back to `effect.amount` if missing); left `classroom/js/host/question.js` pre-battle warning untouched
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T54: Heal pop shows \"+45\" when the monster is already at full HP")
+
 ### T53 — Monster HP bar jumps UP when the monster heals — DONE — 2026-12-05
 - Changed: server/game.js, server/test.js, classroom/js/host/{game,battle}.js, classroom/css/host-game.css, classroom/host.html, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab + mastery incl. T53 hpBefore/hpAfterHit/heal check); stamp: ok

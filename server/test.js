@@ -435,8 +435,47 @@ async function tacticsTest() {
   const hvHeal = Gmod.hostView(hRoom);
   ok(hvHeal.battle.hpBefore === 250
     && hvHeal.battle.hpAfterHit === Math.max(0, 250 - 80)
-    && hvHeal.monster.hp === Math.min(300, hvHeal.battle.hpAfterHit + 45),
-    "T53: battle stores hpBefore and hpAfterHit, then adds heal capped at maxHp");
+    && hvHeal.monster.hp === Math.min(300, hvHeal.battle.hpAfterHit + 45)
+    && hvHeal.battle.healed === Math.min(45, 300 - hvHeal.battle.hpAfterHit),
+    "T53/T54: battle stores hpBefore, hpAfterHit, and healed capped at maxHp");
+
+  // T54: full HP + 0 damage -> healed === 0; partial damage capped at maxHp -> healed === min(heal, maxHp - hpAfterHit)
+  const fullRoom = {
+    phase: "REVEAL",
+    settings: { mode: "sync", team: "solo", opts: { cards: true } },
+    players: new Map(),
+    broadcastGame: () => {},
+    game: {
+      stageIdx: 0, qInStage: 1, qTotal: 4, bossBonusHp: 0,
+      monster: { id: "slime", name: "S", subtitle: "", bg: "", sprite: "", hp: 300, maxHp: 300, isBoss: false, phase: 1, count: 2, baseDmg: 100, stage: 1 },
+      battle: { total: 0, effect: { type: "heal", amount: 45, why: "ฟื้นตัว" }, attackers: [] },
+      answers: new Map(),
+      botTimers: []
+    }
+  };
+  Gmod.battle(fullRoom);
+  clearTimeout(fullRoom.game.timer);
+  const hvFull = Gmod.hostView(fullRoom);
+  ok(hvFull.battle.healed === 0 && hvFull.monster.hp === 300, "T54: heal at full HP with 0 damage gives healed === 0");
+
+  const capRoom = {
+    phase: "REVEAL",
+    settings: { mode: "sync", team: "solo", opts: { cards: true } },
+    players: new Map(),
+    broadcastGame: () => {},
+    game: {
+      stageIdx: 0, qInStage: 1, qTotal: 4, bossBonusHp: 0,
+      monster: { id: "slime", name: "S", subtitle: "", bg: "", sprite: "", hp: 300, maxHp: 300, isBoss: false, phase: 1, count: 2, baseDmg: 100, stage: 1 },
+      battle: { total: 20, effect: { type: "heal", amount: 45, why: "ชาร์จพลังสำเร็จ" }, attackers: [] },
+      answers: new Map(),
+      botTimers: []
+    }
+  };
+  Gmod.battle(capRoom);
+  clearTimeout(capRoom.game.timer);
+  const hvCap = Gmod.hostView(capRoom);
+  ok(hvCap.battle.hpAfterHit === 280 && hvCap.battle.healed === Math.min(45, 300 - hvCap.battle.hpAfterHit) && hvCap.monster.hp === 300,
+    "T54: heal after partial damage caps healed at maxHp - hpAfterHit");
 }
 
 // Self-paced mode (milestone 4): each student plays their own whole run at their own speed.

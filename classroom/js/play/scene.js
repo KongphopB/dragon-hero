@@ -86,7 +86,8 @@
       o.pop = blocked ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ' + (ptLast && ptLast.shielded ? "เกราะฉายเดี่ยว!" : "ป้องกัน!") + '</div>'
                       : '<div class="actor-dmg bad">💥' + (!inParty && my.lost ? ' -' + my.lost + ' ❤️' : '') + (my.streakBroken ? ' <span class="streak-crack-pop">💔 🔥' + my.streakBroken + '</span>' : '') + '</div>';
     }
-    if (v.effect && v.effect.type === "heal" && m.hp > 0) o.fx = (o.fx || "") + '<div class="mon-heal-pop">+' + v.effect.amount.toLocaleString() + ' 💧</div>';
+    var monHealed = v.healed != null ? v.healed : (v.effect && v.effect.type === "heal" ? v.effect.amount : 0);
+    if (v.effect && v.effect.type === "heal" && m.hp > 0 && monHealed > 0) o.fx = (o.fx || "") + '<div class="mon-heal-pop">+' + monHealed.toLocaleString() + ' 💧</div>';
     var text = hit
       ? (isCrit ? '⚡ <b>คริติคอล ×1.3!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : (my.answered && my.acc >= 0.999 ? '⚔️ <b>โจมตีเต็มแรง!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : '⚔️ <b>โจมตีโดน!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ'))
       : (blocked ? '🛡️ <b>ป้องกันไว้ได้!</b> ' + (inParty ? 'ไม่เสีย HP' : 'ไม่เสียหัวใจ')
