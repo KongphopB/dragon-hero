@@ -2,12 +2,16 @@
 // talk, subtitles with a voice, camera moves, effects — then calls onDone. Single-player only; works from file://.
 //   DH.Cutscene.play(steps, { hero: { look, job, name }, onDone })
 // Steps (run in order; { par: [...] } runs a group at the same time):
-//   { bg: key }                         background from DH.SCENES (fades)
-//   { add: id, kind: "hero"|"npc"|"prop"|"mon", ref, x, face: "l"|"r", size, y }
-//   { remove: id }      { face: id, dir }      { walk: id, to: x, ms }      { move: id, to: x, ms, y }
+//   { bg: key }                         background from DH.SCENES (fades; clears sets, ropes, fx)
+//   { set: key, front: true|false }     transparent set piece from DH.SCENES.set(key) behind or in front of actors
+//   { add: id, kind: "hero"|"npc"|"prop"|"mon", ref, x, face: "l"|"r", size, y, rot }
+//   { remove: id }      { face: id, dir }      { rot: id, to: deg, ms }
+//   { walk: id, to: x, ms, thenFace }   { move: id, to: x, ms, y, drag: id|[ids], pose: "lean"|"pull" }
+//   { rope: id, from: A, to: B, kind: "rope"|"chain"|"goo" }   { unrope: id }
 //   { say: id, text, vo }                speech with subtitle + voice (id = actor or NPC id; "narr" = narrator)
-//   { emote: id, icon }   { title: text, sub }   { wait: ms }   { shake: ms }   { anim: id, name, ms }
-//   { cam: { zoom, x } }  { fx: "sparkle"|"dust"|"stamp", x, y, text }
+//   { emote: id, icon }   { title: text, sub }   { wait: ms }   { shake: ms }
+//   { anim: id, name: "hop"|"bounce"|"push"|"wiggle"|"shiver"|"nod"|"munch"|"lean"|"pull"|"flinch", ms }
+//   { cam: { zoom, x } }  { fx: "sparkle"|"dust"|"stamp"|"card"|"goo", x, y, text }
 // Voice: DH.Voice (browser speech; a recorded file in DH.VOICE_FILES[vo] wins when present).
 (function (global) {
   var DH = global.DH = global.DH || {};
@@ -105,12 +109,76 @@
   }
 
   var GROUND = 27;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  function reducedMotion() {
+    return !!(global.matchMedia && global.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
   function place(a) {
     a.el.style.left = a.x + "%";
     // scripts give y = 12 for "standing on the ground"; the ground line sits above the subtitle box (26%)
     a.el.style.bottom = (GROUND + ((a.y != null ? a.y : 12) - 12)) + "%";
     a.el.style.setProperty("--s", a.size || 1);
+    a.el.style.setProperty("--dir", a.face === "l" ? -1 : 1);
+    a.el.style.setProperty("--rot", (a.rot || 0) + "deg");
     a.el.classList.toggle("face-l", a.face === "l");
+    a.el.classList.toggle("is-air", a.kind === "prop" && (a.y != null ? a.y : 12) > 18);
+  }
+
+  function spawnFx(run, kind, x, y, text, ms) {
+    var f = el("div", "cs-fx fx-" + kind, text ? DH.esc(text) : "");
+    f.style.left = (x != null ? x : 50) + "%";
+    f.style.bottom = (y != null ? y : 30) + "%";
+    run.root.querySelector(".cs-world").appendChild(f);
+    var t = setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, ms || 1600);
+    run.timers.push(t);
+  }
+
+  function clearRopes(run) {
+    run.ropes = {};
+    if (run.ropeSvg) while (run.ropeSvg.firstChild) run.ropeSvg.removeChild(run.ropeSvg.firstChild);
+  }
+
+  function ropePoint(end, run, wRect) {
+    if (Array.isArray(end)) {
+      var by = GROUND + ((end[1] != null ? end[1] : 12) - 12);
+      return [end[0], 100 - by];
+    }
+    var a = run.actors[end];
+    if (!a || !a.el) return null;
+    if (wRect && wRect.width > 0 && wRect.height > 0) {
+      var body = a.el.querySelector(".cs-body") || a.el;
+      var r = body.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) {
+        var isChar = a.kind === "hero" || a.kind === "npc";
+        var xFrac = isChar ? (a.face === "l" ? 0.38 : 0.62) : 0.5;
+        var yFrac = isChar ? 0.52 : 0.14;
+        return [
+          ((r.left + r.width * xFrac - wRect.left) / wRect.width) * 100,
+          ((r.top + r.height * yFrac - wRect.top) / wRect.height) * 100
+        ];
+      }
+    }
+    var ay = GROUND + ((a.y != null ? a.y : 12) - 12);
+    return [a.x, 100 - (ay + (a.kind === "hero" || a.kind === "npc" ? 10 : 14))];
+  }
+
+  function syncRopes(run) {
+    if (!run.ropeSvg) return;
+    var keys = Object.keys(run.ropes);
+    if (!keys.length) return;
+    var world = run.root.querySelector(".cs-world");
+    var wRect = world ? world.getBoundingClientRect() : null;
+    keys.forEach(function (id) {
+      var rp = run.ropes[id];
+      var p1 = ropePoint(rp.from, run, wRect);
+      var p2 = ropePoint(rp.to, run, wRect);
+      if (!p1 || !p2) { rp.line.style.display = "none"; return; }
+      rp.line.style.display = "";
+      rp.line.setAttribute("x1", p1[0].toFixed(2));
+      rp.line.setAttribute("y1", p1[1].toFixed(2));
+      rp.line.setAttribute("x2", p2[0].toFixed(2));
+      rp.line.setAttribute("y2", p2[1].toFixed(2));
+    });
   }
 
   function runStep(st, run) {
@@ -120,13 +188,26 @@
     if (st.bg) {
       var bg = R.querySelector(".cs-bg");
       bg.style.opacity = 0;
-      // a new place: effects from the last one (puddles, dust) go away
-      Array.prototype.forEach.call(R.querySelectorAll(".cs-fx"), function (f) { f.parentNode.removeChild(f); });
+      // a new place: effects, set pieces, and ropes from the last one go away
+      Array.prototype.forEach.call(R.querySelectorAll(".cs-fx, .cs-set"), function (f) { f.parentNode.removeChild(f); });
+      clearRopes(run);
       return sleep(250, run).then(function () { bg.src = DH.SCENES.src(st.bg); bg.style.opacity = 1; return sleep(350, run); });
     }
+    if (st.set) {
+      var src = DH.SCENES && DH.SCENES.set ? DH.SCENES.set(st.set) : null;
+      if (!src) return Promise.resolve();
+      var img = el("img", "cs-set" + (st.front ? " is-front" : ""));
+      img.src = src; img.alt = "";
+      R.querySelector(".cs-world").appendChild(img);
+      return Promise.resolve();
+    }
     if (st.add) {
-      var a = { id: st.add, kind: st.kind, ref: st.ref, x: st.x != null ? st.x : 50, y: st.y, face: st.face || "r", size: st.size || 1, name: st.name };
-      a.el = el("div", "cs-actor kind-" + st.kind, '<div class="cs-body">' + actorHtml(a, run.opts, false) + '</div>');
+      var a = { id: st.add, kind: st.kind, ref: st.ref, x: st.x != null ? st.x : 50, y: st.y, face: st.face || "r", size: st.size || 1, name: st.name, rot: st.rot || 0 };
+      a.el = el("div", "cs-actor kind-" + st.kind, '<div class="cs-shadow"></div><div class="cs-body">' + actorHtml(a, run.opts, false) + '</div>');
+      if (st.kind !== "prop") {
+        a.el.style.setProperty("--br-dur", (1.6 + Math.random() * 0.6).toFixed(2) + "s");
+        a.el.style.setProperty("--br-del", (-Math.random() * 2.2).toFixed(2) + "s");
+      }
       run.actors[st.add] = a;
       R.querySelector(".cs-world").appendChild(a.el);
       place(a);
@@ -139,20 +220,91 @@
       return Promise.resolve();
     }
     if (st.face) { var fa = run.actors[st.face]; if (fa) { fa.face = st.dir; place(fa); } return Promise.resolve(); }
+    if (st.rot) {
+      var rta = run.actors[st.rot];
+      if (!rta) return Promise.resolve();
+      var rms = st.ms || 500;
+      var rb = rta.el.querySelector(".cs-body");
+      if (rb) rb.style.transition = "transform " + rms + "ms ease-in-out";
+      rta.rot = st.to != null ? st.to : 0;
+      place(rta);
+      return sleep(rms, run).then(function () { if (rb) rb.style.transition = ""; });
+    }
+    if (st.rope) {
+      if (run.ropeSvg) {
+        if (run.ropes[st.rope] && run.ropes[st.rope].line.parentNode) run.ropes[st.rope].line.parentNode.removeChild(run.ropes[st.rope].line);
+        var ln = document.createElementNS(SVG_NS, "line");
+        ln.setAttribute("class", "cs-rope rope-" + (st.kind || "rope"));
+        ln.setAttribute("vector-effect", "non-scaling-stroke");
+        run.ropeSvg.appendChild(ln);
+        run.ropes[st.rope] = { id: st.rope, from: st.from, to: st.to, kind: st.kind || "rope", line: ln };
+        syncRopes(run);
+      }
+      return Promise.resolve();
+    }
+    if (st.unrope) {
+      var ur = run.ropes[st.unrope];
+      if (ur) { if (ur.line.parentNode) ur.line.parentNode.removeChild(ur.line); delete run.ropes[st.unrope]; }
+      return Promise.resolve();
+    }
     if (st.walk || st.move) {
       var wa = run.actors[st.walk || st.move];
       if (!wa) return Promise.resolve();
       var ms = st.ms || 1200;
+      var dx = st.to - wa.x;
       var walking = !!st.walk && (wa.kind === "hero" || wa.kind === "npc");
-      if (st.walk && st.to !== wa.x) { wa.face = st.to < wa.x ? "l" : "r"; }
+      if (st.walk && dx !== 0) { wa.face = dx < 0 ? "l" : "r"; }
       if (walking) wa.el.querySelector(".cs-body").innerHTML = actorHtml(wa, run.opts, true);
-      wa.el.style.transition = "left " + ms + "ms linear, bottom " + ms + "ms ease-out";
+      if (wa.kind === "mon" || wa.kind === "prop") wa.el.classList.add("is-moving");
+      var ease = reducedMotion() ? "linear" : "ease-in-out";
+      wa.el.style.transition = "left " + ms + "ms " + ease + ", bottom " + ms + "ms " + ease;
+
+      // Draggers move alongside the prop with walk frames + lean/pull pose
+      var dragIds = st.drag ? (Array.isArray(st.drag) ? st.drag : [st.drag]) : [];
+      var draggers = [];
+      dragIds.forEach(function (did) {
+        var da = run.actors[did];
+        if (!da) return;
+        var isPull = st.pose === "pull" || (st.pose !== "lean" && dx !== 0 && ((dx > 0 && da.x > wa.x) || (dx < 0 && da.x < wa.x)));
+        var poseCls = isPull ? "cs-a-pull" : "cs-a-lean";
+        if (dx !== 0) da.face = isPull ? (da.x > wa.x ? "l" : "r") : (dx < 0 ? "l" : "r");
+        if (da.kind === "hero" || da.kind === "npc") da.el.querySelector(".cs-body").innerHTML = actorHtml(da, run.opts, true);
+        da.el.classList.add(poseCls);
+        da.el.style.transition = "left " + ms + "ms " + ease + ", bottom " + ms + "ms " + ease;
+        da.x = da.x + dx;
+        if (st.y != null && da.kind === "prop") da.y = st.y;
+        place(da);
+        draggers.push({ actor: da, cls: poseCls });
+      });
+
+      // Dust puffs under a moving ground prop every ~400ms
+      var dustTimer = null;
+      if (wa.kind === "prop" && Math.abs(dx) > 1 && !reducedMotion()) {
+        var startX = wa.x, startY = wa.y != null ? wa.y : 12, t0 = Date.now();
+        var puff = function () {
+          if (run.done) return;
+          var frac = Math.min(1, (Date.now() - t0) / ms);
+          spawnFx(run, "dust", startX + dx * frac, GROUND + (startY - 12), "", 900);
+        };
+        puff();
+        dustTimer = setInterval(puff, 400);
+        run.timers.push(dustTimer);
+      }
+
       wa.x = st.to; if (st.y != null) wa.y = st.y;
       place(wa);
       return sleep(ms, run).then(function () {
+        if (dustTimer) clearInterval(dustTimer);
         wa.el.style.transition = "";
+        wa.el.classList.remove("is-moving");
         if (walking) wa.el.querySelector(".cs-body").innerHTML = actorHtml(wa, run.opts, false);
         if (st.thenFace) { wa.face = st.thenFace; place(wa); }
+        draggers.forEach(function (d) {
+          d.actor.el.style.transition = "";
+          d.actor.el.classList.remove(d.cls);
+          if (d.actor.kind === "hero" || d.actor.kind === "npc") d.actor.el.querySelector(".cs-body").innerHTML = actorHtml(d.actor, run.opts, false);
+          if (st.thenFace) { d.actor.face = st.thenFace; place(d.actor); }
+        });
       });
     }
     if (st.say || st.narr) return say(st.say || "narr", st.say ? st.text : st.narr, st.vo, run);
@@ -185,10 +337,7 @@
       return sleep(st.ms || 0, run);
     }
     if (st.fx) {
-      var f = el("div", "cs-fx fx-" + st.fx, st.text ? DH.esc(st.text) : "");
-      f.style.left = (st.x != null ? st.x : 50) + "%"; f.style.bottom = (st.y != null ? st.y : 30) + "%";
-      R.querySelector(".cs-world").appendChild(f);
-      setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, st.ms || 1600);
+      spawnFx(run, st.fx, st.x, st.y, st.text, st.ms);
       return sleep(st.wait || 0, run);
     }
     if (st.wait) return sleep(st.wait, run);
@@ -248,11 +397,23 @@
         '</div>');
       document.body.appendChild(root);
       document.body.classList.add("cs-open");
-      var run = { root: root, opts: opts, actors: {}, timers: [], done: false, tap: null };
+      var ropeSvg = document.createElementNS(SVG_NS, "svg");
+      ropeSvg.setAttribute("class", "cs-ropes");
+      ropeSvg.setAttribute("viewBox", "0 0 100 100");
+      ropeSvg.setAttribute("preserveAspectRatio", "none");
+      root.querySelector(".cs-world").appendChild(ropeSvg);
+      var run = { root: root, opts: opts, actors: {}, ropes: {}, ropeSvg: ropeSvg, timers: [], raf: 0, done: false, tap: null };
       DH.Cutscene.playing = true;
+      function tickRopes() {
+        if (run.done) return;
+        syncRopes(run);
+        if (global.requestAnimationFrame) run.raf = global.requestAnimationFrame(tickRopes);
+      }
+      if (global.requestAnimationFrame) run.raf = global.requestAnimationFrame(tickRopes);
       function finish() {
         if (run.done) return;
         run.done = true;
+        if (run.raf && global.cancelAnimationFrame) global.cancelAnimationFrame(run.raf);
         run.timers.forEach(function (t) { clearTimeout(t); clearInterval(t); });
         DH.Voice.stop();
         root.classList.add("cs-closing");

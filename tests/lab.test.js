@@ -955,5 +955,15 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T44: ending closes with 'จบภาคที่ 1' title card");
   });
 
+  // T45: Livelier film engine (step docs + DH.Cutscene.play export)
+  suite("Cutscene engine (T45)", ["js/ui/cutscene.js"], (DH) => {
+    const src = fs.readFileSync(path.join(ROOT, "js/ui/cutscene.js"), "utf8");
+    const header = src.split("(function")[0];
+    ok(typeof DH.Cutscene === "object" && typeof DH.Cutscene.play === "function",
+      "T45: DH.Cutscene exports play()");
+    ok(/\bdrag\b/.test(header) && /\brope\b/.test(header) && /\bset\b/.test(header),
+      "T45: cutscene.js step list comment documents drag, rope, and set");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

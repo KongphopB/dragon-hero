@@ -8,7 +8,9 @@ commits/pushes. Work only from the task queue.
 1. `python tools/status.py --no-tests` → see open tasks and the last update. First time: read `handoff/BRIEF.md` (game, story, advisor feedback).
 2. Open `handoff/TASKS.md`, take the **first task marked `[ ]`**, change it to `[~]`.
 3. Do only that task. Read only the files it names (plus `ARCHITECTURE.md` sections you need).
-4. Verify: `npm test` (must end `all passed` twice), `python tools/stamp.py`, and any browser check the task lists.
+4. Verify **once, at the end of the task**: `npm test` (run it one time; it prints `all passed` per suite) and
+   `python tools/stamp.py`. **No browser checks, no screenshots, no visual re-checks** (owner rule 2026-12-04: too
+   slow and too many tokens), even if an older task text asks for them. The owner plays the result at STOP.
 5. Mark the task `[x]` (or `[?]` if blocked) and add an entry at the **top** of `handoff/UPDATES.md`
    using the template there (≤ 12 lines). Then take the next task, or stop if the next one says **STOP**.
 

@@ -281,3 +281,102 @@ How films work (read once, all three tasks use it):
   watch the film at desktop and 375px; Skip button works; `npm test`; `python tools/stamp.py`.
 
 **STOP** — the owner watches the boss films and the ending and says if they feel like an anime.
+
+---
+
+# Milestone M3 — Films that match the story (lead, 2026-12-04)
+Owner review of the films: **"the animation is still stiff, and many backgrounds don't match the scene."** Examples:
+the veg-cart quest never shows the hero walking up and moving the cart, and the "vegetable cart" is a cart of stones
+(prop `cart` is the goblin stone cart); the slime-swarm quest says the slimes eat the vegetable plots, but there are no
+plots. Root causes (lead audit): (1) every quest in a zone uses the same zone backdrop, nothing on screen shows the
+place the story names; (2) hanging things (sign, lift crate, sack, lantern, bell, egg cage) float in the air with no
+rope, beam or branch; (3) props and monsters slide at constant speed, nobody breathes, pushed things leave the hero
+behind (`questOutro` "push" moves the prop but not the hero).
+
+**Verify rule (AGENTS.md step 4): `npm test` once + `python tools/stamp.py`. No browser checks.** The lead looks at
+the films in `preview.html` (cutscene tab) after T47, then the owner.
+**Git:** `AGENTS.md` has an uncommitted lead edit (the verify rule). Treat it like a `handoff/` lead edit: include it
+in your T45 commit.
+
+## T45 [x] Livelier film engine (size M)
+Files: `js/ui/cutscene.js`, `css/cutscene.css` (+ the step list in the comment at the top of cutscene.js).
+All changes must keep every existing film working (old steps keep their meaning).
+1. **Breathing:** every actor's `.cs-body` gets a slow idle loop (scaleY 1 → 1.025, 1.6–2.2 s, random delay per
+   actor so they don't move in sync). Props don't breathe. Talking (`is-talking`) still wins.
+2. **Soft shadow** under every actor (dark ellipse at the feet, scales with `--s`).
+3. **Walk/move feel:** `walk`/`move` use `ease-in-out` instead of `linear`. While a monster moves: hop-steps (bounce
+   about 4px, 3 per second). While a prop moves: a small rock (±2°) and `dust` puffs at its base every ~400 ms.
+4. **Drag:** `{ move: "p0", to: X, ms, drag: "hero" }` moves the prop and the dragging actor together (same dx, same
+   ms). The dragger uses its walk frames plus a new `lean` pose (body rotated about 10° toward the motion; `pull` =
+   leaning away from the prop). Also accept `drag: ["hero", "npc"]`.
+5. **Ropes:** `{ rope: id, from: A, to: B, kind: "rope"|"chain"|"goo" }` and `{ unrope: id }`. A and B are an actor
+   id (hands for hero/npc, top centre for a prop/monster) or a point `[x, y]` in the same % units as actors. Draw as
+   an SVG line inside `.cs-world` (rope brown 2px, chain grey dashed 3px, goo green translucent 4px) and update it
+   every animation frame while the film runs, so it follows moving actors. A `bg` step removes all ropes.
+6. **Sets:** `{ set: key }` lays a transparent picture from `DH.SCENES.set(key)` over the backdrop, in front of the
+   backdrop but behind actors (`{ set: key, front: true }` = in front of actors, for foreground plants). A `bg` step
+   removes sets. Missing key → skip silently.
+7. **New `anim` names:** `munch` (squash-and-stretch chewing loop, for monsters eating), `lean`, `pull`, `flinch`
+   (quick jump back), `bounce` (anticipation squash, then jump with stretch, land squash). `hop` gets the same
+   squash/stretch.
+8. Everything above is off under `prefers-reduced-motion` (actors just move).
+9. Tests in `tests/lab.test.js`: the step list comment mentions `drag`, `rope`, `set`; `DH.Cutscene` still exports
+   `play`. Keep it small.
+
+## T46 [ ] Set pieces and a real vegetable cart (size M)
+1. **Sets** in `js/data/scenes.js`: add `SETS` (painted in code like `PAINTED`: pixel-style SVG, 320×180, transparent
+   background, `shape-rendering="crispEdges"`, colours that sit well on the zone's WebP backdrop) and
+   `DH.SCENES.set(key)` → data URL or null. Objects stand on the actors' ground line (cutscene `GROUND` = 27% from the
+   bottom, so y ≈ 131 of 180). Paint:
+   - `veg_rows` — 3–4 rows of tilled soil with cabbages and carrots, across the middle/right; plus `veg_rows_front`
+     (a few big cabbages at the bottom edge, used with `front: true`).
+   - `goo_pond` — a wide shiny green slime pond on the road (x 50–75%).
+   - `wood_beam` — a wooden beam across the top (y 20–28) on two posts, for things that hang (shop sign, bell).
+   - `tree_lift` — a huge tree trunk on the right with a plank platform high up, a pulley wheel at the platform edge,
+     a rope ladder; for the squirrel village lift.
+   - `branch` — a thick branch reaching in from the top-right (for the hanging sack).
+   - `ice_lake` — a flat, shiny frozen lake across the ground with cracks and snow banks at the edges.
+   - `rock_ledge` — an overhanging snowy rock from the top-left (for the lantern).
+   - `rails` — mine rails with sleepers across the ground, ending at a broken buffer on the right.
+   - `fort_hall` — dark stone pillars left and right and an iron beam across the top (for bells and the spiked ball).
+   - `lava_pit` — a glowing lava pit in the middle of the ground with a rock arch above it (for the egg cage).
+2. **Prop `veg_cart`** in `tools/props/build_props.py`: a wooden farm cart (two big wheels, handles on the left)
+   piled with cabbages, carrots and pumpkins, same size and ground line as `cart`. Rebuild with
+   `python tools/props/build_props.py` (never open the generated `js/data/prop-sprites.js`).
+3. Use it: `js/data/zones.js` `z1_veg_cart.ob = "veg_cart"`; `js/data/questions.js` (this task allows it): set
+   `"ob": "veg_cart"` on `s1_cart_goo_pull`, `s1_cart_dirt_push` and `s2_cart_ramp_oil_rope` (a villager's cart).
+   Change nothing else in questions.js. `npm test` must still pass (server suite too).
+4. Tests: every key used by T47 exists in `DH.SCENES.set`; `DH.PROP_SPRITES.veg_cart` exists.
+
+## T47 [ ] Re-stage every quest film and the boss films to match the story (size L)
+File: `js/data/cutscenes.js` (`Q` table, `questIntro`, `questOutro`, boss films). Lines stay the same unless a line
+says something the picture can't show. Physics rule (AGENTS.md): the motion follows the quest's questions.
+Add to the `Q` entries: `sets: [...]`, `ropes: [[propIndex, anchor, kind]]` (anchor `[x, y]`), and a per-quest
+`act` that the outro plays. Hero and NPC always **walk up** to the object before acting (no teleporting next to it).
+
+| Quest | Sets | What we must see |
+| --- | --- | --- |
+| z1_veg_cart | `goo_pond` | `veg_cart` sunk in the goo, wheels spinning (`shiver`). Win: hero walks to the right of the cart, a `rope` hero→cart, hero `pull`s and walks right with `drag`, the cart comes out of the goo (`fx: "goo"` splash), uncle goat hops. Fail: the rope goes taut, the cart only `shiver`s. |
+| z1_shop_sign | `wood_beam` | `shop_sign` hanging from the beam by 2 ropes, tilted (rotate); win: hero fixes it, it swings to level. |
+| z1_slime_swarm | `veg_rows`, `veg_rows_front` (front) | small slimes sitting **on** the rows `munch`ing; uncle goat 😨. Win: hero runs in, slimes `flinch` and hop away off the right edge. |
+| z2_squirrel_lift | `tree_lift` | `veg_crate` hanging from the pulley by 2 ropes (45°), squirrel chief on the ground. Win: crate lowered smoothly to the ground (rope follows). |
+| z2_stolen_goods | `branch` | `sack` hanging by 1 rope from the branch; `chest` on the ground. Win: rope cut → sack lowered; hero pushes the chest with `drag`. |
+| z2_goblin_scout | – | goblins `bounce` between the trees; win: they flee. |
+| z3_supply_sled | – | sled roped to the hero; win: hero `pull`s it uphill to the right with `drag`. |
+| z3_silver_trail | `ice_lake`, `rock_ledge` | trunk sliding on the ice by itself (no one touches it), lantern hanging under the ledge on 1 rope. |
+| z3_snow_wolves | `ice_lake` | wolves `bounce`, one nudges the sled with its head; win: they run uphill. |
+| z4_mine_cart | `rails` | `mine_cart` rolling on the rails; win: hero pushes it (`drag`, leaning down) off the broken end, `shake`. |
+| z4_fort_traps | `fort_hall` | `bell` hanging from the beam by 2 `chain`s; win: hero holds it, it stops swinging. |
+| z4_orc_guard | `fort_hall` | guards `bounce`; win: they fall back (`flinch`) and leave. |
+| z5_open_path | – | `shield_sled` with the wounded friend roped to the hero by a `chain`; win: hero pulls it uphill (`drag`); `lava_rock` pushed aside. |
+| z5_hoard | – | `chest_gold` pulled by a `chain` (`drag`), crystal slides down by itself. |
+| z5_egg_carrier | `lava_pit` | `cage` hanging over the pit by 2 `chain`s to the arch; orc runs off. |
+
+Boss films (`bossIntro`, `bossDown`, `bossFlee`): use the zone's main set (slime → `veg_rows`, goblin → none,
+fenrir → `ice_lake`, orc → `fort_hall`, dragon → `lava_pit`); bosses `bounce` on entry (they breathe on their own after T45); the hero takes a step back (`flinch`) at the boss's roar. `ending`: the egg cage hangs by `chain`s over
+`lava_pit`; the chains are removed (`unrope`) when it opens.
+- Lines: if you change a line, update `docs/story/voice-script.md` (same `vo` id).
+- Tests: for every quest, `questIntro` and `questOutro(… won true/false …)` start with `bg`, every `say`/`narr` has a
+  `vo`, every `rope`/`drag` refers to an actor added earlier in the same film, every `set` key exists.
+
+**STOP** — the lead watches the films in `preview.html`, then the owner says if they feel alive.

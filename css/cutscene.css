@@ -15,10 +15,25 @@ body.cs-open { overflow: hidden; }
 .cs-stage::before, .cs-stage::after { content: ""; position: absolute; left: 0; right: 0; height: 6%; background: #000; z-index: 5; pointer-events: none; }
 .cs-stage::before { top: 0; } .cs-stage::after { bottom: 0; }
 
-/* actors stand on the ground line; --s scales them; face-l mirrors */
+/* set pieces (transparent overlays from DH.SCENES.set) & dynamic SVG ropes */
+.cs-set { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; pointer-events: none; z-index: 1; }
+.cs-set.is-front { z-index: 3; }
+.cs-ropes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.cs-rope { stroke-linecap: round; fill: none; }
+.cs-rope.rope-rope { stroke: #8b5a2b; stroke-width: 2px; }
+.cs-rope.rope-chain { stroke: #94a3b8; stroke-width: 3px; stroke-dasharray: 5 3; }
+.cs-rope.rope-goo { stroke: rgba(74, 222, 128, .72); stroke-width: 4px; }
+
+/* actors stand on the ground line; --s scales them; face-l mirrors; --rot tilts props */
 .cs-actor { position: absolute; transform: translateX(-50%); z-index: 2; }
-.cs-actor .cs-body { transform: scale(var(--s, 1)); transform-origin: 50% 100%; transition: transform .25s; }
-.cs-actor.face-l .cs-body { transform: scale(calc(var(--s, 1) * -1), var(--s, 1)); }
+.cs-actor .cs-shadow { position: absolute; left: 50%; bottom: -2px; width: clamp(32px, 18cqh, 110px); height: clamp(6px, 3.2cqh, 16px);
+  border-radius: 50%; background: radial-gradient(ellipse, rgba(0,0,0,.42), rgba(0,0,0,0) 72%);
+  transform: translateX(-50%) scaleX(var(--s, 1)); pointer-events: none; z-index: 0; }
+.cs-actor.is-air .cs-shadow { opacity: 0; }
+.cs-actor .cs-body { position: relative; z-index: 1; transform: scale(var(--s, 1)) rotate(var(--rot, 0deg)); transform-origin: 50% 100%; transition: transform .25s; }
+.cs-actor.face-l .cs-body { transform: scale(calc(var(--s, 1) * -1), var(--s, 1)) rotate(var(--rot, 0deg)); }
+.cs-actor:not(.kind-prop) .cs-body { animation: cs-breathe var(--br-dur, 1.9s) ease-in-out var(--br-del, 0s) infinite alternate; }
+@keyframes cs-breathe { from { scale: 1 1; } to { scale: 1 1.025; } }
 .cs-actor .avatar-stack { width: clamp(46px, 28.9cqh, 170px) !important; height: clamp(46px, 28.9cqh, 170px) !important; }
 .cs-actor .cs-prop { width: clamp(40px, 25.5cqh, 150px); height: auto; image-rendering: pixelated; display: block; }
 .cs-actor.kind-mon .monster-slot { transform: scale(.6); transform-origin: 50% 100%; }
@@ -26,10 +41,43 @@ body.cs-open { overflow: hidden; }
 .cs-actor.cs-out { animation: cs-pop-out .4s ease-in both; }
 @keyframes cs-pop-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes cs-pop-out { to { opacity: 0; translate: 0 6px; } }
+.cs-actor.kind-mon.is-moving .cs-body { animation: cs-mon-step .33s ease-in-out infinite; }
+@keyframes cs-mon-step { 0%, 100% { translate: 0 0; scale: 1.04 .96; } 50% { translate: 0 -4px; scale: .97 1.04; } }
+.cs-actor.kind-prop.is-moving .cs-body { animation: cs-prop-rock .28s ease-in-out infinite alternate; }
+@keyframes cs-prop-rock { from { rotate: -2deg; } to { rotate: 2deg; } }
 .cs-actor.is-talking .cs-body { animation: cs-talk .35s ease-in-out infinite alternate; }
 @keyframes cs-talk { from { translate: 0 0; } to { translate: 0 -2px; } }
-.cs-actor.cs-a-hop .cs-body { animation: cs-hop .6s ease-out; }
-@keyframes cs-hop { 30% { translate: 0 -14px; } 60% { translate: 0 0; } 75% { translate: 0 -5px; } }
+.cs-actor.cs-a-hop .cs-body { animation: cs-hop .62s ease-out; }
+@keyframes cs-hop {
+  0% { translate: 0 0; scale: 1 1; }
+  16% { translate: 0 0; scale: 1.1 .88; }
+  45% { translate: 0 -14px; scale: .93 1.1; }
+  72% { translate: 0 0; scale: 1.08 .9; }
+  86% { translate: 0 -4px; scale: .98 1.03; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+.cs-actor.cs-a-bounce .cs-body { animation: cs-bounce .72s ease-out; }
+@keyframes cs-bounce {
+  0% { translate: 0 0; scale: 1 1; }
+  18% { translate: 0 0; scale: 1.14 .84; }
+  48% { translate: 0 -18px; scale: .9 1.14; }
+  76% { translate: 0 0; scale: 1.12 .86; }
+  100% { translate: 0 0; scale: 1 1; }
+}
+.cs-actor.cs-a-munch .cs-body { animation: cs-munch .48s ease-in-out infinite; }
+@keyframes cs-munch {
+  0%, 100% { scale: 1 1; translate: 0 0; }
+  35% { scale: 1.1 .88; translate: 0 1px; }
+  70% { scale: .94 1.07; translate: 0 -2px; }
+}
+.cs-actor.cs-a-lean .cs-body { rotate: calc(var(--dir, 1) * 10deg); }
+.cs-actor.cs-a-pull .cs-body { rotate: calc(var(--dir, 1) * -10deg); }
+.cs-actor.cs-a-flinch .cs-body { animation: cs-flinch .48s ease-out; }
+@keyframes cs-flinch {
+  0% { translate: 0 0; rotate: 0deg; }
+  28% { translate: calc(var(--dir, 1) * -10px) -5px; rotate: calc(var(--dir, 1) * -8deg); }
+  100% { translate: 0 0; rotate: 0deg; }
+}
 .cs-actor.cs-a-push .cs-body { animation: cs-push .5s ease-in-out infinite alternate; }
 @keyframes cs-push { from { translate: 0 0; } to { translate: 6px 0; } }
 .cs-actor.cs-a-wiggle .cs-body { animation: cs-wiggle .18s linear infinite alternate; }
@@ -96,4 +144,13 @@ body.cs-open { overflow: hidden; }
   .cs-sub .cs-text { font-size: 17px; min-height: 4.4em; }
   .cs-title-main { font-size: 30px; }
   .cs-title-sub { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-overlay, .cs-overlay.cs-closing, .cs-actor, .cs-actor .cs-body,
+  .cs-stage.cs-shake, .cs-overlay.cs-shake .cs-stage, .cs-overlay.cs-shake .cs-cam,
+  .cs-emote, .cs-fx::before, .cs-fx.fx-stamp, .cs-fx.fx-card, .cs-title-main, .cs-title-sub {
+    animation: none !important;
+  }
+  .cs-actor.cs-a-lean .cs-body, .cs-actor.cs-a-pull .cs-body { rotate: 0deg; }
 }

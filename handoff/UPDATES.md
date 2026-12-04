@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T45 — Livelier film engine — DONE — 2026-12-04
+- Changed: js/ui/cutscene.js, css/cutscene.css, tests/lab.test.js, index.html, preview.html, AGENTS.md (lead edit), handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. Cutscene engine T45 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Breathing uses CSS `scale` (stacks cleanly with `--s` & `face-l`); ropes track live `.cs-body` rects per rAF in a non-scaling-stroke SVG overlay; added optional `rot` on `add` / `{ rot, to, ms }` for tilted hanging props (e.g. `shop_sign`); `prefers-reduced-motion` disables decorative animations
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T45: Livelier film engine", incl. AGENTS.md lead edit)
+
 ### T44 — Ending film after the dragon — DONE — 2026-12-04
 - Changed: js/data/cutscenes.js, js/ui/screens/finale.js, js/core/game.js, docs/story/voice-script.md, tests/lab.test.js, index.html, preview.html
 - Tests: npm test → all passed (server + lab incl. 5 T44 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
