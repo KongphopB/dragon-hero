@@ -14,7 +14,7 @@ window.DH.ZONES = {
   slime: {
     pick: 2,
     quests: [
-      { id: "z1_veg_cart", type: "work", icon: "🥬", title: "เกวียนผักติดเมือก", who: "uncle_goat", ob: "cart", reward: "card", n: 2,
+      { id: "z1_veg_cart", type: "work", icon: "🥬", title: "เกวียนผักติดเมือก", who: "uncle_goat", ob: "veg_cart", reward: "card", n: 2,
         pool: ["s1_cart_goo_pull", "s1_cart_dirt_push"],
         open: "เกวียนผักของข้าติดอยู่กลางแอ่งเมือก ช่วยลากมันออกมาที ผักจะเน่าหมดแล้ว!",
         win: "เกวียนผักพ้นแอ่งเมือกกลับถึงฟาร์ม ลุงแพะยิ้มจนหนวดกระดิก",

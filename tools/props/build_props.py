@@ -53,6 +53,8 @@ SH.FIXED.update({
     "leaf": (76, 178, 72),
     "leaf_dark": (46, 122, 54),
     "carrot": (238, 124, 38),
+    "pumpkin": (244, 148, 36),
+    "pumpkin_dark": (186, 92, 22),
     "tomato": (218, 56, 52),
     "sack_tan": (204, 174, 126),
     "water": (68, 168, 236),
@@ -325,6 +327,45 @@ def cart():
         p.ellipse(cx, 48.5, 6.0, 6.0, "wood_dark", dome=0.4)
         p.capsule([(cx - 5.5, 48.5), (cx + 5.5, 48.5)], [1.0, 1.0], "wood_pale")
         p.capsule([(cx, 43.0), (cx, 54.0)], [1.0, 1.0], "wood_pale")
+        p.ellipse(cx, 48.5, 2.2, 2.2, "iron")
+    return p.to_image(glossy=("iron",))
+
+
+@prop
+def veg_cart():
+    """Wooden farm cart piled with cabbages, carrots, and pumpkins (same size/ground line as cart)."""
+    p = Part()
+    # Vegetable heap peeking above the wooden cart rim (y=12..28)
+    # Lush cabbages on the left & back-center
+    p.ellipse(22, 22, 7.5, 6.5, "leaf", dome=0.9)
+    p.ellipse(21, 20, 4.0, 3.2, "slime_hi", flat=0.5)
+    p.ellipse(33, 18.5, 6.5, 5.5, "leaf_dark", dome=0.85)
+    p.ellipse(34, 17, 4.5, 3.8, "leaf", dome=0.85)
+    # Plump ribbed pumpkin on the right
+    p.ellipse(43, 21.5, 7.2, 6.2, "pumpkin", dome=0.95)
+    p.capsule([(40, 16.5), (40, 26)], [0.8, 0.8], "pumpkin_dark", flat=0.5)
+    p.capsule([(46, 16.5), (46, 26)], [0.8, 0.8], "pumpkin_dark", flat=0.5)
+    p.capsule([(43, 13.5), (44.5, 16.5)], [1.3, 1.1], "leaf_dark")
+    # Bright orange carrots tucked in the middle
+    p.capsule([(26, 15.5), (36, 24.5)], [2.8, 1.9], "carrot")
+    p.capsule([(24, 13), (27.5, 16.5)], [1.5, 1.1], "leaf")
+    p.capsule([(28, 12.5), (29.5, 16)], [1.3, 1.0], "leaf_dark")
+    # Push handles sticking out on the left
+    p.capsule([(6, 21), (15, 29)], [1.6, 1.6], "wood_dark")
+    # Sloped wooden farm cart body
+    p.poly([(13, 25), (52, 25), (48, 44), (17, 44)], "wood", round_=0.35)
+    p.poly(box(12, 24, 53, 27.2), "wood_pale", round_=0.25)
+    p.stamp(rect_mask(15, 33, 50, 35.2), "wood_dark")
+    for x in (23, 33, 43):
+        p.stamp(rect_mask(x, 27, x + 2.2, 43.5), "wood_dark")
+    # Iron corner bands
+    p.poly(box(15, 42, 49, 45.2), "iron", round_=0.2)
+    # Two big spoked wooden wheels (bottom at y = 57, matching cart)
+    for cx in (22, 43):
+        p.ellipse(cx, 48.5, 8.5, 8.5, "wood_dark", dome=0.6)
+        p.ellipse(cx, 48.5, 6.2, 6.2, "wood", dome=0.4)
+        p.capsule([(cx - 5.8, 48.5), (cx + 5.8, 48.5)], [1.0, 1.0], "wood_pale")
+        p.capsule([(cx, 42.8), (cx, 54.2)], [1.0, 1.0], "wood_pale")
         p.ellipse(cx, 48.5, 2.2, 2.2, "iron")
     return p.to_image(glossy=("iron",))
 

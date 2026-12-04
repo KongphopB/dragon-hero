@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T46 — Set pieces and a real vegetable cart — DONE — 2026-12-04
+- Changed: js/data/scenes.js, tools/props/build_props.py, js/data/prop-sprites.js (rebuilt), js/data/zones.js, js/data/questions.js, tests/lab.test.js, index.html, preview.html, classroom/{host,play}.html, stage-lab.html, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. Set pieces & veg_cart T46 checks + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Painted all 11 transparent 320×180 crispEdges SVG sets (`veg_rows`, `veg_rows_front`, `goo_pond`, `wood_beam`, `tree_lift`, `branch`, `ice_lake`, `rock_ledge`, `rails`, `fort_hall`, `lava_pit`) grounded at y≈131; `veg_cart` matches `cart` size & y=57 wheel line with cabbages, carrots, and a ribbed pumpkin; changed only `"ob": "veg_cart"` on the 3 specified questions in `questions.js`
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T46: Set pieces and a real vegetable cart")
+
 ### T45 — Livelier film engine — DONE — 2026-12-04
 - Changed: js/ui/cutscene.js, css/cutscene.css, tests/lab.test.js, index.html, preview.html, AGENTS.md (lead edit), handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. Cutscene engine T45 checks + mastery); stamp: ok (`all stamps up to date`, 0 warnings)

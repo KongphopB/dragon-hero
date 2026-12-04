@@ -965,5 +965,21 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T45: cutscene.js step list comment documents drag, rope, and set");
   });
 
+  // T46: Set pieces (DH.SCENES.set) and veg_cart prop
+  suite("Set pieces & veg_cart prop (T46)", ["js/data/scenes.js", "js/data/prop-sprites.js", "js/data/zones.js", "js/data/questions.js"], (DH) => {
+    const sets = ["veg_rows", "veg_rows_front", "goo_pond", "wood_beam", "tree_lift", "branch", "ice_lake", "rock_ledge", "rails", "fort_hall", "lava_pit"];
+    ok(typeof DH.SCENES.set === "function", "T46: DH.SCENES.set is a function");
+    ok(sets.every((k) => { const u = DH.SCENES.set(k); return typeof u === "string" && u.startsWith("data:image/svg+xml"); }),
+      "T46: all 11 set pieces resolve to SVG data URLs in DH.SCENES.set");
+    ok(DH.SCENES.set("no_such_set") === null, "T46: unknown set key returns null");
+    ok(typeof DH.PROP_SPRITES.veg_cart === "string" && DH.PROP_SPRITES.veg_cart.startsWith("data:image/"),
+      "T46: DH.PROP_SPRITES.veg_cart built by tools/props/build_props.py");
+    const z1Cart = DH.ZONES.slime.quests.find((q) => q.id === "z1_veg_cart");
+    ok(z1Cart && z1Cart.ob === "veg_cart", "T46: z1_veg_cart uses ob='veg_cart'");
+    const qIds = ["s1_cart_goo_pull", "s1_cart_dirt_push", "s2_cart_ramp_oil_rope"];
+    ok(qIds.every((id) => { const q = DH.QUESTIONS.find((x) => x.id === id); return q && q.ob === "veg_cart"; }),
+      "T46: s1_cart_goo_pull, s1_cart_dirt_push, and s2_cart_ramp_oil_rope use ob='veg_cart'");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

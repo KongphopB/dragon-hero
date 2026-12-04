@@ -119,6 +119,193 @@ window.DH = window.DH || {};
     return svg(s);
   }
 
+  // ---------------------------------------------------------------- transparent set pieces (T46)
+  // Actors stand on GROUND = 27% from bottom -> y ≈ 131 of 180.
+  function setVegRows() {
+    var s = "";
+    var rows = [118, 127, 136, 145];
+    rows.forEach(function (ry, idx) {
+      var x0 = 104 - idx * 8, w = 212 + idx * 8;
+      s += r(x0, ry, w, 7, "#5b3a22") + r(x0 + 2, ry + 1, w - 4, 2, "#784c2c") + r(x0, ry + 6, w, 2, "#3b2412");
+      for (var x = x0 + 10; x < 306; x += 22) {
+        if (((x + idx * 7) % 3) === 0) {
+          // carrot peeking from soil
+          s += r(x + 2, ry - 4, 3, 5, "#22c55e") + r(x + 1, ry - 5, 2, 2, "#4ade80") + r(x + 4, ry - 5, 2, 2, "#15803d");
+          s += r(x + 1, ry + 1, 5, 3, "#f97316") + r(x + 2, ry + 1, 2, 1, "#fdba74");
+        } else {
+          // leafy cabbage
+          s += r(x, ry - 5, 11, 8, "#15803d") + r(x + 1, ry - 6, 9, 7, "#22c55e") + r(x + 3, ry - 5, 5, 4, "#86efac") + r(x + 4, ry - 4, 3, 2, "#dcfce7");
+        }
+      }
+    });
+    return svg(s);
+  }
+
+  function setVegRowsFront() {
+    var s = "";
+    [14, 54, 246, 286].forEach(function (x, i) {
+      var y = i % 2 ? 156 : 160;
+      s += r(x - 2, y + 6, 26, 16, "#14532d") + r(x, y, 22, 18, "#15803d") + r(x + 3, y - 2, 16, 14, "#22c55e") +
+        r(x + 6, y, 10, 8, "#86efac") + r(x + 8, y + 1, 5, 4, "#dcfce7");
+    });
+    s += r(118, 166, 12, 14, "#15803d") + r(120, 164, 8, 10, "#4ade80") + r(122, 173, 6, 6, "#f97316");
+    s += r(192, 166, 12, 14, "#15803d") + r(194, 164, 8, 10, "#4ade80") + r(195, 173, 6, 6, "#f97316");
+    return svg(s);
+  }
+
+  function setGooPond() {
+    var s = "";
+    // Wide shiny green slime pond across x=50..75% (152..246) at ground y≈131
+    s += '<ellipse cx="198" cy="136" rx="50" ry="12" fill="#14532d" opacity="0.88"/>';
+    s += '<ellipse cx="198" cy="135" rx="46" ry="10" fill="#16a34a" opacity="0.92"/>';
+    s += '<ellipse cx="196" cy="134" rx="38" ry="7" fill="#4ade80" opacity="0.9"/>';
+    s += r(170, 130, 18, 2, "#bbf7d0") + r(204, 132, 14, 2, "#bbf7d0") + r(184, 137, 10, 2, "#dcfce7");
+    s += r(166, 127, 4, 4, "#86efac") + r(167, 128, 2, 1, "#ffffff");
+    s += r(222, 129, 5, 5, "#4ade80") + r(223, 130, 2, 2, "#dcfce7");
+    s += r(236, 135, 3, 3, "#86efac");
+    return svg(s);
+  }
+
+  function setWoodBeam() {
+    var s = "";
+    // Two sturdy posts + top crossbeam (y=20..28) + corner braces + hanging hooks
+    s += r(34, 20, 9, 116, "#5a3a22") + r(35, 20, 3, 116, "#7c5130") + r(42, 20, 2, 116, "#3b2412");
+    s += r(277, 20, 9, 116, "#5a3a22") + r(278, 20, 3, 116, "#7c5130") + r(285, 20, 2, 116, "#3b2412");
+    s += poly("43,28 58,28 43,43", "#4a2c18") + poly("277,28 262,28 277,43", "#4a2c18");
+    s += r(26, 20, 268, 8, "#6b4423") + r(26, 20, 268, 2, "#8f5f35") + r(26, 27, 268, 2, "#3b2412");
+    [164, 212].forEach(function (hx) { s += r(hx, 28, 4, 5, "#475569") + r(hx + 1, 29, 2, 2, "#94a3b8"); });
+    return svg(s);
+  }
+
+  function setTreeLift() {
+    var s = "";
+    // Huge tree trunk on the right (x=256..320)
+    s += r(256, 0, 64, 152, "#4a2e1b") + r(258, 0, 14, 152, "#633e24") + r(274, 0, 6, 152, "#3b2412") + r(292, 0, 10, 152, "#5a3820");
+    for (var ty = 12; ty < 146; ty += 18) s += r(260, ty, 8, 3, "#3b2412") + r(282, ty + 6, 12, 3, "#2f1b0e");
+    // Leafy canopy top-right
+    s += r(198, 0, 122, 18, "#14532d") + r(216, 10, 104, 16, "#166534") + r(238, 2, 74, 12, "#22c55e");
+    // High wooden platform + diagonal support brace
+    s += poly("218,52 256,52 256,82", "#5a3a22") + poly("224,52 256,52 256,74", "#3b2412");
+    s += r(192, 44, 68, 8, "#784c2c") + r(192, 44, 68, 2, "#a16b3f") + r(192, 51, 68, 2, "#3b2412");
+    // Pulley arm + spoked pulley wheel at platform edge (x≈186, y≈44)
+    s += r(176, 36, 26, 4, "#5a3a22") + r(184, 38, 4, 8, "#334155");
+    s += '<circle cx="186" cy="46" r="7" fill="#64748b" stroke="#1e293b" stroke-width="2"/>';
+    s += '<circle cx="186" cy="46" r="2.5" fill="#cbd5e1"/>';
+    // Rope ladder down to the ground (y=52..132)
+    s += r(240, 52, 2, 80, "#8b5a2b") + r(252, 52, 2, 80, "#8b5a2b");
+    for (var ly = 58; ly <= 128; ly += 10) s += r(239, ly, 16, 3, "#a16b3f") + r(239, ly + 2, 16, 1, "#5a3a22");
+    return svg(s);
+  }
+
+  function setBranch() {
+    var s = "";
+    // Thick branch reaching in from top-right (x=156..320, y=18..42)
+    s += poly("320,14 320,38 242,36 168,32 164,25 242,24", "#4a2e1b");
+    s += poly("320,16 320,24 242,26 168,26 242,22", "#6e4629");
+    s += poly("258,34 238,50 232,48 250,34", "#4a2e1b");
+    // Foliage tufts around the branch
+    s += r(244, 2, 76, 18, "#14532d") + r(212, 8, 92, 14, "#166534") + r(174, 14, 52, 12, "#15803d") +
+      r(232, 6, 42, 8, "#22c55e") + r(184, 15, 24, 5, "#4ade80");
+    return svg(s);
+  }
+
+  function setIceLake() {
+    var s = "";
+    // Flat frozen lake across the ground (y=124..152) + snow banks at edges
+    s += '<ellipse cx="160" cy="138" rx="142" ry="15" fill="#38bdf8" opacity="0.55"/>';
+    s += '<ellipse cx="160" cy="137" rx="134" ry="12" fill="#bae6fd" opacity="0.88"/>';
+    s += '<ellipse cx="158" cy="135" rx="116" ry="8" fill="#e0f2fe" opacity="0.85"/>';
+    // Specular shine bands + dark cracks
+    s += poly("72,130 96,130 82,142 58,142", "#ffffff", ' opacity="0.65"');
+    s += poly("186,129 216,129 200,143 170,143", "#ffffff", ' opacity="0.55"');
+    s += r(114, 134, 18, 1, "#0284c7") + r(132, 135, 10, 1, "#0284c7") + r(126, 136, 1, 5, "#0284c7");
+    s += r(222, 136, 16, 1, "#0284c7") + r(236, 134, 8, 1, "#0284c7");
+    // Snow banks left & right
+    s += '<ellipse cx="28" cy="138" rx="34" ry="10" fill="#e2e8f0"/><ellipse cx="26" cy="135" rx="28" ry="7" fill="#f8fafc"/>';
+    s += '<ellipse cx="292" cy="138" rx="34" ry="10" fill="#e2e8f0"/><ellipse cx="294" cy="135" rx="28" ry="7" fill="#f8fafc"/>';
+    return svg(s);
+  }
+
+  function setRockLedge() {
+    var s = "";
+    // Overhanging snowy rock ledge from top-left (x=0..150, y=10..48)
+    s += poly("0,8 148,18 136,42 82,46 32,56 0,68", "#334155");
+    s += poly("0,14 140,22 128,38 74,42 28,50 0,58", "#475569");
+    s += poly("0,38 72,42 132,38 136,42 82,46 32,56 0,68", "#1e293b");
+    // Snow cap on top
+    s += poly("0,6 150,16 144,24 92,22 44,24 0,20", "#f8fafc");
+    s += r(16, 20, 62, 3, "#cbd5e1") + r(92, 20, 48, 3, "#cbd5e1");
+    // Icicles underneath
+    [34, 62, 96, 124].forEach(function (ix, i) {
+      var h = i % 2 ? 12 : 8;
+      s += poly(ix + ",43 " + (ix + 5) + ",43 " + (ix + 2) + "," + (43 + h), "#bae6fd");
+    });
+    return svg(s);
+  }
+
+  function setRails() {
+    var s = "";
+    // Wooden sleepers across ground (y=129..139)
+    for (var x = 4; x < 276; x += 14) {
+      s += r(x, 130, 8, 9, "#5a3a22") + r(x + 1, 130, 6, 2, "#7c5130") + r(x, 138, 8, 2, "#3b2412");
+    }
+    // Steel twin rail tracks
+    s += r(0, 129, 278, 3, "#64748b") + r(0, 129, 278, 1, "#e2e8f0");
+    s += r(0, 135, 278, 3, "#475569") + r(0, 135, 278, 1, "#cbd5e1");
+    // Broken buffer stop on the right (x=270..290)
+    s += r(272, 114, 5, 24, "#5a3a22") + r(273, 114, 2, 24, "#8a5a2b");
+    s += poly("272,118 286,128 283,132 272,124", "#4a2c18");
+    s += r(268, 120, 14, 4, "#94a3b8") + r(282, 126, 6, 3, "#7c5130") + r(288, 134, 8, 3, "#5a3a22");
+    return svg(s);
+  }
+
+  function setFortHall() {
+    var s = "";
+    // Left & right dark stone pillars + top riveted iron beam (y=18..28)
+    [10, 284].forEach(function (px) {
+      s += r(px, 14, 26, 132, "#334155") + r(px + 2, 14, 6, 132, "#475569") + r(px + 22, 14, 4, 132, "#1e293b");
+      s += r(px - 3, 14, 32, 8, "#475569") + r(px - 3, 138, 32, 8, "#1e293b");
+      for (var by = 34; by < 136; by += 16) s += r(px, by, 26, 2, "#1e293b");
+    });
+    // Iron beam across the top
+    s += r(8, 18, 304, 10, "#334155") + r(8, 18, 304, 2, "#64748b") + r(8, 27, 304, 2, "#0f172a");
+    for (var rx = 20; rx < 304; rx += 22) s += r(rx, 21, 3, 3, "#94a3b8");
+    // Hanging iron chain rings
+    [156, 200].forEach(function (hx) { s += r(hx, 28, 4, 6, "#64748b") + r(hx + 1, 29, 2, 3, "#0f172a"); });
+    return svg(s);
+  }
+
+  function setLavaPit() {
+    var s = "";
+    // Jagged volcanic rock arch spanning above the pit (y=14..36)
+    s += poly("48,132 62,48 96,18 224,18 258,48 272,132 250,132 238,54 212,32 108,32 82,54 70,132", "#292524");
+    s += poly("66,48 98,20 222,20 254,48 242,50 214,28 106,28 78,50", "#44403c");
+    s += r(148, 32, 6, 5, "#78716c") + r(192, 32, 6, 5, "#78716c");
+    // Glowing lava pit in the middle of the ground (x=96..224, y=126..152)
+    s += '<ellipse cx="160" cy="140" rx="64" ry="15" fill="#1c1917"/>';
+    s += '<ellipse cx="160" cy="140" rx="58" ry="12" fill="#dc2626"/>';
+    s += '<ellipse cx="160" cy="139" rx="48" ry="9" fill="#f97316"/>';
+    s += '<ellipse cx="160" cy="138" rx="34" ry="5" fill="#facc15"/>';
+    s += r(132, 136, 12, 2, "#fef08a") + r(176, 138, 14, 2, "#fef08a");
+    s += '<circle cx="144" cy="133" r="2.5" fill="#fde047"/><circle cx="182" cy="134" r="2" fill="#f97316"/>';
+    s += '<ellipse cx="160" cy="138" rx="70" ry="22" fill="#f97316" opacity="0.14"/>';
+    return svg(s);
+  }
+
+  var SETS = {
+    veg_rows: setVegRows,
+    veg_rows_front: setVegRowsFront,
+    goo_pond: setGooPond,
+    wood_beam: setWoodBeam,
+    tree_lift: setTreeLift,
+    branch: setBranch,
+    ice_lake: setIceLake,
+    rock_ledge: setRockLedge,
+    rails: setRails,
+    fort_hall: setFortHall,
+    lava_pit: setLavaPit
+  };
+
   // The guild front uses the painted town-square art (the guild stands on the square); guildFront() stays as a fallback.
   var PAINTED = { guild_front_drawn: guildFront, guild_hall: guildHall };
   var FILES = {
@@ -132,14 +319,21 @@ window.DH = window.DH || {};
     volcano: "assets/bg/bg_dragon.webp"
   };
   var cache = {};
+  var setCache = {};
 
   window.DH.SCENES = {
     keys: Object.keys(PAINTED).concat(Object.keys(FILES)),
+    setKeys: Object.keys(SETS),
     src: function (key) {
       if (FILES[key]) return FILES[key];
       if (!PAINTED[key]) return FILES.plaza;
       if (!cache[key]) cache[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(PAINTED[key]());
       return cache[key];
+    },
+    set: function (key) {
+      if (!SETS[key]) return null;
+      if (!setCache[key]) setCache[key] = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(SETS[key]());
+      return setCache[key];
     }
   };
 })();

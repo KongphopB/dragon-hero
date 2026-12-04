@@ -323,7 +323,7 @@ All changes must keep every existing film working (old steps keep their meaning)
 9. Tests in `tests/lab.test.js`: the step list comment mentions `drag`, `rope`, `set`; `DH.Cutscene` still exports
    `play`. Keep it small.
 
-## T46 [ ] Set pieces and a real vegetable cart (size M)
+## T46 [x] Set pieces and a real vegetable cart (size M)
 1. **Sets** in `js/data/scenes.js`: add `SETS` (painted in code like `PAINTED`: pixel-style SVG, 320×180, transparent
    background, `shape-rendering="crispEdges"`, colours that sit well on the zone's WebP backdrop) and
    `DH.SCENES.set(key)` → data URL or null. Objects stand on the actors' ground line (cutscene `GROUND` = 27% from the
