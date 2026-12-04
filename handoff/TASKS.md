@@ -380,3 +380,29 @@ fenrir → `ice_lake`, orc → `fort_hall`, dragon → `lava_pit`); bosses `boun
   `vo`, every `rope`/`drag` refers to an actor added earlier in the same film, every `set` key exists.
 
 **STOP** — the lead watches the films in `preview.html`, then the owner says if they feel alive.
+
+---
+
+# Milestone M4 — Classroom demo on the web (lead, 2026-12-04)
+Owner: the advisor demo (~2026-12-07) shows the **classroom sync mode** (everyone sees the same question), opened
+**from a web link** (students use their own phones/iPads and mobile data). It only has to be playable end to end.
+The site will run on Render's free plan from branch `wip/guild-update` (`npm start`, `PORT` from the environment;
+the server already reads `PORT`, the client already uses `wss://` on https, and the QR uses the page's own address
+when it is not localhost). Verify rule as always: `npm test` once + `python tools/stamp.py`, no browser.
+
+## T48 [x] Demo polish for the classroom (size S)
+1. **Health route:** `server/index.js` answers `GET /healthz` with `200 ok` (text/plain), before the static files.
+   Add one check in `server/test.js` if the suite already starts the HTTP server; otherwise skip the test.
+2. **New room option `showCounts`** in `classroom/js/setup.js` `OPTS`: name "โชว์จำนวนคนถูก/ผิดตอนเฉลย",
+   note "ปิดไว้ = เห็นแค่ลูกศรของทั้งห้องกับจุดที่ควรระวัง". Default **off** (`opts` defaults on line ~50).
+   In `classroom/js/host/question.js` `statsHtml(v)`: when `v.settings`/room opts say `showCounts` is off, leave out
+   the coloured bar, the legend numbers and the "N คน" chips; keep the class accuracy %, the damage, the streak chips
+   and the mistake tips (without counts). Find how the host view reads room options (e.g. how `hideWrong` reaches
+   the host) and pass `showCounts` the same way. Old rooms without the option behave as off.
+3. **Docs:** add a short section "Put the classroom online (Render free)" to `ARCHITECTURE.md` (or the README if
+   there is one): Web Service, branch `wip/guild-update`, build command none, start command `npm start`, health check
+   path `/healthz`, free plan sleeps after ~15 min idle (first visit then waits ~1 min, open the page before class).
+- Git: `docs/art/bg-requests.md` is a lead file waiting to be committed; include it in your T48 commit.
+- Done when: `npm test` all passed, stamps clean. Single-player `index.html` unchanged.
+
+**STOP** — the lead plays one full sync game with test bots on the web link, then the owner shows the advisor.

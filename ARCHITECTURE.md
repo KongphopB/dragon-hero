@@ -70,6 +70,14 @@
 
 **Classroom mode** = double-click `start_classroom.bat` (or `npm start`). It opens `http://localhost:8080/classroom/host.html`; students join with the address the window prints (same Wi-Fi) or by scanning the QR. Needs Node.js 18+. `npm test` drives the server with 30 simulated phones (Node 22+), then runs `tests/lab.test.js` (battle-beat rules, stage helpers, templates, lab mode).
 
+### Put the classroom online (Render free)
+- Service type: **Web Service**
+- Branch: `wip/guild-update`
+- Build command: *(none — leave blank)*
+- Start command: `npm start` (`PORT` comes from the environment; the client automatically uses `wss://` on HTTPS and the page's own address in the QR code)
+- Health check path: `/healthz` (`GET /healthz` returns `200 ok`)
+- **Free plan note:** Render's free tier sleeps after ~15 minutes idle, so the first visit takes ~1 minute to wake up — open the teacher page shortly before class starts.
+
 ### Screens: one file per game phase (`js/ui/screens/`)
 
 | File | Phase(s) | What it shows |

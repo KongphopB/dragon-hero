@@ -34,6 +34,7 @@
   var TOGGLES = [
     { id: "cards", name: "การ์ดกลยุทธ์ & ท่าไม้ตาย", note: "นักเรียนใช้การ์ดบนมือถือ มอนประกาศท่าก่อนทุกข้อ" },
     { id: "hideWrong", name: "ซ่อนชื่อคนที่ตอบผิด", note: "ฉากตีมอนบนจอครูไม่โชว์ชื่อคนที่ตอบผิด" },
+    { id: "showCounts", name: "โชว์จำนวนคนถูก/ผิดตอนเฉลย", note: "ปิดไว้ = เห็นแค่ลูกศรของทั้งห้องกับจุดที่ควรระวัง" },
     { id: "autoNext", name: "เฉลยแล้วไปต่อเองใน 10 วิ", note: "ปิดไว้ = ครูกดไปต่อเอง (มีเวลาอธิบายเฉลย)", syncOnly: true },
     { id: "sound", name: "เสียงบนจอครู", note: "เสียงเอฟเฟกต์ตอนตีมอนและนับเวลา" }
   ];
@@ -47,7 +48,7 @@
     team: TEAMS[saved.team] ? saved.team : "solo",
     length: LENGTHS[saved.length] ? saved.length : "medium",
     pace: PACES[saved.pace] ? saved.pace : "normal",
-    opts: Object.assign({ cards: true, hideWrong: true, autoNext: false, sound: true }, saved.opts || {}),
+    opts: Object.assign({ cards: true, hideWrong: true, showCounts: false, autoNext: false, sound: true }, saved.opts || {}),
     advOpen: false
   };
 

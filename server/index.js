@@ -74,7 +74,7 @@ const server = http.createServer((req, res) => {
     });
     return res.end(out.csv);
   }
-  if (url === "/healthz") return sendJson(res, 200, { ok: true, rooms: rooms.rooms.size });
+  if (url === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }); return res.end("ok"); }
 
   const rel = path.posix.normalize(url).replace(/^\/+/, "");
   if (rel.includes("..")) { res.writeHead(403); return res.end(); }

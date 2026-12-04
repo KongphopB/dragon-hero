@@ -146,19 +146,28 @@
     return list.map(function (a) { return { force: a.force, angle: a.angle, opacity: 0.12 + 0.55 * a.count / max }; });
   }
 
+  function showCountsOn(v) {
+    if (v && v.showCounts != null) return !!v.showCounts;
+    if (v && v.settings && v.settings.opts) return !!v.settings.opts.showCounts;
+    var c = K.ctx && K.ctx();
+    return !!(c && c.room && c.room.settings && c.room.settings.opts && c.room.settings.opts.showCounts);
+  }
+
   function statsHtml(v) {
-    var r = v.reveal, n = Math.max(1, r.answered + r.noAnswer);
+    var r = v.reveal, counts = showCountsOn(v);
     var seg = function (cls, k, label) { return k ? '<i class="' + cls + '" style="flex:' + k + '" title="' + label + ' ' + k + ' คน"></i>' : ''; };
-    return '<div class="hr-bar">' + seg("ok", r.full, "ถูกครบ") + seg("part", r.part, "ถูกบางส่วน") + seg("bad", r.wrong, "ผิด") + seg("none", r.noAnswer, "ไม่ได้ส่ง") + '</div>' +
-      '<div class="hr-legend"><span class="ok">✓ ถูกครบ ' + r.full + '</span><span class="part">◐ บางส่วน ' + r.part + '</span><span class="bad">✗ ผิด ' + r.wrong + '</span>' +
-        (r.crits ? '<span style="color:#fde047">⚡ CRIT ' + r.crits + '</span>' : '') +
-        (r.noAnswer ? '<span class="none">… ไม่ได้ส่ง ' + r.noAnswer + '</span>' : '') + '</div>' +
+    return (counts
+      ? '<div class="hr-bar">' + seg("ok", r.full, "ถูกครบ") + seg("part", r.part, "ถูกบางส่วน") + seg("bad", r.wrong, "ผิด") + seg("none", r.noAnswer, "ไม่ได้ส่ง") + '</div>' +
+        '<div class="hr-legend"><span class="ok">✓ ถูกครบ ' + r.full + '</span><span class="part">◐ บางส่วน ' + r.part + '</span><span class="bad">✗ ผิด ' + r.wrong + '</span>' +
+          (r.crits ? '<span style="color:#fde047">⚡ CRIT ' + r.crits + '</span>' : '') +
+          (r.noAnswer ? '<span class="none">… ไม่ได้ส่ง ' + r.noAnswer + '</span>' : '') + '</div>'
+      : '') +
       (v.topStreaks && v.topStreaks.length ? '<div class="hg-streaks">' + v.topStreaks.map(function (s) {
         return '<span class="hg-st-chip">🔥 ' + K.esc(s.name) + ' ' + s.streak + ' (×' + (DH.Combat ? DH.Combat.streakMult(s.streak) : 1) + ')</span>';
       }).join("") + '</div>' : '') +
       '<div class="hr-big"><b>' + Math.round(100 * r.avgAcc) + '%</b><span>ความแม่นยำเฉลี่ยของห้อง</span><b class="dmg">⚔️ ' + r.damage.toLocaleString() + '</b><span>ดาเมจรวมรอบนี้</span></div>' +
       (r.mistakes.length ? '<div class="hr-mis"><div class="hr-mis-h">⚠️ จุดที่ห้องพลาดมากที่สุด</div>' + r.mistakes.map(function (m) {
-        return '<div class="hr-mis-row"><b>' + K.esc(m.label) + '</b> <span class="su-chip">' + m.count + ' คน</span><div>💡 ' + K.esc(m.tip) + '</div></div>';
+        return '<div class="hr-mis-row"><b>' + K.esc(m.label) + '</b>' + (counts ? ' <span class="su-chip">' + m.count + ' คน</span>' : '') + '<div>💡 ' + K.esc(m.tip) + '</div></div>';
       }).join("") + '</div>' : '<div class="hr-mis is-clean">🌟 ไม่มีจุดผิดซ้ำเลย</div>');
   }
 

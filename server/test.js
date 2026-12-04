@@ -56,13 +56,15 @@ async function main() {
     r = await fetch(BASE + "/api/info");
     const info = await r.json();
     ok(Array.isArray(info.lan) && info.port === PORT, "/api/info lists LAN addresses");
+    r = await fetch(BASE + "/healthz");
+    ok(r.status === 200 && (r.headers.get("content-type") || "").includes("text/plain") && (await r.text()) === "ok", "/healthz answers 200 ok (text/plain)");
 
     console.log("Rooms");
     const host = client(); await host.ready;
     host.send({ t: "host:create", settings: { cls: "ม.4/2 <b>", mode: "sync", length: "short", opts: { cards: false } } });
     const room = await host.wait((m) => m.t === "room");
     ok(/^\d{6}$/.test(room.code) && room.hostToken, "teacher gets a 6-digit code and a host token");
-    ok(room.settings.cls === "ม.4/2 b" && room.settings.opts.cards === false && room.settings.length === "short", "room settings are cleaned and kept");
+    ok(room.settings.cls === "ม.4/2 b" && room.settings.opts.cards === false && room.settings.opts.showCounts === false && room.settings.length === "short", "room settings are cleaned and kept (showCounts defaults off)");
     r = await fetch(BASE + "/api/room/" + room.code);
     ok((await r.json()).ok === true, "/api/room/<code> finds the room");
     r = await fetch(BASE + "/api/room/000000");
@@ -166,7 +168,7 @@ async function main() {
     await sleep(300);
     ok(flood.closed, "an oversized message closes that connection");
     r = await fetch(BASE + "/healthz");
-    ok((await r.json()).ok, "server is still healthy afterwards");
+    ok(r.status === 200 && (await r.text()) === "ok", "server is still healthy afterwards");
 
     // close room
     host2.send({ t: "host:close" });
@@ -261,7 +263,7 @@ async function gameTest() {
       const rv = await host.wait((m) => m.t === "game" && m.phase === "REVEAL" && m.qNum === v.qNum, 15000);
       phase = "REVEAL";
       if (qSeen === 1) {
-        revealOk = rv.q.ex && rv.q.why && rv.reveal.answered === 11 && rv.reveal.arrows && Object.keys(rv.reveal.arrows).length > 0;
+        revealOk = rv.q.ex && rv.q.why && rv.showCounts === false && rv.reveal.answered === 11 && rv.reveal.arrows && Object.keys(rv.reveal.arrows).length > 0;
         const mine0 = await kids[0].wait((m) => m.t === "game" && m.phase === "REVEAL");
         const mine1 = await kids[1].wait((m) => m.t === "game" && m.phase === "REVEAL");
         damageOk = mine0.mine.acc === 1 && mine0.mine.dmg > 100 && mine1.mine.acc < 0.5 && mine1.mine.dmg === 0;

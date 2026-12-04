@@ -101,7 +101,7 @@ function cleanSettings(s) {
     team: mode === "sync" && s.team === "party" ? "party" : "solo",
     length: ["short", "medium", "long"].indexOf(s.length) >= 0 ? s.length : "medium",
     pace: ["normal", "slow", "untimed"].indexOf(s.pace) >= 0 ? s.pace : "normal",
-    opts: { cards: o.cards !== false, hideWrong: o.hideWrong !== false, autoNext: !!o.autoNext, sound: o.sound !== false }
+    opts: { cards: o.cards !== false, hideWrong: o.hideWrong !== false, showCounts: !!o.showCounts, autoNext: !!o.autoNext, sound: o.sound !== false }
   };
 }
 

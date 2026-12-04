@@ -577,6 +577,7 @@ function hostView(room) {
     v.walkers = all.slice(0, 5).map((p) => ({ name: p.name, job: p.job, look: p.look }));
   }
   v.tactics = g.tactics;
+  v.showCounts = !!(room.settings && room.settings.opts && room.settings.opts.showCounts);
   if (g.partyState) {
     v.team = "party";
     v.parties = PT.partiesView(room);

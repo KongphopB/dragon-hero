@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T48 — Demo polish for the classroom — DONE — 2026-12-04
+- Changed: server/{index,rooms,game,test}.js, classroom/js/{setup,host/question}.js, classroom/host.html, ARCHITECTURE.md, docs/art/bg-requests.md (lead file), handoff/{TASKS,UPDATES}.md (`index.html` unchanged)
+- Tests: npm test → all passed (server incl. `/healthz` & `showCounts` checks + lab + mastery); stamp: ok (`all stamps up to date`, 0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Replaced existing JSON `/healthz` response with `200 ok` (`text/plain`) as requested and updated `server/test.js` health check accordingly; passed `showCounts` from `server/game.js` `hostView` (same server-resolved pattern as `hideWrong`, plus `v.settings`/`ctx().room` fallback in `statsHtml`)
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T48: Demo polish for the classroom", incl. docs/art/bg-requests.md)
+
 ### T47 — Re-stage every quest film and the boss films to match the story — DONE — 2026-12-04
 - Changed: js/data/cutscenes.js, tests/lab.test.js, index.html, preview.html, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. Re-staged quest & boss films T47 checks across all 15 quests + 5 bosses + ending + mastery); stamp: ok (0 warnings)
