@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T50 — Battle effects that hit hard — DONE — 2026-12-04
+- Changed: css/anim-fx.css, classroom/js/host/battle.js, js/ui/screens/battle.js, server/tactics.js, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T50 Battle FX safety & coverage checks + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Added `look: p.look` to `out.ults` in `server/tactics.js` (with fallback lookup) so the 1.1s anime `.ult-cutin` inside `#hgFx` renders the actual ult caster's xl avatar; kept `DH.Avatar.attackStyle` unchanged (`melee`/`ranged`) so `anim-hero.css` stays intact while mapping jobs to 2×+ style VFX (`fx-melee` 3 crossing slashes, `fx-ranged` 5-arrow volley, `fx-magic`/`fx-holy` spinning circle + burst, `fx-slam` ground shockwave + debris, 14 random-var sparks, 60ms monster brightness flash); CRIT zoom punch animates CSS `scale` on `.hg-world-wrap`/`.actors-row` (never `transform` on `.scene-stage`/`#hgWorld`)
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T50: Battle effects that hit hard")
+
 ### T49 — Battle scene shrinks after the first CRIT + "great job" for students who answered nothing — DONE — 2026-12-04
 - Changed: css/scenes.css, css/anim-fx.css, classroom/js/play/game.js, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T49 critShake/sceneShake checks + mastery); stamp: ok (0 warnings)

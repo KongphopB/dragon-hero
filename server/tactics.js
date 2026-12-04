@@ -187,7 +187,7 @@ function resolveRound(room, ready) {
     const a = g.answers.get(p.id);
     p.tac = { card: p.armed, ult: p.ultArmed ? p.job : null, exhausted: partyMode ? false : p.hearts <= 0 };
     if (p.armed) out.cards[p.armed] = (out.cards[p.armed] || 0) + 1;
-    if (p.ultArmed) out.ults.push({ id: p.id, name: p.name, job: p.job });
+    if (p.ultArmed) out.ults.push({ id: p.id, name: p.name, job: p.job, look: p.look });
     if (!a) return;
     const full = a.res.acc >= 0.999;
     if (full) fullCount++;

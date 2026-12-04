@@ -1078,5 +1078,35 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T49: sceneShake in css/anim-fx.css uses translate and has no transform:");
   });
 
+  // T50: Battle effects that hit hard (no transform keyframes on scene-stage / hg-world)
+  suite("Battle FX safety & coverage (T50)", [], () => {
+    const fxCss = fs.readFileSync(path.join(ROOT, "css/anim-fx.css"), "utf8");
+    const stripComments = fxCss.replace(/\/\*[\s\S]*?\*\//g, "");
+    const kfMap = {};
+    const kfRe = /@keyframes\s+([\w-]+)\s*\{([\s\S]*?\n)\}/g;
+    let m;
+    while ((m = kfRe.exec(stripComments))) kfMap[m[1]] = m[2];
+    const badStageAnims = [];
+    const ruleRe = /([^{}@]+)\{([^{}]+)\}/g;
+    while ((m = ruleRe.exec(stripComments))) {
+      const sel = m[1], body = m[2];
+      if (/\b(scene-stage|hg-world)\b/.test(sel)) {
+        const animMatch = body.match(/animation(?:-name)?\s*:\s*([^;]+)/);
+        if (animMatch) {
+          animMatch[1].split(",").forEach((part) => {
+            const name = part.trim().split(/\s+/)[0];
+            if (kfMap[name] && /\btransform\s*:/.test(kfMap[name])) badStageAnims.push(sel.trim() + " -> " + name);
+          });
+        }
+      }
+    }
+    ok(badStageAnims.length === 0,
+      "T50: css/anim-fx.css has no @keyframes animating transform on scene-stage or hg-world" + (badStageAnims.length ? " (" + badStageAnims.join(", ") + ")" : ""));
+    ok(fxCss.includes(".ult-cutin") && fxCss.includes(".volley-arrow") && fxCss.includes(".magic-circle")
+      && fxCss.includes(".debris") && fxCss.includes(".crit-screen-flash") && fxCss.includes(".hurt-vignette")
+      && fxCss.includes("prefers-reduced-motion"),
+      "T50: css/anim-fx.css defines ult cut-in, style VFX, CRIT flash, hurt vignette, and reduced-motion rules");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

@@ -67,83 +67,331 @@
   100% { opacity: 0; transform: translate(calc(var(--fire-dx, -150px) - 50%), calc(var(--fire-dy, 0px) - 50%)) scale(1.75); }
 }
 
-/* ---------- Impact effects ---------- */
-.impact-fx { position: absolute; width: 0; height: 0; z-index: 8; pointer-events: none; }
+/* ---------- Impact effects (T50: 2x+ scale, style-specific VFX, 10–16 random sparks) ---------- */
+.impact-fx { position: absolute; width: 0; height: 0; z-index: 8; pointer-events: none; scale: var(--fx-s, 1); }
 .impact-fx.on-mon { left: var(--mon-fx-x, 76%); top: var(--mon-fx-y, 58%); }
 .impact-fx.on-hero { left: var(--hero-fx-x, 14%); top: var(--hero-fx-y, 68%); }
+
 .impact-fx .flash {
-  position: absolute; left: -45px; top: -45px; width: 90px; height: 90px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(253, 224, 71, 0.72) 38%, transparent 72%);
-  mix-blend-mode: screen; opacity: 0; animation: flashPop 0.28s ease-out 0.62s both;
+  position: absolute; left: -96px; top: -96px; width: 192px; height: 192px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(254, 240, 138, 0.88) 34%, rgba(249, 115, 22, 0.35) 60%, transparent 74%);
+  mix-blend-mode: screen; opacity: 0; animation: flashPop 0.32s ease-out 0.62s both;
 }
-.impact-fx.on-hero .flash { background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(248, 113, 113, 0.72) 42%, transparent 72%); }
-.impact-fx.fx-block .flash { background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(96, 165, 250, 0.72) 42%, transparent 72%); }
+.impact-fx.on-hero .flash { background: radial-gradient(circle, #ffffff 0%, rgba(248, 113, 113, 0.85) 38%, rgba(220, 38, 38, 0.35) 62%, transparent 74%); }
+.impact-fx.fx-block .flash { background: radial-gradient(circle, #ffffff 0%, rgba(96, 165, 250, 0.85) 40%, transparent 74%); }
+.impact-fx.fx-magic .flash { background: radial-gradient(circle, #ffffff 0%, rgba(167, 139, 250, 0.9) 36%, rgba(56, 189, 248, 0.45) 60%, transparent 75%); }
+.impact-fx.fx-magic.fx-holy .flash { background: radial-gradient(circle, #ffffff 0%, rgba(253, 224, 71, 0.92) 38%, rgba(56, 189, 248, 0.38) 62%, transparent 75%); }
 .impact-fx.fx-dragon-fire .flash {
-  left: -65px; top: -65px; width: 130px; height: 130px;
-  background: radial-gradient(circle, #ffffff 0%, #fde047 28%, rgba(249, 115, 22, 0.85) 58%, transparent 76%);
-  animation: flashPop 0.45s ease-out 0.62s both;
+  left: -125px; top: -125px; width: 250px; height: 250px;
+  background: radial-gradient(circle, #ffffff 0%, #fde047 28%, rgba(249, 115, 22, 0.9) 56%, transparent 76%);
+  animation: flashPop 0.46s ease-out 0.62s both;
 }
+
 .impact-fx .ring {
-  position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%;
-  border: 4px solid #fef08a; box-shadow: 0 0 14px rgba(253, 224, 71, 0.8);
+  position: absolute; left: -74px; top: -74px; width: 148px; height: 148px; border-radius: 50%;
+  border: 6px solid #fef08a; box-shadow: 0 0 22px rgba(253, 224, 71, 0.9), inset 0 0 14px rgba(255, 255, 255, 0.65);
   opacity: 0; animation: ringPop 0.44s ease-out 0.62s both;
 }
 .impact-fx .ring-2 {
-  left: -46px; top: -46px; width: 92px; height: 92px; border-width: 2.5px;
-  animation: ringPop 0.54s ease-out 0.68s both;
+  left: -104px; top: -104px; width: 208px; height: 208px; border-width: 3.5px;
+  animation: ringPop 0.56s ease-out 0.68s both;
 }
-.impact-fx.on-hero .ring { border-color: #f87171; box-shadow: 0 0 14px rgba(239, 68, 68, 0.75); }
-.impact-fx.fx-block .ring { border-color: #60a5fa; box-shadow: 0 0 16px rgba(59, 130, 246, 0.85); }
-.impact-fx.fx-ranged .ring { border-color: #bae6fd; box-shadow: 0 0 16px rgba(56, 189, 248, 0.85); }
-.impact-fx.fx-dragon-fire .ring { border-color: #fb923c; box-shadow: 0 0 22px rgba(249, 115, 22, 0.95); }
-.impact-fx.fx-slam .ring-2 {
-  left: -58px; top: -12px; width: 116px; height: 28px;
-  border-color: rgba(226, 232, 240, 0.85);
-}
+.impact-fx.on-hero .ring { border-color: #f87171; box-shadow: 0 0 20px rgba(239, 68, 68, 0.85); }
+.impact-fx.fx-block .ring { border-color: #60a5fa; box-shadow: 0 0 22px rgba(59, 130, 246, 0.9); }
+.impact-fx.fx-ranged .ring { border-color: #bae6fd; box-shadow: 0 0 22px rgba(56, 189, 248, 0.9); }
+.impact-fx.fx-magic .ring { border-color: #c4b5fd; box-shadow: 0 0 24px rgba(139, 92, 246, 0.95); }
+.impact-fx.fx-magic.fx-holy .ring { border-color: #fde047; box-shadow: 0 0 24px rgba(250, 204, 21, 0.95); }
+.impact-fx.fx-dragon-fire .ring { border-color: #fb923c; box-shadow: 0 0 28px rgba(249, 115, 22, 0.95); }
+
+/* Melee: 3 crossing bright-edged slash arcs (2x+ size) */
 .impact-fx .slash {
-  position: absolute; left: -56px; top: -5px; width: 112px; height: 10px;
-  clip-path: polygon(0 50%, 42% 0, 100% 50%, 42% 100%);
-  background: linear-gradient(90deg, rgba(254, 240, 138, 0.4), #ffffff 48%, rgba(254, 240, 138, 0.4));
-  filter: drop-shadow(0 0 10px #fde047);
+  position: absolute; left: -116px; top: -11px; width: 232px; height: 22px;
+  clip-path: polygon(0 50%, 38% 0, 100% 50%, 38% 100%);
+  background: linear-gradient(90deg, rgba(254, 240, 138, 0.35), #ffffff 46%, #fef08a 72%, rgba(249, 115, 22, 0.35));
+  filter: drop-shadow(0 0 12px #ffffff) drop-shadow(0 0 20px #f59e0b);
   opacity: 0; animation: slashIn 0.30s ease-out 0.60s both;
 }
 .impact-fx .slash-2 { animation: slashIn2 0.30s ease-out 0.66s both; }
-.impact-fx.fx-ranged .slash { display: none; }
+.impact-fx .slash-3 {
+  left: -102px; top: -9px; width: 204px; height: 18px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), #ffffff 50%, rgba(253, 224, 71, 0.55));
+  animation: slashIn3 0.28s ease-out 0.72s both;
+}
+.impact-fx.fx-ranged .slash, .impact-fx.fx-magic .slash { display: none; }
 .impact-fx.fx-mon-slash .slash {
-  background: linear-gradient(90deg, rgba(248, 113, 113, 0.4), #ffffff 48%, rgba(239, 68, 68, 0.5));
-  filter: drop-shadow(0 0 12px #ef4444);
+  background: linear-gradient(90deg, rgba(248, 113, 113, 0.4), #ffffff 48%, rgba(239, 68, 68, 0.65));
+  filter: drop-shadow(0 0 14px #ef4444);
   animation: monSlashIn 0.30s ease-out 0.60s both;
 }
 .impact-fx.fx-mon-slash .slash-2 { animation: monSlashIn2 0.30s ease-out 0.66s both; }
+.impact-fx.fx-mon-slash .slash-3 { display: none; }
+
+/* Ranged: volley of 5 fast arrow streaks landing in sequence */
+.impact-fx .volley-arrow {
+  position: absolute; left: -140px; top: var(--ay, 0px); width: 96px; height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, transparent 0%, rgba(125, 211, 252, 0.75) 35%, #ffffff 85%, #fde047 100%);
+  box-shadow: 0 0 12px #38bdf8, 0 0 20px rgba(255, 255, 255, 0.75);
+  opacity: 0; animation: volleyStreak 0.22s ease-in calc(0.40s + var(--adel, 0s)) both;
+}
+.impact-fx .volley-arrow::after {
+  content: ""; position: absolute; right: -8px; top: -5px;
+  border-left: 12px solid #ffffff; border-top: 8px solid transparent; border-bottom: 8px solid transparent;
+  filter: drop-shadow(0 0 6px #38bdf8);
+}
+@keyframes volleyStreak {
+  0%   { opacity: 0; transform: translate(-110px, var(--asy, -30px)) rotate(var(--arot, 12deg)) scaleX(0.6); }
+  20%  { opacity: 1; }
+  85%  { opacity: 1; transform: translate(102px, 0) rotate(var(--arot, 12deg)) scaleX(1.15); }
+  100% { opacity: 0; transform: translate(128px, 4px) rotate(var(--arot, 12deg)) scaleX(0.4); }
+}
+
+/* Magic: ornate spinning magic circle opening wide then bursting */
+.impact-fx .magic-circle {
+  position: absolute; left: -92px; top: -92px; width: 184px; height: 184px; border-radius: 50%;
+  border: 5px solid #c084fc;
+  box-shadow: 0 0 24px #a855f7, inset 0 0 24px rgba(56, 189, 248, 0.75);
+  background:
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.35) 0deg 8deg, transparent 8deg 30deg),
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0%, rgba(168, 85, 247, 0.35) 45%, transparent 72%);
+  opacity: 0; animation: magicSpin 0.56s cubic-bezier(0.18, 0.9, 0.3, 1) 0.36s both;
+}
+.impact-fx .magic-circle::after {
+  content: ""; position: absolute; inset: 18px; border-radius: 50%;
+  border: 3px dashed #7dd3fc;
+}
+.impact-fx.fx-holy .magic-circle {
+  border-color: #fde047;
+  box-shadow: 0 0 26px #facc15, inset 0 0 24px rgba(254, 240, 138, 0.8);
+  background:
+    repeating-conic-gradient(from 0deg, rgba(254, 249, 195, 0.45) 0deg 8deg, transparent 8deg 30deg),
+    radial-gradient(circle, rgba(255, 255, 255, 0.65) 0%, rgba(250, 204, 21, 0.35) 45%, transparent 72%);
+}
+.impact-fx.fx-holy .magic-circle::after { border-color: #ffffff; }
+.impact-fx .magic-burst {
+  position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(192, 132, 252, 0.85) 35%, rgba(56, 189, 248, 0.4) 62%, transparent 75%);
+  mix-blend-mode: screen; opacity: 0; animation: magicBurst 0.36s ease-out 0.54s both;
+}
+.impact-fx.fx-holy .magic-burst {
+  background: radial-gradient(circle, #ffffff 0%, rgba(253, 224, 71, 0.9) 38%, rgba(249, 115, 22, 0.4) 62%, transparent 75%);
+}
+@keyframes magicSpin {
+  0%   { opacity: 0; transform: scale(0.15) rotate(-90deg); }
+  30%  { opacity: 1; transform: scale(1.08) rotate(35deg); }
+  72%  { opacity: 0.95; transform: scale(1.18) rotate(130deg); }
+  100% { opacity: 0; transform: scale(1.42) rotate(210deg); }
+}
+@keyframes magicBurst {
+  0%   { opacity: 0; transform: scale(0.2); }
+  25%  { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+
+/* Slam: ground shockwave ring + flying debris chunks */
+.impact-fx.fx-slam .ring {
+  left: -118px; top: 14px; width: 236px; height: 52px; border-width: 6px;
+  border-color: #fde68a; box-shadow: 0 0 22px rgba(251, 191, 36, 0.9);
+}
+.impact-fx.fx-slam .ring-2 {
+  left: -144px; top: 6px; width: 288px; height: 66px; border-width: 3.5px;
+  border-color: rgba(226, 232, 240, 0.9);
+}
+.impact-fx .debris {
+  position: absolute; left: -6px; top: 18px; width: var(--sz, 11px); height: var(--sz, 11px);
+  border-radius: 2px; background: linear-gradient(135deg, #cbd5e1, #64748b);
+  border: 1px solid #1e293b; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+  opacity: 0; animation: debrisFly 0.56s cubic-bezier(0.15, 0.8, 0.35, 1) 0.48s both;
+}
+.impact-fx.on-hero .debris { animation-delay: 0.62s; }
+@keyframes debrisFly {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.7); }
+  14%  { opacity: 1; transform: translate(calc(var(--dx) * 0.35), calc(var(--dy) - 24px)) rotate(calc(var(--rot, 120deg) * 0.4)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 34px)) rotate(var(--rot, 240deg)) scale(0.5); }
+}
+
+/* 10–16 sparks flying out in per-spark randomized CSS var directions */
 .impact-fx i.spark {
-  position: absolute; left: -4px; top: -4px; width: 9px; height: 9px; border-radius: 2px;
-  background: #fde047; box-shadow: 0 0 10px #f59e0b; opacity: 0; animation: sparkFly 0.52s ease-out 0.62s both;
+  position: absolute; left: -5px; top: -5px; width: var(--sz, 11px); height: var(--sz, 11px); border-radius: 2px;
+  background: #fef08a; box-shadow: 0 0 12px #f59e0b, 0 0 20px rgba(255, 255, 255, 0.7);
+  opacity: 0; animation: sparkFly 0.52s ease-out calc(0.62s + var(--del, 0s)) both;
 }
 /* Hero attacks land faster (~0.48s) so .on-mon FX fires right when hero sword/arrow connects */
-.impact-fx.on-mon .flash { animation-delay: 0.48s; }
-.impact-fx.on-mon .ring  { animation-delay: 0.48s; }
-.impact-fx.on-mon .ring-2 { animation-delay: 0.54s; }
-.impact-fx.on-mon .slash { animation-delay: 0.46s; }
-.impact-fx.on-mon .slash-2 { animation-delay: 0.52s; }
-.impact-fx.on-mon i.spark { animation-delay: 0.48s; }
-.impact-fx.on-hero i.spark { background: #fca5a5; box-shadow: 0 0 10px #ef4444; }
-.impact-fx.fx-dragon-fire i.spark { width: 11px; height: 11px; border-radius: 50%; background: #fef08a; box-shadow: 0 0 12px #f97316; }
-.impact-fx.fx-block i.spark { background: #bfdbfe; box-shadow: 0 0 10px #3b82f6; }
-.impact-fx i.spark:nth-of-type(1) { --dx: 54px;  --dy: -34px; }
-.impact-fx i.spark:nth-of-type(2) { --dx: -48px; --dy: -42px; }
-.impact-fx i.spark:nth-of-type(3) { --dx: 58px;  --dy: 18px; }
-.impact-fx i.spark:nth-of-type(4) { --dx: -54px; --dy: 24px; }
-.impact-fx i.spark:nth-of-type(5) { --dx: 8px;   --dy: -60px; }
-.impact-fx i.spark:nth-of-type(6) { --dx: -10px; --dy: 46px; }
-.impact-fx i.spark:nth-of-type(7) { --dx: 36px;  --dy: 40px; }
-.impact-fx i.spark:nth-of-type(8) { --dx: -34px; --dy: -16px; }
-@keyframes flashPop { 0% { transform: scale(0.25); opacity: 0; } 20% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1.7); opacity: 0; } }
-@keyframes ringPop { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(0.35); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
-@keyframes slashIn { 0% { transform: rotate(-34deg) scaleX(0.1); opacity: 1; } 45% { transform: rotate(-34deg) scaleX(1.12); opacity: 1; } 100% { transform: rotate(-34deg) scaleX(1.28); opacity: 0; } }
-@keyframes slashIn2 { 0% { transform: rotate(32deg) scaleX(0.1); opacity: 1; } 45% { transform: rotate(32deg) scaleX(1.08); opacity: 1; } 100% { transform: rotate(32deg) scaleX(1.24); opacity: 0; } }
-@keyframes monSlashIn { 0% { transform: rotate(-145deg) scaleX(0.1); opacity: 1; } 45% { transform: rotate(-145deg) scaleX(1.12); opacity: 1; } 100% { transform: rotate(-145deg) scaleX(1.28); opacity: 0; } }
-@keyframes monSlashIn2 { 0% { transform: rotate(-212deg) scaleX(0.1); opacity: 1; } 45% { transform: rotate(-212deg) scaleX(1.08); opacity: 1; } 100% { transform: rotate(-212deg) scaleX(1.24); opacity: 0; } }
-@keyframes sparkFly { 0% { transform: translate(0, 0) scale(1.1) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.25) rotate(180deg); opacity: 0; } }
+.impact-fx.on-mon .flash { animation-delay: 0.46s; }
+.impact-fx.on-mon .ring  { animation-delay: 0.46s; }
+.impact-fx.on-mon .ring-2 { animation-delay: 0.52s; }
+.impact-fx.on-mon .slash { animation-delay: 0.44s; }
+.impact-fx.on-mon .slash-2 { animation-delay: 0.50s; }
+.impact-fx.on-mon .slash-3 { animation-delay: 0.55s; }
+.impact-fx.on-mon i.spark { animation-delay: calc(0.46s + var(--del, 0s)); }
+.impact-fx.on-hero i.spark { background: #fca5a5; box-shadow: 0 0 12px #ef4444; }
+.impact-fx.fx-ranged i.spark { background: #bae6fd; box-shadow: 0 0 12px #38bdf8; }
+.impact-fx.fx-magic i.spark { background: #e9d5ff; box-shadow: 0 0 14px #a855f7; }
+.impact-fx.fx-magic.fx-holy i.spark { background: #fef08a; box-shadow: 0 0 14px #facc15; }
+.impact-fx.fx-dragon-fire i.spark { width: 13px; height: 13px; border-radius: 50%; background: #fef08a; box-shadow: 0 0 14px #f97316; }
+.impact-fx.fx-block i.spark { background: #bfdbfe; box-shadow: 0 0 12px #3b82f6; }
+.impact-fx i.spark:nth-of-type(1)  { --dx: 84px;  --dy: -54px; }
+.impact-fx i.spark:nth-of-type(2)  { --dx: -78px; --dy: -66px; }
+.impact-fx i.spark:nth-of-type(3)  { --dx: 92px;  --dy: 28px; }
+.impact-fx i.spark:nth-of-type(4)  { --dx: -86px; --dy: 38px; }
+.impact-fx i.spark:nth-of-type(5)  { --dx: 14px;  --dy: -94px; }
+.impact-fx i.spark:nth-of-type(6)  { --dx: -16px; --dy: 76px; }
+.impact-fx i.spark:nth-of-type(7)  { --dx: 62px;  --dy: 66px; }
+.impact-fx i.spark:nth-of-type(8)  { --dx: -58px; --dy: -28px; }
+.impact-fx i.spark:nth-of-type(9)  { --dx: 102px; --dy: -16px; }
+.impact-fx i.spark:nth-of-type(10) { --dx: -98px; --dy: -4px; }
+.impact-fx i.spark:nth-of-type(11) { --dx: 42px;  --dy: -84px; }
+.impact-fx i.spark:nth-of-type(12) { --dx: -44px; --dy: 80px; }
+.impact-fx i.spark:nth-of-type(13) { --dx: 74px;  --dy: 52px; }
+.impact-fx i.spark:nth-of-type(14) { --dx: -70px; --dy: -56px; }
+
+@keyframes flashPop { 0% { transform: scale(0.25); opacity: 0; } 22% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes ringPop { 0% { transform: scale(0.18); opacity: 0; } 14% { transform: scale(0.4); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
+@keyframes slashIn  { 0% { transform: rotate(-34deg) scaleX(0.08); opacity: 1; } 45% { transform: rotate(-34deg) scaleX(1.16); opacity: 1; } 100% { transform: rotate(-34deg) scaleX(1.34); opacity: 0; } }
+@keyframes slashIn2 { 0% { transform: rotate(32deg) scaleX(0.08); opacity: 1; } 45% { transform: rotate(32deg) scaleX(1.14); opacity: 1; } 100% { transform: rotate(32deg) scaleX(1.3); opacity: 0; } }
+@keyframes slashIn3 { 0% { transform: rotate(-4deg) scaleX(0.08); opacity: 1; } 45% { transform: rotate(-4deg) scaleX(1.12); opacity: 1; } 100% { transform: rotate(-4deg) scaleX(1.28); opacity: 0; } }
+@keyframes monSlashIn  { 0% { transform: rotate(-145deg) scaleX(0.08); opacity: 1; } 45% { transform: rotate(-145deg) scaleX(1.16); opacity: 1; } 100% { transform: rotate(-145deg) scaleX(1.34); opacity: 0; } }
+@keyframes monSlashIn2 { 0% { transform: rotate(-212deg) scaleX(0.08); opacity: 1; } 45% { transform: rotate(-212deg) scaleX(1.14); opacity: 1; } 100% { transform: rotate(-212deg) scaleX(1.3); opacity: 0; } }
+@keyframes sparkFly { 0% { transform: translate(0, 0) scale(1.2) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rot, 200deg)); opacity: 0; } }
+
+/* 60 ms bright white flash on the monster at impact */
+.monster-slot.is-mon-flash .monster-obj { filter: brightness(3) contrast(1.15) !important; }
+
+/* ---------- T50: Anime Ultimate Cut-in (1.1s, inside #hgFx or .scene-stage) ---------- */
+.ult-cutin {
+  position: absolute; inset: 0; z-index: 25; pointer-events: none; overflow: hidden;
+  animation: ultCutinFade 1.1s linear both;
+}
+.ult-cutin .ult-dim {
+  position: absolute; inset: 0; background: rgba(4, 7, 18, 0.72);
+  animation: ultDim 1.1s ease-out both;
+}
+.ult-cutin .ult-band {
+  position: absolute; left: -12%; right: -12%; top: 24%; height: 42%;
+  display: flex; align-items: center; justify-content: center; gap: 18px; padding: 0 14%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.22) 0 10px, transparent 10px 28px),
+    linear-gradient(100deg, color-mix(in srgb, var(--ult, #facc15) 88%, #000), var(--ult, #facc15) 48%, color-mix(in srgb, var(--ult, #facc15) 70%, #fff));
+  border-top: 4px solid #ffffff; border-bottom: 4px solid #ffffff;
+  box-shadow: 0 0 36px var(--ult, #facc15), 0 14px 36px rgba(0, 0, 0, 0.7);
+  animation: ultBandIn 1.1s cubic-bezier(0.16, 0.9, 0.25, 1) both;
+}
+.ult-cutin .ult-speed {
+  position: absolute; inset: 0; opacity: 0.45; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent 0 9px, rgba(255, 255, 255, 0.5) 9px 11px, transparent 11px 22px);
+  animation: ultSpeedLines 0.35s linear infinite;
+}
+.ult-cutin .ult-hero {
+  position: relative; z-index: 2; flex: 0 0 auto;
+  animation: ultHeroSlide 1.1s cubic-bezier(0.15, 0.85, 0.25, 1) both;
+}
+.ult-cutin .ult-hero .avatar-stack { width: 148px !important; height: 148px !important; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.65)); }
+.ult-cutin .ult-label {
+  position: relative; z-index: 2; display: flex; flex-direction: column; gap: 2px; text-align: left;
+  animation: ultNamePop 1.1s cubic-bezier(0.16, 1.1, 0.3, 1) both;
+}
+.ult-cutin .ult-who {
+  font-size: 15px; font-weight: 900; color: #fef9c3; letter-spacing: 0.03em;
+  text-shadow: -2px -2px 0 #090d1a, 2px -2px 0 #090d1a, -2px 2px 0 #090d1a, 2px 2px 0 #090d1a;
+}
+.ult-cutin .ult-name {
+  font-size: 34px; font-weight: 900; line-height: 1.05; color: #ffffff; white-space: nowrap;
+  -webkit-text-stroke: 2px #090d1a;
+  text-shadow: -3px -3px 0 #090d1a, 3px -3px 0 #090d1a, -3px 3px 0 #090d1a, 3px 3px 0 #090d1a, 0 0 22px var(--ult, #facc15);
+}
+.ult-cutin .ult-white {
+  position: absolute; inset: 0; z-index: 5; background: #ffffff; opacity: 0;
+  animation: ultWhiteFlash 0.32s ease-out 0.78s both;
+}
+@keyframes ultCutinFade { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ultDim { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes ultBandIn {
+  0%   { transform: translateX(-110%) skewY(-6deg); opacity: 0; }
+  16%  { transform: translateX(0%) skewY(-6deg); opacity: 1; }
+  80%  { transform: translateX(2%) skewY(-6deg); opacity: 1; }
+  100% { transform: translateX(24%) skewY(-6deg); opacity: 0; }
+}
+@keyframes ultSpeedLines { from { transform: translateX(0); } to { transform: translateX(48px); } }
+@keyframes ultHeroSlide {
+  0%   { transform: translateX(-140px) scale(0.9); opacity: 0; }
+  18%  { transform: translateX(-16px) scale(1.08); opacity: 1; }
+  78%  { transform: translateX(24px) scale(1.12); opacity: 1; }
+  100% { transform: translateX(120px) scale(1.16); opacity: 0; }
+}
+@keyframes ultNamePop {
+  0%   { transform: translateX(90px) scale(0.75); opacity: 0; }
+  22%  { transform: translateX(0) scale(1.06); opacity: 1; }
+  80%  { transform: translateX(-6px) scale(1); opacity: 1; }
+  100% { transform: translateX(-36px) scale(1.08); opacity: 0; }
+}
+@keyframes ultWhiteFlash { 0% { opacity: 0; } 35% { opacity: 0.92; } 100% { opacity: 0; } }
+
+/* ---------- T50: CRIT screen flash (70ms), zoom punch (180ms), 2x outlined dmg pop ---------- */
+.crit-screen-flash {
+  position: absolute; inset: 0; z-index: 40; pointer-events: none; background: #ffffff;
+  opacity: 0; animation: critScreenFlash 0.08s ease-out both;
+}
+@keyframes critScreenFlash { 0% { opacity: 0.88; } 100% { opacity: 0; } }
+
+/* Zoom punch uses CSS scale on the wrap or child — NEVER transform on .scene-stage / #hgWorld */
+.crit-zoom-punch { animation: critZoomPunch 0.18s cubic-bezier(0.2, 1.4, 0.35, 1) both; }
+@keyframes critZoomPunch { 0% { scale: 1; } 38% { scale: 1.06; } 100% { scale: 1; } }
+
+.hg-pop.is-crit {
+  font-size: 46px !important; color: #fde047 !important;
+  -webkit-text-stroke: 2px #1c1917;
+  text-shadow: -3px -3px 0 #090d1a, 3px -3px 0 #090d1a, -3px 3px 0 #090d1a, 3px 3px 0 #090d1a,
+    0 0 18px rgba(250, 204, 21, 0.95), 0 0 32px rgba(249, 115, 22, 0.85) !important;
+  animation: hgCritPop 1.65s cubic-bezier(0.18, 1.55, 0.32, 1) both !important;
+}
+.hg-pop.is-crit .crit-tag { color: #fef08a; letter-spacing: 0.04em; }
+@keyframes hgCritPop {
+  0%   { opacity: 0; transform: translate(-50%, -60%) scale(0.35) rotate(-6deg); }
+  16%  { opacity: 1; transform: translate(-50%, -125%) scale(1.28) rotate(2deg); }
+  30%  { opacity: 1; transform: translate(-50%, -112%) scale(1.04) rotate(0deg); }
+  74%  { opacity: 1; transform: translate(-50%, -138%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -195%) scale(0.95); }
+}
+.big-dmg-pop.is-crit {
+  font-size: 3.4rem !important; color: #fde047 !important;
+  -webkit-text-stroke: 2px #1c1917;
+  text-shadow: -3px -3px 0 #090d1a, 3px -3px 0 #090d1a, -3px 3px 0 #090d1a, 3px 3px 0 #090d1a,
+    0 0 20px rgba(250, 204, 21, 0.95), 0 0 36px rgba(249, 115, 22, 0.85) !important;
+}
+
+/* ---------- T50: Monster attack red edge vignette (300ms) + hero flinch ---------- */
+.hurt-vignette {
+  position: absolute; inset: 0; z-index: 38; pointer-events: none;
+  box-shadow: inset 0 0 90px 28px rgba(220, 38, 38, 0.85);
+  background: radial-gradient(circle at 50% 50%, transparent 48%, rgba(185, 28, 28, 0.45) 100%);
+  animation: hurtVignette 0.30s ease-out both;
+}
+@keyframes hurtVignette { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
+
+.actor-unit.is-flinch { animation: heroFlinchBack 0.42s cubic-bezier(0.2, 1.2, 0.4, 1) both; }
+@keyframes heroFlinchBack {
+  0%   { translate: 0 0; rotate: 0deg; }
+  28%  { translate: -16px -5px; rotate: -8deg; }
+  65%  { translate: -8px 0; rotate: -3deg; }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+
+/* ---------- T50: Growing / hotter Combo tiers (×3+ heats up) ---------- */
+.hg-combo-burst.is-combo-scaled {
+  font-size: calc(26px * var(--combo-s, 1));
+  padding: calc(8px * var(--combo-s, 1)) calc(22px * var(--combo-s, 1));
+  -webkit-text-stroke: 1.5px #1c1917;
+}
+.hg-combo-burst.is-c3 {
+  background: linear-gradient(90deg, #ea580c, #f59e0b 50%, #dc2626);
+  border-color: #fef08a;
+  box-shadow: 0 0 40px rgba(249, 115, 22, 0.95), 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+.hg-combo-burst.is-c4 {
+  color: #ffffff;
+  background: linear-gradient(90deg, #b91c1c, #f97316 45%, #eab308 75%, #dc2626);
+  border-color: #ffffff;
+  box-shadow: 0 0 54px rgba(239, 68, 68, 0.98), 0 0 28px rgba(250, 204, 21, 0.95), 0 10px 28px rgba(0, 0, 0, 0.75);
+}
 
 /* Rule: effects on the stage (.scene-stage / #hgWorld) must never animate transform — use translate so inline scale(k) stays intact. */
 .scene-stage.shake-hit { animation: sceneShake 0.42s linear 0.62s both; }
@@ -158,9 +406,18 @@
 
 /* ---------- Overrides for every anim-*.css file (must stay last) ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .avatar-stack *, .mon-rig, .mon-rig *, .mon-act, .monster-shadow, .scene-stage.shake-hit {
+  .avatar-stack *, .mon-rig, .mon-rig *, .mon-act, .monster-shadow,
+  .scene-stage.shake-hit, .scene-stage.shake-hero-hit, .shake-crit,
+  .crit-zoom-punch, .actor-unit.is-flinch, .ult-cutin *, .impact-fx * {
     animation-duration: 0.01s !important;
     animation-iteration-count: 1 !important;
+  }
+  .crit-screen-flash, .hurt-vignette, .ult-cutin .ult-white, .impact-fx .flash, .hg-combo-flash {
+    display: none !important;
+  }
+  .monster-slot.is-mon-flash .monster-obj { filter: none !important; }
+  .scene-stage.shake-hit, .scene-stage.shake-hero-hit, .shake-crit, .crit-zoom-punch {
+    animation: none !important;
   }
 }
 
@@ -172,4 +429,7 @@
   .mon-hud .hp-track { height: 10px; }
   .mon-hud .hp-text { font-size: 0.7rem; margin-top: 2px; }
   .mon-hud .target-line { font-size: 0.66rem; padding: 2px 6px; margin-top: 3px; }
+  .ult-cutin .ult-hero .avatar-stack { width: 92px !important; height: 92px !important; }
+  .ult-cutin .ult-name { font-size: 20px; }
+  .ult-cutin .ult-who { font-size: 11px; }
 }

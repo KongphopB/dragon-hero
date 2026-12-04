@@ -426,7 +426,7 @@ Lead found both on the live site (2026-12-04).
 - Test: a small check in `tests/lab.test.js` or `server/test.js` that `critShake` in `css/scenes.css` has no
   `transform:` inside it.
 
-## T50 [ ] Battle effects that hit hard (size M)
+## T50 [x] Battle effects that hit hard (size M)
 Owner: "the skill effects are weak". Files: `css/anim-fx.css` (shared by single-player and the teacher screen),
 `classroom/js/host/battle.js` (`impact()`, the ultimate banner at line ~92, `comboBurst`), `js/ui/screens/battle.js`
 (single-player uses the same classes). Keep the timings the server/clients already use (don't make a round longer
