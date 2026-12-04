@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T47 — Re-stage every quest film and the boss films to match the story — DONE — 2026-12-04
+- Changed: js/data/cutscenes.js, tests/lab.test.js, index.html, preview.html, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. Re-staged quest & boss films T47 checks across all 15 quests + 5 bosses + ending + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4; ready for lead/owner review in `preview.html`)
+- Decisions: Re-staged all 15 quests with matching T46 sets, rope/chain anchors aligned to SVG hooks, `veg_cart`, `munch`/`bounce`/`flinch`/`drag` actions, and hero walk-in on every outro (no teleporting); mini-monsters use `face:"r"` (native left-facing) and flip right when fleeing; boss films use `ZONE_SET` + `bounce` entry + hero `flinch` step-back; `ending` hangs egg cage over `lava_pit` on 2 chains and `unrope`s on open; no lines changed so `voice-script.md` stays in sync
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T47: Re-stage every quest film and the boss films to match the story")
+
 ### T46 — Set pieces and a real vegetable cart — DONE — 2026-12-04
 - Changed: js/data/scenes.js, tools/props/build_props.py, js/data/prop-sprites.js (rebuilt), js/data/zones.js, js/data/questions.js, tests/lab.test.js, index.html, preview.html, classroom/{host,play}.html, stage-lab.html, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. Set pieces & veg_cart T46 checks + mastery); stamp: ok (0 warnings)

@@ -981,5 +981,86 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T46: s1_cart_goo_pull, s1_cart_dirt_push, and s2_cart_ramp_oil_rope use ob='veg_cart'");
   });
 
+  // T47: Every quest film (intro + win/fail outro), boss film, and ending passes structural & reference checks
+  suite("Re-staged quest & boss films (T47)", [
+    "js/data/scenes.js", "js/data/prop-sprites.js", "js/data/stages.js", "js/data/story.js",
+    "js/data/npcs.js", "js/data/zones.js", "js/data/cutscenes.js"
+  ], (DH) => {
+    const C = DH.CUTSCENES;
+    const validateFilm = (steps, label) => {
+      if (!Array.isArray(steps) || !steps.length || !steps[0].bg) return label + ": missing leading bg";
+      const actors = new Set();
+      const checkStep = (s) => {
+        if (!s) return null;
+        if (s.par) {
+          // Within par, register all adds first so sibling steps in the same par can reference them
+          s.par.forEach((p) => { if (p && p.add) actors.add(p.add); });
+          for (const p of s.par) { const err = checkStep(p); if (err) return err; }
+          return null;
+        }
+        if (s.add) actors.add(s.add);
+        if (s.remove) actors.delete(s.remove);
+        if ((s.say || s.narr) && !(typeof s.vo === "string" && s.vo.trim().length > 0)) return label + ": missing vo";
+        if (s.set && !DH.SCENES.set(s.set)) return label + ": unknown set '" + s.set + "'";
+        if (s.rope) {
+          if (typeof s.from === "string" && !actors.has(s.from)) return label + ": rope.from '" + s.from + "' not added";
+          if (typeof s.to === "string" && !actors.has(s.to)) return label + ": rope.to '" + s.to + "' not added";
+        }
+        if (s.drag) {
+          const ids = Array.isArray(s.drag) ? s.drag : [s.drag];
+          for (const id of ids) {
+            if (!actors.has(id)) return label + ": drag '" + id + "' not added";
+          }
+        }
+        return null;
+      };
+      for (const st of steps) {
+        const err = checkStep(st);
+        if (err) return err;
+      }
+      return null;
+    };
+
+    const errs = [];
+    let questCount = 0;
+    Object.keys(DH.ZONES).forEach((z) => {
+      DH.ZONES[z].quests.forEach((zq) => {
+        questCount++;
+        const e1 = validateFilm(C.questIntro(z, zq, { name: "เทส" }), zq.id + ".intro");
+        const e2 = validateFilm(C.questOutro(z, zq, true, "รางวัล", { name: "เทส" }), zq.id + ".outro(win)");
+        const e3 = validateFilm(C.questOutro(z, zq, false, "", { name: "เทส" }), zq.id + ".outro(fail)");
+        if (e1) errs.push(e1);
+        if (e2) errs.push(e2);
+        if (e3) errs.push(e3);
+      });
+    });
+    ok(questCount === 15 && errs.length === 0,
+      "T47: all 15 quest intro/win/fail films have bg, vo, valid set keys, and valid rope/drag refs" + (errs.length ? " (" + errs.join("; ") + ")" : ""));
+
+    const bossErrs = [];
+    ["slime", "goblin", "fenrir", "orc", "dragon"].forEach((z) => {
+      [
+        validateFilm(C.bossIntro(z, { name: "เทส" }), z + ".bossIntro"),
+        validateFilm(C.bossDown(z, { name: "เทส", heal: true, hearts: 3, max: 3 }), z + ".bossDown"),
+        validateFilm(C.bossFlee(z, { name: "เทส" }), z + ".bossFlee")
+      ].forEach((e) => { if (e) bossErrs.push(e); });
+    });
+    const endErr = validateFilm(C.ending({ name: "เทส", rankFrom: "B" }), "ending");
+    if (endErr) bossErrs.push(endErr);
+    ok(bossErrs.length === 0,
+      "T47: all 5 zone boss films and ending pass bg, vo, set, rope, and drag checks" + (bossErrs.length ? " (" + bossErrs.join("; ") + ")" : ""));
+
+    // Spot-check key T47 staging requirements
+    const flat = (arr) => arr.reduce((o, s) => o.concat(s && s.par ? flat(s.par) : [s]), []);
+    const cartWin = flat(C.questOutro("slime", DH.ZONES.slime.quests[0], true, "", { name: "เทส" }));
+    ok(cartWin.some((s) => s && s.set === "goo_pond") && cartWin.some((s) => s && s.add === "p0" && s.ref === "veg_cart")
+      && cartWin.some((s) => s && s.drag === "hero") && cartWin.some((s) => s && s.rope),
+      "T47: z1_veg_cart win uses goo_pond, veg_cart, rope, and drag:'hero'");
+    const endFlat = flat(C.ending({ name: "เทส", rankFrom: "B" }));
+    ok(endFlat.some((s) => s && s.set === "lava_pit") && endFlat.some((s) => s && s.rope && s.kind === "chain")
+      && endFlat.some((s) => s && s.unrope),
+      "T47: ending hangs egg cage over lava_pit by chains and unropes when opened");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

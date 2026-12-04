@@ -64,83 +64,153 @@ window.DH = window.DH || {};
     ];
   }
 
-  // ---------------------------------------------------------------- quests
-  // Per quest: where it happens, who meets the hero there, the props, what the hero does, and the lines.
-  //   meet: on-site NPC (may differ from the board poster)   props: [[id, x, y]]   act: what plays after a success
+  // ---------------------------------------------------------------- quests (T47 re-staged)
+  // Per quest: where it happens, transparent set overlays, on-site NPC, props [id, x, y, rot?],
+  // ropes [[propIdx, [ax, ay], kind]], mini-monsters [[x, size]], per-quest act, and lines.
   var Q = {
-    z1_veg_cart: { scene: "farm", meet: "uncle_goat", props: [["cart", 62, 12]], puddle: 62,
+    z1_veg_cart: { scene: "farm", sets: ["goo_pond"], meet: "uncle_goat", props: [["veg_cart", 60, 12]],
       intro: [["uncle_goat", "โอ้ มาแล้วหรือ นักผจญภัยจากกิลด์!"], ["uncle_goat", "เกวียนผักของข้าติดอยู่กลางแอ่งเมือกนี่แหละ ลื่นจนล้อหมุนฟรี"], ["uncle_goat", "ช่วยลากมันออกมาที ผักจะเน่าหมดแล้ว!"]],
-      act: "push", thanks: "ฮ่า ๆ ออกมาแล้ว! ผักรอดทั้งคัน ขอบใจมากนะ นักผจญภัย!", sorry: "ขยับได้นิดเดียว… ไม่เป็นไร เดี๋ยวข้าไปตามเพื่อนบ้านมาช่วยลากต่อ" },
-    z1_shop_sign: { scene: "guild_front", meet: "mew", props: [["shop_sign", 74, 44]],
+      introAct: "cart_spin", act: "pull_goo",
+      thanks: "ฮ่า ๆ ออกมาแล้ว! ผักรอดทั้งคัน ขอบใจมากนะ นักผจญภัย!", sorry: "ขยับได้นิดเดียว… ไม่เป็นไร เดี๋ยวข้าไปตามเพื่อนบ้านมาช่วยลากต่อ" },
+    z1_shop_sign: { scene: "guild_front", sets: ["wood_beam"], meet: "mew",
+      props: [["shop_sign", 59, 38, 16]], ropes: [[0, [52, 69], "rope"], [0, [66, 69], "rope"]],
       intro: [["mew", "มาทางนี้จ้ะ ตรงข้างกิลด์นี่เอง"], ["mew", "ป้ายร้านอันนี้ห้อยเบี้ยวมาสามวันแล้ว ลูกค้าบ่นกันใหญ่"], ["mew", "ช่วยดูหน่อยว่าเชือกดึงไปทางไหน แล้วจัดให้ตรงที"]],
-      act: "fix", thanks: "ตรงเป๊ะเลย! เก่งมากจ้ะ ป้าแถมขนมให้หนึ่งห่อ", sorry: "ยังเอียงนิด ๆ แต่ไม่เป็นไรจ้ะ เดี๋ยวป้าจัดการต่อเอง" },
-    z1_slime_swarm: { scene: "farm", meet: "uncle_goat", mons: [[72, 1], [82, 0.9], [90, 1]],
+      introAct: "sway", act: "level_sign",
+      thanks: "ตรงเป๊ะเลย! เก่งมากจ้ะ ป้าแถมขนมให้หนึ่งห่อ", sorry: "ยังเอียงนิด ๆ แต่ไม่เป็นไรจ้ะ เดี๋ยวป้าจัดการต่อเอง" },
+    z1_slime_swarm: { scene: "farm", sets: ["veg_rows", { key: "veg_rows_front", front: true }], meet: "uncle_goat",
+      mons: [[58, 0.9], [72, 0.85], [84, 0.95]],
       intro: [["uncle_goat", "ดูนั่นสิ! ฝูงลูกสไลม์กำลังกินแปลงผักกาดของข้า!"], ["uncle_goat", "ปีนี้มันมาเยอะผิดปกติ ไล่พวกมันออกไปที!"]],
-      act: "chase", thanks: "แปลงผักรอดแล้ว! เจ้านี่ใช้ได้เลยนะ", sorry: "มันกินไปเกือบครึ่งแปลง… แต่ก็ยังดีกว่าไม่เหลือ" },
+      introAct: "munch", act: "chase_munch",
+      thanks: "แปลงผักรอดแล้ว! เจ้านี่ใช้ได้เลยนะ", sorry: "มันกินไปเกือบครึ่งแปลง… แต่ก็ยังดีกว่าไม่เหลือ" },
 
-    z2_squirrel_lift: { scene: "forest", meet: "squirrel_chief", props: [["veg_crate", 80, 46]],
+    z2_squirrel_lift: { scene: "forest", sets: ["tree_lift"], meet: "squirrel_chief",
+      props: [["veg_crate", 58, 36]], ropes: [[0, [52, 59], "rope"], [0, [64, 59], "rope"]],
       intro: [["squirrel_chief", "นักผจญภัยจากกิลด์! ขอบคุณที่มานะ"], ["squirrel_chief", "ก๊อบลินตัดเชือกลิฟต์ ชาวบ้านติดอยู่บนต้นไม้ลงมาไม่ได้เลย"], ["squirrel_chief", "ช่วยต่อเชือกลิฟต์ลังนี้ให้ทีเถอะ"]],
-      act: "lower", thanks: "ลิฟต์กลับมาใช้ได้แล้ว! ทั้งหมู่บ้านขอบคุณเจ้ามาก", sorry: "ใช้ได้แต่ยังโคลงเคลง… เดี๋ยวพวกเราค่อย ๆ ปีนลงเองก็ได้" },
-    z2_stolen_goods: { scene: "forest", meet: "cheche", props: [["sack", 74, 48], ["chest", 88, 12]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "ลิฟต์กลับมาใช้ได้แล้ว! ทั้งหมู่บ้านขอบคุณเจ้ามาก", sorry: "ใช้ได้แต่ยังโคลงเคลง… เดี๋ยวพวกเราค่อย ๆ ปีนลงเองก็ได้" },
+    z2_stolen_goods: { scene: "forest", sets: ["branch"], meet: "cheche",
+      props: [["sack", 68, 42], ["chest", 50, 12]], ropes: [[0, [68, 67], "rope"]],
       intro: [["cheche", "ดูสิ! ก๊อบลินเอากระสอบเสบียงของข้าไปแขวนไว้บนกิ่งไม้"], ["cheche", "หีบสินค้าก็ถูกลากมาทิ้งไว้ตรงนั้นอีกใบ"], ["cheche", "เอาคืนมาให้ข้าที แล้วข้าจะตอบแทนอย่างงาม"]],
-      act: "lower", thanks: "ของครบ! ข้าไม่ลืมบุญคุณเจ้าแน่", sorry: "ได้คืนมาบางส่วน… ช่างเถอะ ยังดีกว่าเสียหมด" },
-    z2_goblin_scout: { scene: "forest", meet: "squirrel_chief", mons: [[76, 1], [88, 0.9]],
+      introAct: "sway", act: "cut_and_push",
+      thanks: "ของครบ! ข้าไม่ลืมบุญคุณเจ้าแน่", sorry: "ได้คืนมาบางส่วน… ช่างเถอะ ยังดีกว่าเสียหมด" },
+    z2_goblin_scout: { scene: "forest", sets: [], meet: "squirrel_chief", mons: [[72, 0.95], [86, 0.88]],
       intro: [["squirrel_chief", "ระวัง! ก๊อบลินสอดแนมซุ่มอยู่ตรงนั้น"], ["squirrel_chief", "พวกมันวางกับดักไว้ตามทางเต็มไปหมด ไล่มันไปที!"]],
-      act: "chase", thanks: "มันหนีไปแล้ว! ตอนนี้ชาวบ้านเดินป่าได้อย่างปลอดภัย", sorry: "มันปีนหนีขึ้นยอดไม้ไป แต่กับดักบางอันยังอยู่ ระวังด้วยนะ" },
+      introAct: "bounce", act: "chase_bounce",
+      thanks: "มันหนีไปแล้ว! ตอนนี้ชาวบ้านเดินป่าได้อย่างปลอดภัย", sorry: "มันปีนหนีขึ้นยอดไม้ไป แต่กับดักบางอันยังอยู่ ระวังด้วยนะ" },
 
-    z3_supply_sled: { scene: "mountain", meet: "cheche", props: [["sled", 42, 12]],
+    z3_supply_sled: { scene: "mountain", sets: [], meet: "cheche", props: [["sled", 40, 12]],
       intro: [["cheche", "เลื่อนเสบียงนี้ต้องถึงจุดพักบนเขาก่อนพายุจะมา"], ["cheche", "ทางขึ้นมีทั้งลานหิมะกับลาดน้ำแข็ง ระวังลื่นนะ"]],
-      act: "haul", thanks: "ทันพายุพอดี! นี่ค่าจ้างของเจ้า ข้าจ่ายเต็ม", sorry: "ไปถึงช้าไปหน่อย เสบียงเปียกหิมะไปบางส่วน" },
-    z3_silver_trail: { scene: "mountain", meet: "", props: [["trunk", 70, 12], ["lantern", 30, 50]],
+      introAct: "rope_hero", act: "pull_sled",
+      thanks: "ทันพายุพอดี! นี่ค่าจ้างของเจ้า ข้าจ่ายเต็ม", sorry: "ไปถึงช้าไปหน่อย เสบียงเปียกหิมะไปบางส่วน" },
+    z3_silver_trail: { scene: "mountain", sets: ["ice_lake", "rock_ledge"], meet: "",
+      props: [["trunk", 56, 12], ["lantern", 34, 42]], ropes: [[1, [34, 62], "rope"]],
       intro: [["narr", "รอยเท้าของปาร์ตี้ดาบเงินพาขึ้นไปบนเขา แล้วหายไปในหิมะ"], ["narr", "บนทะเลสาบน้ำแข็งข้างหน้า… มีหีบเดินทางของพวกเขาค้างอยู่"]],
-      act: "haul", thanks: "เจอหีบของปาร์ตี้ดาบเงินแล้ว แต่ไม่เจอตัวพวกเขา… รอยเท้ามุ่งขึ้นไปทางยอดเขา", sorry: "หิมะกลบรอยเท้าไปเกือบหมด แต่ยังพอเห็นทางขึ้นเขาอยู่" },
-    z3_snow_wolves: { scene: "mountain", meet: "", mons: [[74, 1], [86, 0.9]],
+      introAct: "ice_slide", act: "ice_trunk",
+      thanks: "เจอหีบของปาร์ตี้ดาบเงินแล้ว แต่ไม่เจอตัวพวกเขา… รอยเท้ามุ่งขึ้นไปทางยอดเขา", sorry: "หิมะกลบรอยเท้าไปเกือบหมด แต่ยังพอเห็นทางขึ้นเขาอยู่" },
+    z3_snow_wolves: { scene: "mountain", sets: ["ice_lake"], meet: "",
+      props: [["sled", 56, 12]], mons: [[72, 0.95], [86, 0.88]],
       intro: [["narr", "ฝูงหมาป่าหิมะลงมาจากยอดเขา"], ["narr", "ดวงตาของพวกมันไม่ได้ดุร้าย… แต่หวาดกลัวอะไรบางอย่าง"]],
-      act: "chase", thanks: "ฝูงหมาป่าหิมะถอยหนีขึ้นเขา เหมือนกำลังหนีอะไรที่น่ากลัวกว่า", sorry: "หมาป่าหิมะวิ่งหนีกระเจิงไปเอง ทิ้งรอยเท้าขึ้นไปทางยอดเขา" },
+      introAct: "wolf_nudge", act: "wolves_ice",
+      thanks: "ฝูงหมาป่าหิมะถอยหนีขึ้นเขา เหมือนกำลังหนีอะไรที่น่ากลัวกว่า", sorry: "หมาป่าหิมะวิ่งหนีกระเจิงไปเอง ทิ้งรอยเท้าขึ้นไปทางยอดเขา" },
 
-    z4_mine_cart: { scene: "fortress", meet: "cheche", props: [["mine_cart", 64, 12]],
+    z4_mine_cart: { scene: "fortress", sets: ["rails"], meet: "cheche", props: [["mine_cart", 44, 12]],
       intro: [["cheche", "ชู่ว์… รถเหมืองขนอาวุธของออร์คกำลังมาแล้ว"], ["cheche", "ดันมันออกนอกรางให้พัง แล้วออร์คจะส่งอาวุธเข้าป้อมไม่ได้"]],
-      act: "push", thanks: "สำเร็จ! รีบไปเถอะ ก่อนออร์คจะรู้ตัว", sorry: "หยุดได้แค่บางคัน… อาวุธบางส่วนหลุดเข้าป้อมไปแล้ว" },
-    z4_fort_traps: { scene: "fortress", meet: "brun", props: [["bell", 70, 50]],
+      introAct: "rail_roll", act: "push_rails",
+      thanks: "สำเร็จ! รีบไปเถอะ ก่อนออร์คจะรู้ตัว", sorry: "หยุดได้แค่บางคัน… อาวุธบางส่วนหลุดเข้าป้อมไปแล้ว" },
+    z4_fort_traps: { scene: "fortress", sets: ["fort_hall"], meet: "brun",
+      props: [["bell", 56, 42]], ropes: [[0, [49, 69], "chain"], [0, [63, 69], "chain"]],
       intro: [["brun", "ในป้อมมีระฆังเตือนภัยกับลูกตุ้มกับดักเต็มไปหมด"], ["brun", "ปลดให้หมด อย่าให้มันส่งเสียงแม้แต่นิดเดียว"]],
-      act: "fix", thanks: "ดีมาก เงียบกริบ ตอนนี้พวกเราบุกได้แล้ว", sorry: "ยังเหลือกับดักอีกบางจุด ไม่เป็นไร เดินอ้อมเอา" },
-    z4_orc_guard: { scene: "fortress", meet: "brun", mons: [[76, 1], [88, 0.9]],
+      introAct: "sway", act: "hold_bell",
+      thanks: "ดีมาก เงียบกริบ ตอนนี้พวกเราบุกได้แล้ว", sorry: "ยังเหลือกับดักอีกบางจุด ไม่เป็นไร เดินอ้อมเอา" },
+    z4_orc_guard: { scene: "fortress", sets: ["fort_hall"], meet: "brun", mons: [[72, 0.95], [86, 0.88]],
       intro: [["brun", "ทหารยามออร์คเฝ้าลานเครื่องยิงหินอยู่สองตัว"], ["brun", "เตรียมตัวให้ดี ผ่านพวกมันไปให้ได้ก่อนมืด!"]],
-      act: "chase", thanks: "ฝีมือไม่เลว ประตูห้องจอมทัพเปิดแล้ว", sorry: "พวกมันวิ่งไปรายงาน ต้องรีบหน่อยแล้ว" },
+      introAct: "bounce", act: "chase_bounce",
+      thanks: "ฝีมือไม่เลว ประตูห้องจอมทัพเปิดแล้ว", sorry: "พวกมันวิ่งไปรายงาน ต้องรีบหน่อยแล้ว" },
 
-    z5_open_path: { scene: "volcano", meet: "silver_rhino", props: [["shield_sled", 40, 12], ["lava_rock", 76, 12]],
+    z5_open_path: { scene: "volcano", sets: [], meet: "silver_rhino",
+      props: [["shield_sled", 40, 12], ["lava_rock", 74, 12]],
       intro: [["silver_rhino", "ลาวาเริ่มทะลักแล้ว!"], ["silver_rhino", "ช่วยข้าลากคนเจ็บขึ้นไปก่อน แล้วค่อยดันหินที่ขวางทางลงรังออก"]],
-      act: "haul", thanks: "ขอบใจ… เจ้าแข็งแกร่งขึ้นมากจริง ๆ นะ มือใหม่", sorry: "ทางเปิดได้แคบ ๆ พอเดินเบียดลงไปได้ ไปกันเถอะ" },
-    z5_hoard: { scene: "volcano", meet: "cheche", props: [["chest_gold", 62, 12], ["crystal_shard", 80, 12]],
+      introAct: "chain_hero", act: "chain_and_rock",
+      thanks: "ขอบใจ… เจ้าแข็งแกร่งขึ้นมากจริง ๆ นะ มือใหม่", sorry: "ทางเปิดได้แคบ ๆ พอเดินเบียดลงไปได้ ไปกันเถอะ" },
+    z5_hoard: { scene: "volcano", sets: [], meet: "cheche",
+      props: [["chest_gold", 48, 12], ["crystal_shard", 76, 18]],
       intro: [["cheche", "สมบัติกับคริสตัลพวกนี้ต้องออกไปก่อนลาวาจะกลืน"], ["cheche", "ข้าไม่ได้โลภนะ! ข้าห่วงสมบัติ… แค่นั้นเอง"]],
-      act: "haul", thanks: "ปลอดภัยแล้ว! ครึ่งหนึ่งข้าจะคืนให้แม่มังกร… สัญญา", sorry: "ขนออกมาได้บางส่วน ที่เหลือจมหายไปในลาวาแล้ว" },
-    z5_egg_carrier: { scene: "volcano", meet: "brun", mons: [[80, 1]], props: [["cage", 66, 40]],
+      introAct: "crystal_slide", act: "chain_hoard",
+      thanks: "ปลอดภัยแล้ว! ครึ่งหนึ่งข้าจะคืนให้แม่มังกร… สัญญา", sorry: "ขนออกมาได้บางส่วน ที่เหลือจมหายไปในลาวาแล้ว" },
+    z5_egg_carrier: { scene: "volcano", sets: ["lava_pit"], meet: "brun",
+      mons: [[78, 0.95]], props: [["cage", 54, 38]], ropes: [[0, [47, 67], "chain"], [0, [61, 67], "chain"]],
       intro: [["brun", "นั่นไง! ลูกน้องออร์คหอบกรงไข่มังกรวิ่งลงไปทางบ่อลาวา!"], ["brun", "หยุดมันก่อนแม่มังกรจะคลั่งไปมากกว่านี้!"]],
-      act: "chase", thanks: "หยุดมันได้แล้ว… แต่กรงไข่ไปค้างอยู่เหนือบ่อลาวา", sorry: "มันโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้วหนีไป" }
+      introAct: "bounce", act: "chase_egg",
+      thanks: "หยุดมันได้แล้ว… แต่กรงไข่ไปค้างอยู่เหนือบ่อลาวา", sorry: "มันโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้วหนีไป" }
   };
+
+  function pushSets(steps, sets) {
+    (sets || []).forEach(function (st) {
+      if (typeof st === "string") steps.push({ set: st });
+      else if (st && st.key) steps.push({ set: st.key, front: !!st.front });
+    });
+  }
+
+  function pushStageActors(steps, zone, zq, d, npcX) {
+    pushSets(steps, d.sets);
+    if (d.meet) steps.push({ add: "npc", kind: "npc", ref: d.meet, x: npcX, face: "r" });
+    (d.props || []).forEach(function (p, i) {
+      var st = { add: "p" + i, kind: "prop", ref: p[0], x: p[1], y: p[2] };
+      if (p[3] != null) st.rot = p[3];
+      steps.push(st);
+    });
+    // Mini-monsters natively face left, so face:"r" keeps them facing the hero on the left.
+    (d.mons || []).forEach(function (m, i) {
+      steps.push({ add: "m" + i, kind: "mon", ref: mini(zq, zone), x: m[0], y: 12, size: m[1], face: "r" });
+    });
+    (d.ropes || []).forEach(function (rp, i) {
+      steps.push({ rope: "r" + i, from: "p" + rp[0], to: rp[1], kind: rp[2] || "rope" });
+    });
+  }
 
   function questIntro(zone, zq, ctx) {
     var d = Q[zq.id];
     if (!d) return [];
     var steps = [{ bg: d.scene }];
-    if (d.meet) steps.push({ add: "npc", kind: "npc", ref: d.meet, x: 30, face: "r" });
-    if (d.puddle != null) steps.push({ fx: "goo", x: d.puddle, y: 25, ms: 600000 });
-    (d.props || []).forEach(function (p, i) { steps.push({ add: "p" + i, kind: "prop", ref: p[0], x: p[1], y: p[2] }); });
-    (d.mons || []).forEach(function (m, i) { steps.push({ add: "m" + i, kind: "mon", ref: mini(zq, zone), x: m[0], y: 19, size: m[1], face: "l" }); });
-    steps.push({ add: "hero", kind: "hero", x: -8 }, { walk: "hero", to: d.meet ? 46 : 38, ms: 1800 });
+    pushStageActors(steps, zone, zq, d, 24);
+    var heroStartTo = d.meet ? 38 : 30;
+    if (d.introAct === "rope_hero" || d.introAct === "chain_hero") heroStartTo = 54;
+    steps.push({ add: "hero", kind: "hero", x: -8 }, { walk: "hero", to: heroStartTo, ms: 1600 });
     if (d.meet) steps.push({ face: "npc", dir: "r" }, { emote: "npc", icon: d.mons ? "😨" : "👋", wait: 300 });
+    if (d.introAct === "rope_hero") steps.push({ rope: "r_hero", from: "hero", to: "p0", kind: "rope" });
+    if (d.introAct === "chain_hero") steps.push({ rope: "r_hero", from: "hero", to: "p0", kind: "chain" });
+
     d.intro.forEach(function (l, i) {
       var who = l[0] === "narr" ? "narr" : (l[0] === d.meet ? "npc" : l[0]);
-      // before the last line the quest giver leads the hero to the problem
-      if (i === d.intro.length - 1 && d.props && d.props[0] && d.meet) {
-        var px = d.props[0][1];
-        steps.push({ par: [{ walk: "npc", to: Math.max(14, px - 16), ms: 1400, thenFace: "r" }, { walk: "hero", to: Math.max(6, px - 30), ms: 1600, thenFace: "r" }] },
-          { emote: "npc", icon: "👉", wait: 400 });
+      // Before the last line, stage the quest's signature on-site action
+      if (i === d.intro.length - 1) {
+        if (d.props && d.props[0] && d.meet && d.introAct !== "rope_hero" && d.introAct !== "chain_hero") {
+          var px = d.props[0][1];
+          steps.push({ par: [
+            { walk: "npc", to: Math.max(12, px - 24), ms: 1100, thenFace: "r" },
+            { walk: "hero", to: Math.max(22, px - 14), ms: 1200, thenFace: "r" }
+          ] }, { emote: "npc", icon: "👉", wait: 350 });
+        }
+        if (d.introAct === "cart_spin") steps.push({ anim: "p0", name: "shiver", ms: 900 });
+        else if (d.introAct === "sway") steps.push({ anim: "p0", name: "wiggle", ms: 900 });
+        else if (d.introAct === "munch" && d.mons) {
+          steps.push({ par: d.mons.map(function (m, j) { return { anim: "m" + j, name: "munch", ms: 1200 }; }) });
+        } else if (d.introAct === "bounce" && d.mons) {
+          steps.push({ par: d.mons.map(function (m, j) { return { anim: "m" + j, name: "bounce", ms: 720 }; }) });
+        } else if (d.introAct === "ice_slide") {
+          steps.push({ move: "p0", to: 74, ms: 1500 });
+        } else if (d.introAct === "wolf_nudge") {
+          steps.push({ par: d.mons.map(function (m, j) { return { anim: "m" + j, name: "bounce", ms: 700 }; }) });
+          steps.push({ move: "m0", to: 62, ms: 550 }, { move: "p0", to: 46, ms: 850 });
+        } else if (d.introAct === "rail_roll") {
+          steps.push({ move: "p0", to: 58, ms: 1300 });
+        } else if (d.introAct === "crystal_slide") {
+          steps.push({ move: "p1", to: 88, y: 12, ms: 1100 });
+        }
       }
-      if (i === d.intro.length - 1 && d.mons) steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "hop", ms: 600 }; }) });
       steps.push(who === "narr" ? { narr: l[1], vo: zq.id + "_in_" + i } : { say: who, text: l[1], vo: zq.id + "_in_" + i });
     });
-    steps.push({ emote: "hero", icon: "💪", wait: 700 });
+    steps.push({ emote: "hero", icon: "💪", wait: 650 });
     return steps;
   }
 
@@ -148,31 +218,162 @@ window.DH = window.DH || {};
     var d = Q[zq.id];
     if (!d) return [];
     var steps = [{ bg: d.scene }];
-    if (d.meet) steps.push({ add: "npc", kind: "npc", ref: d.meet, x: 22, face: "r" });
-    (d.props || []).forEach(function (p, i) { steps.push({ add: "p" + i, kind: "prop", ref: p[0], x: p[1], y: p[2] }); });
-    (d.mons || []).forEach(function (m, i) { steps.push({ add: "m" + i, kind: "mon", ref: mini(zq, zone), x: m[0], y: 19, size: m[1], face: "l" }); });
-    if (d.puddle != null) steps.push({ fx: "goo", x: d.puddle, y: 25, ms: 600000 });
-    var p0 = d.props && d.props[0];
-    steps.push({ add: "hero", kind: "hero", x: p0 ? Math.max(8, p0[1] - 16) : 44 });
-    if (won) {
-      if (d.act === "push" && p0) {
-        steps.push({ par: [{ anim: "hero", name: "push", ms: 1600 }, { move: "p0", to: p0[1] + 22, ms: 1600 }, { fx: "dust", x: p0[1], y: 10 }] },
-          { fx: "sparkle", x: p0[1] + 22, y: 30 });
-      } else if (d.act === "haul" && p0) {
-        steps.push({ par: [{ walk: "hero", to: 92, ms: 2200 }, { move: "p0", to: 80, ms: 2200 }] }, { fx: "sparkle", x: 80, y: 30 });
-      } else if (d.act === "lower" && p0) {
-        steps.push({ emote: "hero", icon: "🔧", wait: 700 }, { move: "p0", to: p0[1], y: 12, ms: 1600 }, { fx: "sparkle", x: p0[1], y: 25 });
-      } else if (d.act === "fix" && p0) {
-        steps.push({ emote: "hero", icon: "🔧", wait: 600 }, { anim: "p0", name: "wiggle", ms: 900 }, { fx: "sparkle", x: p0[1], y: (p0[2] || 12) + 10 });
-      } else if (d.act === "chase") {
-        steps.push({ par: [{ anim: "hero", name: "hop", ms: 600 }].concat((d.mons || []).map(function (m, j) { return { move: "m" + j, to: 120 + j * 8, ms: 1400 + j * 200 }; })) },
-          { fx: "dust", x: 80, y: 10 });
+    pushStageActors(steps, zone, zq, d, 18);
+    // Hero always walks into position from the left (never teleports next to the object)
+    steps.push({ add: "hero", kind: "hero", x: -8, face: "r" });
+
+    var act = d.act;
+    if (act === "pull_goo") {
+      steps.push({ walk: "hero", to: 76, ms: 1300, thenFace: "l" });
+      steps.push({ rope: "r_pull", from: "hero", to: "p0", kind: "rope" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 80, ms: 1600, drag: "hero", pose: "pull" },
+          { fx: "goo", x: 60, y: 24, ms: 1600 }
+        ] }, { unrope: "r_pull" }, { fx: "sparkle", x: 80, y: 34 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1100 }, { anim: "p0", name: "shiver", ms: 1100 }] },
+          { unrope: "r_pull" });
       }
+    } else if (act === "level_sign") {
+      steps.push({ walk: "hero", to: 45, ms: 1100, thenFace: "r" }, { emote: "hero", icon: "🔧", wait: 450 });
+      if (won) {
+        steps.push({ anim: "p0", name: "wiggle", ms: 500 }, { rot: "p0", to: 0, ms: 700 }, { fx: "sparkle", x: 59, y: 46 });
+      } else {
+        steps.push({ anim: "p0", name: "shiver", ms: 900 }, { rot: "p0", to: 10, ms: 400 });
+      }
+    } else if (act === "chase_munch") {
+      steps.push({ par: [{ walk: "hero", to: 44, ms: 950 }].concat((d.mons || []).map(function (m, j) {
+        return { anim: "m" + j, name: "munch", ms: 950 };
+      })) });
+      if (won) {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "flinch", ms: 480 }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: [{ anim: "hero", name: "hop", ms: 600 }].concat((d.mons || []).map(function (m, j) {
+          return { move: "m" + j, to: 120 + j * 8, ms: 1300 + j * 180 };
+        })) }, { fx: "dust", x: 76, y: 14 });
+      } else {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { move: "m" + j, to: 120 + j * 6, ms: 2200 }; }) });
+      }
+    } else if (act === "lower_crate") {
+      steps.push({ walk: "hero", to: 42, ms: 1100, thenFace: "r" }, { emote: "hero", icon: "🔧", wait: 500 });
+      if (won) {
+        steps.push({ move: "p0", to: 58, y: 12, ms: 1600 }, { fx: "sparkle", x: 58, y: 26 });
+      } else {
+        steps.push({ anim: "p0", name: "wiggle", ms: 1100 });
+      }
+    } else if (act === "cut_and_push") {
+      if (won) {
+        steps.push({ walk: "hero", to: 56, ms: 1100, thenFace: "r" }, { emote: "hero", icon: "✂️", wait: 400 },
+          { unrope: "r0" }, { move: "p0", to: 68, y: 12, ms: 850 },
+          { walk: "hero", to: 36, ms: 800, thenFace: "r" },
+          { move: "p1", to: 60, ms: 1350, drag: "hero", pose: "lean" },
+          { fx: "sparkle", x: 64, y: 26 });
+      } else {
+        steps.push({ walk: "hero", to: 36, ms: 1000, thenFace: "r" },
+          { par: [{ anim: "hero", name: "lean", ms: 1000 }, { anim: "p1", name: "shiver", ms: 1000 }, { anim: "p0", name: "wiggle", ms: 1000 }] });
+      }
+    } else if (act === "chase_bounce" || act === "chase_egg") {
+      steps.push({ walk: "hero", to: 46, ms: 950, thenFace: "r" });
+      if (won) {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "flinch", ms: 480 }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: [{ anim: "hero", name: "hop", ms: 600 }].concat((d.mons || []).map(function (m, j) {
+          return { move: "m" + j, to: 122 + j * 8, ms: 1300 + j * 180 };
+        })) }, { fx: "dust", x: 78, y: 14 });
+        if (act === "chase_egg") steps.push({ anim: "p0", name: "wiggle", ms: 600 });
+      } else {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "bounce", ms: 650 }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { move: "m" + j, to: 122 + j * 6, ms: 2100 }; }) });
+        if (act === "chase_egg") steps.push({ anim: "p0", name: "wiggle", ms: 750 });
+      }
+    } else if (act === "pull_sled") {
+      steps.push({ walk: "hero", to: 54, ms: 1100, thenFace: "l" },
+        { rope: "r_sled", from: "hero", to: "p0", kind: "rope" });
+      if (won) {
+        steps.push({ move: "p0", to: 76, y: 18, ms: 1700, drag: "hero", pose: "pull" },
+          { unrope: "r_sled" }, { fx: "sparkle", x: 76, y: 34 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1100 }, { anim: "p0", name: "shiver", ms: 1100 }] },
+          { unrope: "r_sled" });
+      }
+    } else if (act === "ice_trunk") {
+      steps.push({ walk: "hero", to: 42, ms: 1000, thenFace: "r" });
+      if (won) {
+        steps.push({ walk: "hero", to: 68, ms: 900, thenFace: "l" },
+          { rope: "r_trunk", from: "hero", to: "p0", kind: "rope" },
+          { move: "p0", to: 78, ms: 1400, drag: "hero", pose: "pull" },
+          { unrope: "r_trunk" }, { fx: "sparkle", x: 78, y: 30 });
+      } else {
+        steps.push({ move: "p0", to: 84, ms: 1500 });
+      }
+    } else if (act === "wolves_ice") {
+      steps.push({ walk: "hero", to: 42, ms: 950, thenFace: "r" });
+      if (won) {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "flinch", ms: 480 }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: [{ anim: "hero", name: "hop", ms: 600 }].concat((d.mons || []).map(function (m, j) {
+          return { move: "m" + j, to: 122 + j * 8, y: 28, ms: 1400 + j * 180 };
+        })) }, { fx: "dust", x: 78, y: 18 });
+      } else {
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { anim: "m" + j, name: "bounce", ms: 650 }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { face: "m" + j, dir: "l" }; }) });
+        steps.push({ par: (d.mons || []).map(function (m, j) { return { move: "m" + j, to: 122 + j * 6, y: 26, ms: 2000 }; }) });
+      }
+    } else if (act === "push_rails") {
+      steps.push({ walk: "hero", to: 32, ms: 1000, thenFace: "r" });
+      if (won) {
+        steps.push({ move: "p0", to: 86, ms: 1600, drag: "hero", pose: "lean" },
+          { par: [{ rot: "p0", to: 22, ms: 350 }, { shake: 650 }, { fx: "dust", x: 86, y: 14 }] },
+          { fx: "sparkle", x: 86, y: 32 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "lean", ms: 900 }, { anim: "p0", name: "shiver", ms: 900 }] },
+          { move: "p0", to: 54, ms: 700 });
+      }
+    } else if (act === "hold_bell") {
+      steps.push({ walk: "hero", to: 44, ms: 1050, thenFace: "r" });
+      if (won) {
+        steps.push({ anim: "p0", name: "wiggle", ms: 650 }, { emote: "hero", icon: "✋", wait: 450 },
+          { rot: "p0", to: 0, ms: 350 }, { fx: "sparkle", x: 56, y: 50 });
+      } else {
+        steps.push({ emote: "hero", icon: "✋", wait: 350 }, { anim: "p0", name: "wiggle", ms: 1200 });
+      }
+    } else if (act === "chain_and_rock") {
+      steps.push({ walk: "hero", to: 54, ms: 1100, thenFace: "l" },
+        { rope: "r_sled", from: "hero", to: "p0", kind: "chain" });
+      if (won) {
+        steps.push({ move: "p0", to: 56, y: 18, ms: 1400, drag: "hero", pose: "pull" },
+          { unrope: "r_sled" },
+          { walk: "hero", to: 62, ms: 700, thenFace: "r" },
+          { move: "p1", to: 92, ms: 1100, drag: "hero", pose: "lean" },
+          { fx: "sparkle", x: 86, y: 28 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1050 }, { anim: "p0", name: "shiver", ms: 1050 }] },
+          { unrope: "r_sled" });
+      }
+    } else if (act === "chain_hoard") {
+      steps.push({ walk: "hero", to: 62, ms: 1100, thenFace: "l" },
+        { rope: "r_chest", from: "hero", to: "p0", kind: "chain" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 68, ms: 1400, drag: "hero", pose: "pull" },
+          { move: "p1", to: 90, y: 12, ms: 1200 }
+        ] }, { unrope: "r_chest" }, { fx: "sparkle", x: 68, y: 30 });
+      } else {
+        steps.push({ par: [
+          { anim: "hero", name: "pull", ms: 1050 },
+          { anim: "p0", name: "shiver", ms: 1050 },
+          { move: "p1", to: 94, y: 10, ms: 1200 }
+        ] }, { unrope: "r_chest" });
+      }
+    }
+
+    if (won) {
       if (d.meet) steps.push({ anim: "npc", name: "hop", ms: 600 }, { say: "npc", text: d.thanks, vo: zq.id + "_win" });
       else steps.push({ narr: d.thanks, vo: zq.id + "_win" });
     } else {
-      if (p0) steps.push({ par: [{ anim: "hero", name: "push", ms: 1200 }, { anim: "p0", name: "shiver", ms: 1200 }] });
-      if (d.mons) steps.push({ par: (d.mons || []).map(function (m, j) { return { move: "m" + j, to: 120, ms: 2600 }; }) });
       if (d.meet) steps.push({ say: "npc", text: d.sorry, vo: zq.id + "_fail" });
       else steps.push({ narr: d.sorry, vo: zq.id + "_fail" });
     }
@@ -203,6 +404,7 @@ window.DH = window.DH || {};
   // Back at the guild after a zone boss: Chief Brun stamps the new rank.
   var BOSS_NAME = { slime: "ราชาสไลม์", goblin: "ราชาก๊อบลิน", fenrir: "เฟนริล", orc: "จอมทัพออร์ค", dragon: "แม่มังกร" };
   var ZONE_BG = { slime: "farm", goblin: "forest", fenrir: "mountain", orc: "fortress", dragon: "volcano" };
+  var ZONE_SET = { slime: ["veg_rows"], goblin: [], fenrir: ["ice_lake"], orc: ["fort_hall"], dragon: ["lava_pit"] };
   var BOSS_SIZE = { slime: 1.48, goblin: 1.48, fenrir: 1.55, orc: 1.55, dragon: 1.65 };
 
   function bossRef(zone) {
@@ -261,8 +463,15 @@ window.DH = window.DH || {};
     }[zone] || {};
 
     var s = [{ bg: bg }];
+    pushSets(s, ZONE_SET[zone]);
+    if (isDragon) {
+      s.push({ add: "cage", kind: "prop", ref: "cage", x: 54, y: 38 },
+        { rope: "c1", from: "cage", to: [47, 67], kind: "chain" },
+        { rope: "c2", from: "cage", to: [61, 67], kind: "chain" });
+    }
     if (D.npc) s.push({ add: "npc", kind: "npc", ref: D.npc, x: 16, face: "r" });
-    s.push({ add: "hero", kind: "hero", x: -8 }, { walk: "hero", to: D.npc ? 31 : 28, ms: 1600 });
+    var heroX = D.npc ? 31 : 28;
+    s.push({ add: "hero", kind: "hero", x: -8 }, { walk: "hero", to: heroX, ms: 1600 });
     if (D.narr) s.push({ narr: D.narr, vo: "boss_" + zone + "_in_0" });
     if (isDragon) {
       s.push({ par: [{ shake: 1200 }, { cam: { zoom: 1.1, x: -4 }, ms: 1200 }] });
@@ -276,6 +485,11 @@ window.DH = window.DH || {};
         { fx: "dust", x: isDragon ? 72 : 74, y: 14 }
       ]
     });
+    s.push({ par: [
+      { anim: "boss", name: "bounce", ms: 720 },
+      { anim: "hero", name: "flinch", ms: 500 },
+      { move: "hero", to: heroX - 4, ms: 420 }
+    ] });
     s.push({ title: isDragon ? "บอสใหญ่ · สอบแรงก์ S" : "บอสเขต", sub: bName, ms: isDragon ? 2400 : 2000 });
     (D.boss || []).forEach(function (line, i) {
       s.push({ say: "boss", text: line, vo: "boss_" + zone + "_in_" + (i + 1) });
@@ -320,15 +534,16 @@ window.DH = window.DH || {};
       ]
     }[zone] || ["จัดการบอสได้สำเร็จแล้ว!"];
 
-    var s = [
-      { bg: bg },
+    var s = [{ bg: bg }];
+    pushSets(s, ZONE_SET[zone]);
+    s.push(
       { add: "hero", kind: "hero", x: 34, face: "r" },
       { add: "boss", kind: "mon", ref: bossRef(zone), name: bName, x: 74, y: 12, size: sz, face: "r" },
       { par: [{ anim: "boss", name: "shiver", ms: 800 }, { shake: 450 }] },
       { par: [{ fx: "dust", x: 74, y: 14 }, { fx: "sparkle", x: 72, y: 34 }] },
       { remove: "boss" },
       { wait: 350 }
-    ];
+    );
     if (npcs.length === 1) {
       s.push({ add: "npc", kind: "npc", ref: npcs[0], x: 108, face: "l" },
         { walk: "npc", to: 66, ms: 1500, thenFace: "l" },
@@ -382,8 +597,9 @@ window.DH = window.DH || {};
       ]
     }[zone] || ["บอสหนีไปได้แล้ว รีบกลับกิลด์ไปตั้งหลักกันเถอะ!"];
 
-    var s = [
-      { bg: bg },
+    var s = [{ bg: bg }];
+    pushSets(s, ZONE_SET[zone]);
+    s.push(
       { add: "hero", kind: "hero", x: 34, face: "r" },
       { add: "boss", kind: "mon", ref: bossRef(zone), name: bName, x: 72, y: 12, size: sz, face: "r" },
       { par: [{ shake: 500 }, { anim: "boss", name: "shiver", ms: 500 }] },
@@ -393,7 +609,7 @@ window.DH = window.DH || {};
       { add: "npc", kind: "npc", ref: npcRef, x: -8, face: "r" },
       { walk: "npc", to: 18, ms: 1200, thenFace: "r" },
       { emote: "npc", icon: "😰", wait: 350 }
-    ];
+    );
     LINES.forEach(function (line, i) {
       s.push({ say: "npc", text: line, vo: "boss_" + zone + "_flee_" + (i + 1) });
     });
@@ -440,8 +656,8 @@ window.DH = window.DH || {};
       { id: "silver_fox", x: 88, face: "l" }
     ].filter(function (c) { return !!npcList[c.id]; });
 
-    var openCage = [{ remove: "cage" }, { fx: "sparkle", x: 50, y: 38 }];
-    if (eggProp) openCage.push({ add: "egg", kind: "prop", ref: eggProp, x: 50, y: 12, size: 0.9 });
+    var openCage = [{ unrope: "c1" }, { unrope: "c2" }, { remove: "cage" }, { fx: "sparkle", x: 54, y: 38 }];
+    if (eggProp) openCage.push({ add: "egg", kind: "prop", ref: eggProp, x: 54, y: 12, size: 0.9 });
 
     var flyAway = [
       { face: "dragon", dir: "l" },
@@ -463,14 +679,19 @@ window.DH = window.DH || {};
 
     return [
       { bg: "volcano" },
+      { set: "lava_pit" },
       { par: [
         { add: "hero", kind: "hero", x: 26, face: "r" },
         { add: "dragon", kind: "mon", ref: bossRef("dragon"), name: BOSS_NAME.dragon, x: 74, y: 12, size: BOSS_SIZE.dragon, face: "r" },
-        { add: "cage", kind: "prop", ref: "cage", x: 50, y: 38 }
+        { add: "cage", kind: "prop", ref: "cage", x: 54, y: 38 }
+      ] },
+      { par: [
+        { rope: "c1", from: "cage", to: [47, 67], kind: "chain" },
+        { rope: "c2", from: "cage", to: [61, 67], kind: "chain" }
       ] },
       { anim: "dragon", name: "shiver", ms: 850 },
       { narr: "แม่มังกรหมดแรงสู้ ลมหายใจเพลิงค่อย ๆ สงบลง…", vo: "ending_1" },
-      { par: [{ walk: "hero", to: 41, ms: 850 }, { emote: "hero", icon: "🔓", wait: 400 }] },
+      { par: [{ walk: "hero", to: 43, ms: 850 }, { emote: "hero", icon: "🔓", wait: 400 }] },
       { par: openCage },
       { par: [{ move: "dragon", to: 62, ms: 800 }, { emote: "dragon", icon: "❤️", wait: 400 }] },
       { narr: "เจ้าปลดกรงวางไข่คืนตรงหน้า แม่มังกรโอบลูกไว้แนบอกอย่างแผ่วเบา", vo: "ending_2" },

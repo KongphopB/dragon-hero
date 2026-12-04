@@ -348,7 +348,7 @@ All changes must keep every existing film working (old steps keep their meaning)
    Change nothing else in questions.js. `npm test` must still pass (server suite too).
 4. Tests: every key used by T47 exists in `DH.SCENES.set`; `DH.PROP_SPRITES.veg_cart` exists.
 
-## T47 [ ] Re-stage every quest film and the boss films to match the story (size L)
+## T47 [x] Re-stage every quest film and the boss films to match the story (size L)
 File: `js/data/cutscenes.js` (`Q` table, `questIntro`, `questOutro`, boss films). Lines stay the same unless a line
 says something the picture can't show. Physics rule (AGENTS.md): the motion follows the quest's questions.
 Add to the `Q` entries: `sets: [...]`, `ropes: [[propIndex, anchor, kind]]` (anchor `[x, y]`), and a per-quest
