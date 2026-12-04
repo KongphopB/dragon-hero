@@ -491,3 +491,29 @@ Fix in `classroom/js/host/game.js` `pop()`:
   otherwise a string check that the step uses `offsetHeight`.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T53 [x] Monster HP bar jumps UP when the monster heals (size S)
+Owner report on the live site (2026-12-05): "the monster's HP goes up on the 2nd hit". Lead found the cause:
+the heal is real (the monster's `regen`/`charge` move, `server/tactics.js` lines ~241–242, +15% max HP when fewer
+than half the class answered fully / the class hit too little), but the teacher screen shows it wrongly:
+- `server/game.js` `battle()` (~line 397) takes the damage off and THEN adds the heal, so `m.hp` already includes it.
+- `classroom/js/host/battle.js` `barBefore()` (line ~172) rebuilds "HP before the round" as `m.hp + b.total`, which
+  is the true before-HP **plus the heal**. So when the battle starts, the bar jumps up above where it was, then
+  drops to the final HP; the "+N 💧" pop comes 700ms after the bar is already final. Students see "it got hit and
+  gained HP".
+Fix:
+1. Server (`server/game.js` `battle()`): store `g.battle.hpBefore` (HP before damage) and `g.battle.hpAfterHit`
+   (after damage, before heal) and make sure both reach the host view (`v.battle`). Don't change the HP math.
+2. Host `barBefore()`: show `b.hpBefore` (fall back to the old math only if it is missing).
+3. Host at `t + 150` (battle.js ~line 333): set the bar to `b.hpAfterHit` first (the damage). If there is a heal
+   and the monster is alive, 700ms later show the "+N 💧" pop together with a short Thai line on the caption,
+   e.g. `💧 ฟื้นตัว! ทั้งห้องตอบถูกครบไม่ถึงครึ่ง` (use `b.effect.why`), and only then set the bar to the final
+   `m.hp`. The bar fill should slide (CSS `transition: width .5s` on `.hg-hp-track i`), so update the existing
+   `<i>` width and the HP text in place instead of rebuilding the bar's HTML when the bar is already there.
+   The bar fill flashes green-blue during the heal (a class for ~0.8s), red flash on damage is optional.
+4. Single-player (`js/ui/screens/battle.js` ~line 86) only if it has the same "bar before" bug; otherwise leave it.
+- Test: a node check in `server/test.js` that after a round with a heal effect, `hpBefore - total` (floored at 0)
+  equals `hpAfterHit`, and the final `hp` equals `min(maxHp, hpAfterHit + heal)`.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

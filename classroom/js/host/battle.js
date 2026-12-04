@@ -169,10 +169,15 @@
   }
 
   // HP bar shows the monster's health before this round until the blows land.
-  function barBefore(v) {
+  function barWithHp(v, hp) {
     var m = v.monster;
-    var shown = Object.assign({}, v, { monster: Object.assign({}, m, { hp: Math.min(m.maxHp, m.hp + v.battle.total) }) });
-    K.bar(shown);
+    if (!m) return;
+    K.bar(Object.assign({}, v, { monster: Object.assign({}, m, { hp: hp }) }));
+  }
+  function barBefore(v) {
+    var b = v.battle, m = v.monster;
+    var hp = (b && b.hpBefore != null) ? b.hpBefore : Math.min(m.maxHp, m.hp + (b ? b.total : 0));
+    barWithHp(v, hp);
   }
 
   function renderWave(party, w) {
@@ -332,8 +337,9 @@
       }
       later(t + 150, function () {
         var mon = K.$("hgWorld").querySelector(".monster-obj");
-        if (b.effect && b.effect.type === "heal" && m.hp > 0) later(700, function () { K.pop(mon, "+" + b.effect.amount.toLocaleString() + " 💧", "is-heal"); });
-        K.bar(v);
+        var hasHeal = !!(b.effect && b.effect.type === "heal" && m.hp > 0);
+        if (hasHeal && b.hpAfterHit != null) barWithHp(v, b.hpAfterHit);
+        else K.bar(v);
         if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
         else K.setMonsterAnim("anim-mon-idle");
         if (b.phaseUp) {
@@ -344,9 +350,24 @@
           if (bg) bg.style.filter = m.phase === 3 ? "brightness(0.62) contrast(1.15) saturate(1.25)" : "sepia(0.35) saturate(1.5) hue-rotate(-18deg) brightness(0.9)";
         }
         K.caption('⚔️ ทั้งห้องสร้างดาเมจรวม <b>' + b.total.toLocaleString() + '</b>' +
-          (b.effect && b.effect.type === "heal" ? ' · 💧 มอนฟื้น +' + b.effect.amount.toLocaleString() : '') +
-          '<span>' + (m.hp <= 0 ? 'มอนสเตอร์ล้มแล้ว!' : 'มอนสเตอร์เหลือ HP ' + m.hp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในด่านนี้') + '</span>',
+          '<span>' + (m.hp <= 0 ? 'มอนสเตอร์ล้มแล้ว!' : 'มอนสเตอร์เหลือ HP ' + (hasHeal && b.hpAfterHit != null ? b.hpAfterHit : m.hp).toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในด่านนี้') + '</span>',
           m.hp <= 0 ? "is-good" : "");
+        if (hasHeal) {
+          later(700, function () {
+            var monNow = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
+            if (monNow) K.pop(monNow, "+" + b.effect.amount.toLocaleString() + " 💧", "is-heal");
+            var fill = K.$("hgHp") && K.$("hgHp").querySelector(".hg-hp-track i");
+            if (fill) {
+              fill.classList.add("is-heal-flash");
+              later(800, function () { if (fill) fill.classList.remove("is-heal-flash"); });
+            }
+            K.bar(v);
+            var whyNote = b.effect.why === "ฟื้นตัว" ? "ทั้งห้องตอบถูกครบไม่ถึงครึ่ง" : "ทั้งห้องทำดาเมจไม่ถึงเป้า";
+            K.caption('💧 <b>' + K.esc(b.effect.why || "ฟื้นตัว") + '!</b> ' + whyNote + ' · มอนฟื้น +' + b.effect.amount.toLocaleString() + ' HP' +
+              '<span>มอนสเตอร์เหลือ HP ' + m.hp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในด่านนี้</span>',
+              "is-warn");
+          });
+        }
       });
     },
     leave: function () {
@@ -354,6 +375,8 @@
       timers = [];
       var root = K.$("hgRoot");
       if (root) root.querySelectorAll(".ult-cutin, .crit-screen-flash, .hurt-vignette").forEach(function (el) { el.remove(); });
+      var fill = K.$("hgHp") && K.$("hgHp").querySelector(".hg-hp-track i");
+      if (fill) fill.classList.remove("is-heal-flash");
       var party = K.$("hgParty");
       if (party) party.classList.remove("is-wave-cluster");
     }

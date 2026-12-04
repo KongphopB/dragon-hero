@@ -395,10 +395,14 @@ function battle(room) {
   if (room.phase !== "REVEAL") return;
   const m = g.monster;
   const before = m.isBoss ? bossPhase(m) : 1;
-  m.hp = Math.max(0, m.hp - g.battle.total);
+  const hpBefore = m.hp;
+  const hpAfterHit = Math.max(0, m.hp - g.battle.total);
+  m.hp = hpAfterHit;
   // the monster's own move: charge / regen heal it if it is still standing
   const eff = g.battle.effect;
   if (eff && eff.type === "heal" && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + eff.amount);
+  g.battle.hpBefore = hpBefore;
+  g.battle.hpAfterHit = hpAfterHit;
   if (m.isBoss) {
     m.phase = bossPhase(m);
     g.battle.phaseUp = m.phase > before && m.hp > 0 ? m.phase : 0;
@@ -740,4 +744,4 @@ function csv(room) {
 module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
-  start, next, answer, act, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, PARTY_HP_FACTOR };
+  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, PARTY_HP_FACTOR };

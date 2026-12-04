@@ -414,6 +414,29 @@ async function tacticsTest() {
   };
   Tmod.resolveRound(rSw, [pOk, pBad, pSh]);
   ok(pOk.hearts === 3 && pBad.hearts === 1 && pSh.hearts === 3 && pSh.tac.protectedBy === "shield", "solo Boss Sweep (q3): right=0 lost, wrong=2 lost, shield card blocks");
+
+  // T53: Monster heal HP transitions (hpBefore - total = hpAfterHit, then final hp = min(maxHp, hpAfterHit + heal))
+  const Gmod = require("./game");
+  const hRoom = {
+    phase: "REVEAL",
+    settings: { mode: "sync", team: "solo", opts: { cards: true } },
+    players: new Map(),
+    broadcastGame: () => {},
+    game: {
+      stageIdx: 0, qInStage: 1, qTotal: 4, bossBonusHp: 0,
+      monster: { id: "slime", name: "S", subtitle: "", bg: "", sprite: "", hp: 250, maxHp: 300, isBoss: false, phase: 1, count: 2, baseDmg: 100, stage: 1 },
+      battle: { total: 80, effect: { type: "heal", amount: 45, why: "ฟื้นตัว" }, attackers: [] },
+      answers: new Map(),
+      botTimers: []
+    }
+  };
+  Gmod.battle(hRoom);
+  clearTimeout(hRoom.game.timer);
+  const hvHeal = Gmod.hostView(hRoom);
+  ok(hvHeal.battle.hpBefore === 250
+    && hvHeal.battle.hpAfterHit === Math.max(0, 250 - 80)
+    && hvHeal.monster.hp === Math.min(300, hvHeal.battle.hpAfterHit + 45),
+    "T53: battle stores hpBefore and hpAfterHit, then adds heal capped at maxHp");
 }
 
 // Self-paced mode (milestone 4): each student plays their own whole run at their own speed.

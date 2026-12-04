@@ -23,7 +23,8 @@
 .hg-stage-chip b { color: #fde68a; font-size: 1.05rem; }
 .hg-hp { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .hg-hp-track { flex: 1; height: 16px; border-radius: 99px; background: #1f2937; border: 2px solid #475569; overflow: hidden; }
-.hg-hp-track i { display: block; height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.hg-hp-track i { display: block; height: 100%; background: linear-gradient(90deg, #ef4444, #f97316); transition: width 0.5s cubic-bezier(0.3, 0.8, 0.3, 1), background 0.3s, box-shadow 0.3s; }
+.hg-hp-track i.is-heal-flash { background: linear-gradient(90deg, #22c55e, #38bdf8); box-shadow: 0 0 14px rgba(56, 189, 248, 0.9); }
 .hg-hp span { font-size: 0.86rem; font-weight: 800; white-space: nowrap; color: #fecaca; }
 .hg-right { display: flex; align-items: center; gap: 8px; }
 .hg-qcount { font-size: 0.92rem; padding: 6px 12px; border-radius: 999px; background: #0b1220; border: 1px solid var(--line); white-space: nowrap; }

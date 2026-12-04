@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T53 — Monster HP bar jumps UP when the monster heals — DONE — 2026-12-05
+- Changed: server/game.js, server/test.js, classroom/js/host/{game,battle}.js, classroom/css/host-game.css, classroom/host.html, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab + mastery incl. T53 hpBefore/hpAfterHit/heal check); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Saved `hpBefore` and `hpAfterHit` on `g.battle` before applying heal in `server/game.js`; kept `K.bar(v)` updating `.hg-hp-track i` width in place so CSS `0.5s` ease slides first down to `hpAfterHit` on hit (`t+150`), then back up `+700ms` later with `.is-heal-flash` green glow and `+<amount> 💧` popup; left `js/ui/screens/battle.js` untouched (single-player already renders `m2.hp` after hit without `barBefore()` pre-battle reconstruction)
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T53: Monster HP bar jumps UP when the monster heals")
+
 ### T52 — CRIT numbers still overlap — DONE — 2026-12-05
 - Changed: classroom/js/host/game.js, classroom/css/host-game.css, css/anim-fx.css, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T52 popSlot() & offsetHeight checks + mastery); stamp: ok (0 warnings)

@@ -194,11 +194,19 @@
   function bar(v) {
     var m = v.monster;
     $("hgStage").innerHTML = m ? '<small>ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</small><b>' + esc(m.name.split(" (")[0]) + '</b>' : "";
-    if (!m) $("hgHp").innerHTML = "";     // self-paced endings have no monster: clear what the ranking put there
-    if (m) {
+    var hpEl = $("hgHp");
+    if (!m && hpEl) hpEl.innerHTML = "";     // self-paced endings have no monster: clear what the ranking put there
+    if (m && hpEl) {
       var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
-      $("hgHp").innerHTML = '<div class="hg-hp-track"><i style="width:' + pct + '%"></i></div>' +
-        '<span>HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '') + '</span>';
+      var txt = 'HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
+      var fill = hpEl.querySelector(".hg-hp-track i");
+      var span = hpEl.querySelector("span");
+      if (fill && span) {
+        fill.style.width = pct + "%";
+        span.textContent = txt;
+      } else {
+        hpEl.innerHTML = '<div class="hg-hp-track"><i style="width:' + pct + '%"></i></div><span>' + txt + '</span>';
+      }
     }
     $("hgQ").innerHTML = v.qNum ? 'ข้อ <b>' + v.qNum + '</b>/' + v.qTotal : 'รวม ' + v.qTotal + ' ข้อ';
     var strip = $("hgPartyStrip"), root = $("hgRoot");
