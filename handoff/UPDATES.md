@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T49 — Battle scene shrinks after the first CRIT + "great job" for students who answered nothing — DONE — 2026-12-04
+- Changed: css/scenes.css, css/anim-fx.css, classroom/js/play/game.js, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T49 critShake/sceneShake checks + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Converted both `critShake` (`css/scenes.css`) and `sceneShake` (`css/anim-fx.css`) from `transform: translate(...)` to CSS `translate` with rule comments so `#hgWorld` inline `scale(k)` is never overridden; `is-hitstop` uses only `animation-play-state` + `::after` (no `transform`); phone `finalScreen()` checks `!(me.answered > 0)` before showing the zero-mistakes praise
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T49: Battle scene shrinks after the first CRIT + 'great job' for students who answered nothing")
+
 ### T48 — Demo polish for the classroom — DONE — 2026-12-04
 - Changed: server/{index,rooms,game,test}.js, classroom/js/{setup,host/question}.js, classroom/host.html, ARCHITECTURE.md, docs/art/bg-requests.md (lead file), handoff/{TASKS,UPDATES}.md (`index.html` unchanged)
 - Tests: npm test → all passed (server incl. `/healthz` & `showCounts` checks + lab + mastery); stamp: ok (`all stamps up to date`, 0 warnings)

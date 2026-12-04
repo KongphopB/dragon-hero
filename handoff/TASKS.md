@@ -406,3 +406,49 @@ when it is not localhost). Verify rule as always: `npm test` once + `python tool
 - Done when: `npm test` all passed, stamps clean. Single-player `index.html` unchanged.
 
 **STOP** — the lead plays one full sync game with test bots on the web link, then the owner shows the advisor.
+
+## T49 [x] Battle scene shrinks after the first CRIT + "great job" for students who answered nothing (size S)
+Lead found both on the live site (2026-12-04).
+1. **Shrinking battlefield (teacher screen).** `classroom/js/host/game.js` `fit()` scales `#hgWorld` with an inline
+   `transform: translateX(-50%) scale(k)`. `classroom/js/host/battle.js` (lines ~119 and ~163) adds `.shake-crit`
+   to `#hgWorld`; `css/scenes.css` `.shake-crit` runs `@keyframes critShake` on `transform` with fill-mode `both`,
+   which overrides the inline transform for good → after the first CRIT the 640×480 world drops to scale 1 at
+   `left: 50%` (small box at the bottom right on a 1920 screen).
+   Fix: write `critShake` with the CSS `translate` property instead of `transform`
+   (`0%,100% { translate: 0 0 } 15% { translate: -8px -4px } …`, same numbers). `translate` adds on top of
+   `transform`, so the scale stays; single-player keeps the same shake. Check `css/scenes.css` and `css/anim-fx.css`
+   for any other animation that can land on `#hgWorld`/`.scene-stage` with `transform` (e.g. `is-hitstop`) and
+   convert it the same way. Rule for the future (write it as a comment above `critShake`): effects on the stage
+   must never animate `transform`.
+2. **Phone summary praise.** `classroom/js/play/game.js` `finalScreen()` line ~277 shows "🌟 ไม่มีจุดผิดซ้ำเลย
+   เยี่ยมมาก!" when `me.mistakes` is empty, also when the student answered nothing. When `me.answered` is 0 show
+   "ยังไม่ได้ส่งคำตอบในเกมนี้ ครั้งหน้าลองตอบดูนะ!" in a neutral colour instead.
+- Test: a small check in `tests/lab.test.js` or `server/test.js` that `critShake` in `css/scenes.css` has no
+  `transform:` inside it.
+
+## T50 [ ] Battle effects that hit hard (size M)
+Owner: "the skill effects are weak". Files: `css/anim-fx.css` (shared by single-player and the teacher screen),
+`classroom/js/host/battle.js` (`impact()`, the ultimate banner at line ~92, `comboBurst`), `js/ui/screens/battle.js`
+(single-player uses the same classes). Keep the timings the server/clients already use (don't make a round longer
+than +400 ms). **Never animate `transform` on `#hgWorld`/`.scene-stage`** (T49); use a child element or the
+`translate`/`scale` properties.
+1. **Ultimate cut-in (anime style), teacher screen, inside `#hgFx` (covers the whole screen):** 1.1 s — screen dims,
+   a diagonal band in the ult colour slides in from the left with speed lines, the hero's avatar (large, from
+   `DH.Avatar.render(look, job, { xl: true })` of the first ult user in `b.ults`) slides across it, the ult name in
+   big outlined text, then a white flash. Replaces today's `ult-flash` + `ult-banner`.
+2. **Hit effects by attack style** (`DH.Avatar.attackStyle(job)`: melee / ranged / magic / slam / …, see
+   `js/ui/avatar.js` `ATTACK_STYLE`): sized relative to the monster (`--mon-fx-*` already gives the hit point), at
+   least 2× today's size. Melee: 2–3 crossing slash arcs with a bright edge. Ranged: a volley of 5 arrow streaks
+   that land in sequence. Magic: a magic circle that spins open, then a burst. Slam: a ground shockwave ring and
+   debris. Every hit: 10–16 sparks flying out in random directions (CSS vars per spark), a short white flash on the
+   monster (`filter: brightness(3)` 60 ms) and knockback.
+3. **CRIT:** full-screen white flash 70 ms, existing hit-stop, a quick zoom punch (scale 1.06 on a child of the
+   world or the wrap, 180 ms), the damage number 2× bigger with a bounce and a thick dark outline, "CRIT!" in gold.
+4. **Monster attack on the class (`impact("on-hero …")`):** red edge vignette on the whole screen for 300 ms, the
+   heroes flinch back.
+5. **Combo (`comboBurst`):** the "×N" grows with N (bigger, hotter colour from 3 up).
+6. Respect `prefers-reduced-motion` (no flashes, no shake; numbers only).
+- Tests: keep `npm test` green; add a check that `css/anim-fx.css` has no `@keyframes` that animates `transform`
+  on a selector containing `scene-stage` or `hg-world`.
+
+**STOP** — the lead plays one classroom game on the live site at 1920 wide, then the owner.

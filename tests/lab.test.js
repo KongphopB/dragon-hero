@@ -1062,5 +1062,21 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T47: ending hangs egg cage over lava_pit by chains and unropes when opened");
   });
 
+  // T49: Stage shake animations must not animate transform (preserves #hgWorld scale(k))
+  suite("Stage shake CSS & phone summary (T49)", [], () => {
+    const extractKf = (css, name) => {
+      const m = css.match(new RegExp("@keyframes\\s+" + name + "\\s*\\{([\\s\\S]*?\\n)\\}"));
+      return m ? m[1] : "";
+    };
+    const scenesCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+    const fxCss = fs.readFileSync(path.join(ROOT, "css/anim-fx.css"), "utf8");
+    const critBody = extractKf(scenesCss, "critShake");
+    const sceneBody = extractKf(fxCss, "sceneShake");
+    ok(critBody.length > 0 && !/\btransform\s*:/.test(critBody) && /\btranslate\s*:/.test(critBody),
+      "T49: critShake in css/scenes.css uses translate and has no transform:");
+    ok(sceneBody.length > 0 && !/\btransform\s*:/.test(sceneBody) && /\btranslate\s*:/.test(sceneBody),
+      "T49: sceneShake in css/anim-fx.css uses translate and has no transform:");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

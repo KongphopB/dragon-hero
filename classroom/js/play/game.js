@@ -272,9 +272,11 @@
       '</div>' +
       phoneCurveHtml(me) +
       '<div class="rpg-card pg-mistakes"><h3>🧠 จุดที่คุณควรระวัง</h3>' +
-        ((me.mistakes || []).length ? me.mistakes.map(function (m) {
-          return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span><div>💡 ' + esc(m.tip) + '</div></div>';
-        }).join("") : '<p style="color:#86efac;font-weight:700">🌟 ไม่มีจุดผิดซ้ำเลย เยี่ยมมาก!</p>') +
+        (!(me.answered > 0)
+          ? '<p style="color:var(--mute,#94a3b8);font-weight:600">ยังไม่ได้ส่งคำตอบในเกมนี้ ครั้งหน้าลองตอบดูนะ!</p>'
+          : ((me.mistakes || []).length ? me.mistakes.map(function (m) {
+              return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span><div>💡 ' + esc(m.tip) + '</div></div>';
+            }).join("") : '<p style="color:#86efac;font-weight:700">🌟 ไม่มีจุดผิดซ้ำเลย เยี่ยมมาก!</p>')) +
       '</div>' +
       '<div class="pg-tip">ครูอาจกดเล่นอีกรอบ รอที่หน้านี้ได้เลย</div>';
   }
