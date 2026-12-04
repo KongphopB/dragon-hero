@@ -1115,8 +1115,18 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T51: ultCutIn appends to hgRoot (full-screen) and never appends to hgFx");
     ok(fxCss.includes("45vh") && fxCss.includes("7vh"),
       "T51: full-screen ult cut-in scales hero to 45vh and ult name to 7vh");
-    ok(gameHostJs.includes("activePops") && gameHostJs.includes("offsetWidth"),
-      "T51: host pop() tracks active pops per target and clamps width inside 640px world");
+    ok(gameHostJs.includes("activePops") && gameHostJs.includes("offsetWidth") && gameHostJs.includes("offsetHeight"),
+      "T51/T52: host pop() tracks active pops per target, steps by offsetHeight, and clamps offsetWidth inside 640px world");
+  });
+
+  // T52: Pure popSlot(liveSlots) allocates lowest free slot and never collides
+  suite("Host popSlot() allocation (T52)", ["classroom/js/host/game.js"], (DH) => {
+    const slot = DH.HostGame.popSlot;
+    ok(typeof slot === "function", "T52: DH.HostGame.popSlot is exported");
+    ok(slot([]) === 0 && slot([0]) === 1 && slot([0, 1]) === 2 && slot([0, 1, 2]) === 3,
+      "T52: popSlot assigns sequential slots 0..3 as pops stack");
+    ok(slot([1, 2]) === 0 && slot([0, 2]) === 1 && slot([0, 1, 3]) === 2,
+      "T52: popSlot picks the lowest free slot when earlier pops are removed (no collision)");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

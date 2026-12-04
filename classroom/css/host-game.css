@@ -93,6 +93,21 @@
 .hg-pop.is-hit { font-size: 22px; color: #fde047; }
 .hg-pop.is-fast { font-size: 11px; color: #7dd3fc; }
 .hg-pop.is-miss { font-size: 14px; color: #f87171; }
+.hg-pop.is-crit {
+  font-size: 31px; line-height: 1.1; color: #fde047;
+  -webkit-text-stroke: 1.5px #1c1917;
+  text-shadow: -2px -2px 0 #090d1a, 2px -2px 0 #090d1a, -2px 2px 0 #090d1a, 2px 2px 0 #090d1a,
+    0 0 14px rgba(250, 204, 21, 0.95), 0 0 24px rgba(249, 115, 22, 0.8);
+  animation: hgCritPop 1.65s cubic-bezier(0.18, 1.55, 0.32, 1) both;
+}
+.hg-pop.is-crit .crit-tag { color: #fef08a; letter-spacing: 0.03em; display: inline; }
+@keyframes hgCritPop {
+  0%   { opacity: 0; transform: translate(-50%, -60%) scale(0.45) rotate(-5deg); }
+  16%  { opacity: 1; transform: translate(-50%, -120%) scale(1.43) rotate(2deg); }
+  30%  { opacity: 1; transform: translate(-50%, -112%) scale(1.0) rotate(0deg); }
+  74%  { opacity: 1; transform: translate(-50%, -138%) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -190%) scale(0.95); }
+}
 .hg-pop.is-total { font-size: 52px; color: #fbbf24; -webkit-text-stroke: 2px #1c1917; text-shadow: -3px -3px 0 #090d1a, 3px -3px 0 #090d1a, -3px 3px 0 #090d1a, 3px 3px 0 #090d1a, 0 4px 16px #7c2d12; animation-duration: 2.2s; z-index: 14; }
 @keyframes hgPop {
   0% { opacity: 0; transform: translate(-50%, -80%) scale(0.6); }

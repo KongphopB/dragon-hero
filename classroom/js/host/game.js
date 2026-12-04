@@ -136,38 +136,54 @@
 
   var activePops = typeof WeakMap === "function" ? new WeakMap() : null;
 
-  // A floating number / label at a world element (stacks & clamps so multi-hero hits never pile up).
+  // Lowest non-negative slot index not currently used by live pops on the same target.
+  function popSlot(liveSlots) {
+    var used = {};
+    (liveSlots || []).forEach(function (s) { used[s] = true; });
+    var i = 0;
+    while (used[i]) i++;
+    return i;
+  }
+
+  // A floating number / label at a world element (stacks by measured height & wraps into 2nd column).
   function pop(targetEl, html, cls) {
     var fx = $("hgFx"), world = $("hgWorld");
     if (!fx || !targetEl) return;
     var r = targetEl.getBoundingClientRect(), wr = world.getBoundingClientRect(), k = scale() || 1;
     var isTotal = cls && String(cls).indexOf("is-total") >= 0;
-    var isCrit = cls && String(cls).indexOf("is-crit") >= 0;
-    var cx = (r.left + r.width / 2 - wr.left) / k;
-    var topY = (r.top + r.height * 0.15 - wr.top) / k;
-    var list = (!isTotal && activePops) ? (activePops.get(targetEl) || []).filter(function (el) { return el && el.isConnected; }) : [];
-    if (!isTotal) {
-      var idx = list.length;
-      topY = Math.max(46, topY - (idx % 4) * 26);
-      cx += (idx % 2 === 0 ? -18 : 18);
-    }
+    var baseX = (r.left + r.width / 2 - wr.left) / k;
+    var baseY = (r.top + r.height * 0.15 - wr.top) / k;
+    var live = (!isTotal && activePops)
+      ? (activePops.get(targetEl) || []).filter(function (item) { return item && item.el && item.el.isConnected; })
+      : [];
+    var slot = !isTotal ? popSlot(live.map(function (item) { return item.slot; })) : 0;
+
     var d = document.createElement("div");
     d.className = "hg-pop " + (cls || "");
     d.innerHTML = html;
-    d.style.left = Math.round(cx) + "px";
-    d.style.top = Math.round(topY) + "px";
     fx.appendChild(d);
-    var pw = Math.ceil((d.offsetWidth || 0) * (isCrit ? 1.12 : 1));
+
+    var pw = Math.ceil(d.offsetWidth || 0);
+    var ph = Math.ceil(d.offsetHeight || 0);
+    var step = ph + 4;
+    var col = isTotal ? 0 : Math.floor(slot / 3);
+    var row = isTotal ? 0 : (slot % 3);
+    var topY = Math.max(ph + 8, baseY - row * step);
+    var cx = baseX + (col > 0 ? col * pw * 0.6 : 0);
     var minLeft = 6, maxLeft = Math.max(minLeft, W - pw - 6);
     var leftEdge = Math.max(minLeft, Math.min(maxLeft, cx - pw / 2));
     d.style.left = Math.round(leftEdge + pw / 2) + "px";
+    d.style.top = Math.round(topY) + "px";
+
+    var entry = null;
     if (!isTotal && activePops) {
-      list.push(d);
-      activePops.set(targetEl, list);
+      entry = { el: d, slot: slot };
+      live.push(entry);
+      activePops.set(targetEl, live);
     }
     setTimeout(function () {
-      if (activePops && !isTotal) {
-        var curList = (activePops.get(targetEl) || []).filter(function (el) { return el !== d && el.isConnected; });
+      if (activePops && entry) {
+        var curList = (activePops.get(targetEl) || []).filter(function (item) { return item !== entry && item.el && item.el.isConnected; });
         activePops.set(targetEl, curList);
       }
       d.remove();
@@ -283,6 +299,7 @@
     show: show,
     progress: progress,
     hide: hide,
+    popSlot: popSlot,
     // helpers for the scene files
     kit: {
       world: world, partyHtml: partyHtml, setMonsterAnim: setMonsterAnim, restartMonsterAnim: restartMonsterAnim,

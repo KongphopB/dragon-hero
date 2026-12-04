@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T52 — CRIT numbers still overlap — DONE — 2026-12-05
+- Changed: classroom/js/host/game.js, classroom/css/host-game.css, css/anim-fx.css, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T52 popSlot() & offsetHeight checks + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Extracted pure `popSlot(liveSlots)` (lowest free slot index freed on element removal) so active pops never share a slot; step uses measured `offsetHeight + 4` and wraps after 3 into a second column (`cx + 0.6 * pw`, clamped to `0..640 - pw`); moved `.hg-pop.is-crit` out of `css/anim-fx.css` (`46px !important`) into `classroom/css/host-game.css` at `31px` (`1.4×` rest vs `22px` `.is-hit`) with bounce peaking at `scale(1.43)` (`~2×`) on one line
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T52: CRIT numbers still overlap")
+
 ### T51 — Readable damage numbers + full-screen ultimate cut-in — DONE — 2026-12-05
 - Changed: classroom/js/host/{game,battle}.js, classroom/css/host-game.css, css/anim-fx.css, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T51 ultCutIn & pop checks + mastery); stamp: ok (0 warnings)

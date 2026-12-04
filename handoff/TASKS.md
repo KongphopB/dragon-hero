@@ -474,3 +474,20 @@ Lead found both on the live site at 1920×1080 (2026-12-04, after T50).
 - Test: keep `npm test` green; a small check that `ultCutIn` doesn't append to `hgFx`.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T52 [x] CRIT numbers still overlap (size S)
+Lead check on the live site at 1920×1080 after T51 (2026-12-05): the clamp works (no number leaves the world), and
+normal pops stack, but the big CRIT pops still cover each other. Measured: CRIT pops are ~72 world px tall (tag +
+number at 2×), the stack step is 26px, so they overlap by ~2/3; and two CRIT pops got the very same position (the
+per-target list lost count when pops were removed/re-added).
+Fix in `classroom/js/host/game.js` `pop()`:
+1. Step = the new pop's own measured `offsetHeight` (world px) + 4, not a fixed 26px; stack upward from the anchor.
+   Wrap after 3 by moving to a second column (x + 0.6 × pop width, still clamped inside 0…640).
+2. Count slots, not array length: give each live pop a slot index (the lowest free slot for that target) and free
+   the slot when the pop is removed, so two live pops can never share a slot.
+3. Make the CRIT pop smaller at rest: the bounce may peak at 2×, but settle at 1.4× (CSS in
+   `classroom/css/host-game.css`), and put "⚡ CRIT!" on the same line before the number, so the pop is one line.
+- Test: a small node check of the slot logic if it can be pulled into a pure function (`popSlot(liveSlots)`),
+  otherwise a string check that the step uses `offsetHeight`.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
