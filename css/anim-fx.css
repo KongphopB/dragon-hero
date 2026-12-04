@@ -302,6 +302,19 @@
   position: absolute; inset: 0; z-index: 5; background: #ffffff; opacity: 0;
   animation: ultWhiteFlash 0.32s ease-out 0.78s both;
 }
+/* Full-screen teacher cut-in (appended to #hgRoot so wide monitors are not clipped to 640x480) */
+.hg-root > .ult-cutin { position: fixed; inset: 0; z-index: 29; }
+.hg-root > .ult-cutin .ult-band { left: -8vw; right: -8vw; top: 24vh; height: 44vh; gap: 2.5vw; padding: 0 8vw; }
+.hg-root > .ult-cutin .ult-hero { animation-name: ultHeroSlideWide; }
+.hg-root > .ult-cutin .ult-hero .avatar-stack { width: 45vh !important; height: 45vh !important; }
+.hg-root > .ult-cutin .ult-who { font-size: 2.8vh; }
+.hg-root > .ult-cutin .ult-name { font-size: 7vh; -webkit-text-stroke: 0.35vh #090d1a; }
+@keyframes ultHeroSlideWide {
+  0%   { transform: translateX(-18vw) scale(0.9); opacity: 0; }
+  18%  { transform: translateX(-2vw) scale(1.06); opacity: 1; }
+  78%  { transform: translateX(3vw) scale(1.1); opacity: 1; }
+  100% { transform: translateX(14vw) scale(1.14); opacity: 0; }
+}
 @keyframes ultCutinFade { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ultDim { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes ultBandIn {
@@ -330,6 +343,7 @@
   position: absolute; inset: 0; z-index: 40; pointer-events: none; background: #ffffff;
   opacity: 0; animation: critScreenFlash 0.08s ease-out both;
 }
+.hg-root > .crit-screen-flash, .hg-root > .hurt-vignette { position: fixed; inset: 0; }
 @keyframes critScreenFlash { 0% { opacity: 0.88; } 100% { opacity: 0; } }
 
 /* Zoom punch uses CSS scale on the wrap or child — NEVER transform on .scene-stage / #hgWorld */

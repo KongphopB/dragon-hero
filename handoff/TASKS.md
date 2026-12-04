@@ -452,3 +452,25 @@ than +400 ms). **Never animate `transform` on `#hgWorld`/`.scene-stage`** (T49);
   on a selector containing `scene-stage` or `hg-world`.
 
 **STOP** — the lead plays one classroom game on the live site at 1920 wide, then the owner.
+
+## T51 [x] Readable damage numbers + full-screen ultimate cut-in (size S)
+Lead found both on the live site at 1920×1080 (2026-12-04, after T50).
+1. **Damage numbers pile up.** On the teacher screen each hero's hit calls `K.pop(mon, …)`
+   (`classroom/js/host/battle.js` ~line 298, `K.pop` in `classroom/js/host/game.js` line ~138), all at the same
+   point above the monster, so with 5 heroes the numbers and "⚡ CRIT!" tags print on top of each other
+   ("CICRIT!1+") and the right ones run past the right edge of the 640×480 world.
+   Fix in `pop()`: keep a short list of pops still on screen for the same target; give each new one a vertical
+   offset (stack upward about 26px per pop, wrap after 4) and a small alternating x offset (±18px); clamp the left
+   position so the pop's box stays inside the world (0…640 minus its width; measure after appending). The final
+   total (`is-total`, line ~325) goes in the middle, bigger, after the per-hero pops fade. Single-player
+   (`js/ui/screens/battle.js`) only if it has the same problem; don't change its look otherwise.
+2. **Cut-in covers only the game box.** `#hgFx` lives inside `#hgWorld` (scaled 640×480 box), so `ultCutIn()`
+   (battle.js ~line 130) is clipped to the middle of a wide screen. Append the cut-in to `#hgRoot` instead (full
+   screen, `position: fixed`/absolute inset 0, z-index above the world and below the top bar), sizes in `vw`/`vh`.
+   Make the hero about 45% of the screen height and the ult name font about 7vh. The same for `.crit-screen-flash`
+   and `.hurt-vignette` if they are also inside `#hgFx`: they must cover the whole screen. Remove the element after
+   it ends, as now.
+- Rule from T49 still applies: never animate `transform` on `#hgWorld`/`.scene-stage`.
+- Test: keep `npm test` green; a small check that `ultCutIn` doesn't append to `hgFx`.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

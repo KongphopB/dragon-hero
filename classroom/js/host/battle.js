@@ -128,9 +128,9 @@
     setTimeout(function () { d.remove(); }, 1800);
   }
   function ultCutIn(ult, extraCount, fallbackLook) {
-    var fx = K.$("hgFx");
+    var root = K.$("hgRoot");
     var uDef = ult && DH.ULTIMATES[ult.job];
-    if (!fx || !uDef) return;
+    if (!root || !uDef) return;
     var look = ult.look || fallbackLook || (DH.AVATAR && DH.AVATAR.normalize ? DH.AVATAR.normalize({}, ult.job) : null);
     var heroHtml = (look && DH.Avatar) ? DH.Avatar.render(look, ult.job, { xl: true, still: true }) : "";
     var wrap = document.createElement("div");
@@ -147,7 +147,7 @@
         '</div>' +
       '</div>' +
       '<div class="ult-white"></div>';
-    fx.appendChild(wrap);
+    root.appendChild(wrap);
     later(1140, function () { wrap.remove(); });
   }
   function comboBurst(mult) {
@@ -209,7 +209,8 @@
       }
 
       var t = useWaves ? 350 : 450;
-      // an ultimate in this round: anime cut-in across the stage (1.1 s)
+      var lastMonPop = 0;
+      // an ultimate in this round: anime cut-in across the whole screen (1.1 s)
       if (b.ults && b.ults.length) {
         var u0 = b.ults[0];
         var match = (b.attackers || []).concat(v.party || []).filter(function (p) { return p && (p.id === u0.id || p.name === u0.name); })[0];
@@ -266,6 +267,7 @@
               later(500, function () { K.pop(heroes[0], "💥 พลาด", "is-miss"); });
             }
           });
+          if (w.dmg > 0) lastMonPop = Math.max(lastMonPop, t + 440);
           t += waveStep;
         });
       } else {
@@ -299,6 +301,7 @@
                 K.pop(h, "⚡ " + a.secs + " วิ", "is-fast");
               });
             });
+            lastMonPop = Math.max(lastMonPop, t + 520);
             t += STEP_HIT;
           } else {
             later(t, function () {
@@ -319,10 +322,16 @@
         });
       }
 
-      // total damage, HP drop, maybe a boss phase change or the monster falling
+      // total damage goes in the middle, bigger, after the per-hero pops fade
+      var totalAt = Math.max(t + 150, lastMonPop ? lastMonPop + 1050 : 0);
+      if (b.total > 0) {
+        later(totalAt, function () {
+          var mon = K.$("hgWorld").querySelector(".monster-obj");
+          K.pop(mon, "-" + b.total.toLocaleString(), "is-total");
+        });
+      }
       later(t + 150, function () {
         var mon = K.$("hgWorld").querySelector(".monster-obj");
-        if (b.total > 0) K.pop(mon, "-" + b.total.toLocaleString(), "is-total");
         if (b.effect && b.effect.type === "heal" && m.hp > 0) later(700, function () { K.pop(mon, "+" + b.effect.amount.toLocaleString() + " 💧", "is-heal"); });
         K.bar(v);
         if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
@@ -343,6 +352,8 @@
     leave: function () {
       timers.forEach(clearTimeout);
       timers = [];
+      var root = K.$("hgRoot");
+      if (root) root.querySelectorAll(".ult-cutin, .crit-screen-flash, .hurt-vignette").forEach(function (el) { el.remove(); });
       var party = K.$("hgParty");
       if (party) party.classList.remove("is-wave-cluster");
     }

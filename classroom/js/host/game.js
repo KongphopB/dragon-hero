@@ -134,18 +134,44 @@
     return Math.max(30, (b.left - a.right) / scale() + 12);
   }
 
-  // A floating number / label at a world element.
+  var activePops = typeof WeakMap === "function" ? new WeakMap() : null;
+
+  // A floating number / label at a world element (stacks & clamps so multi-hero hits never pile up).
   function pop(targetEl, html, cls) {
     var fx = $("hgFx"), world = $("hgWorld");
     if (!fx || !targetEl) return;
-    var r = targetEl.getBoundingClientRect(), wr = world.getBoundingClientRect(), k = scale();
+    var r = targetEl.getBoundingClientRect(), wr = world.getBoundingClientRect(), k = scale() || 1;
+    var isTotal = cls && String(cls).indexOf("is-total") >= 0;
+    var isCrit = cls && String(cls).indexOf("is-crit") >= 0;
+    var cx = (r.left + r.width / 2 - wr.left) / k;
+    var topY = (r.top + r.height * 0.15 - wr.top) / k;
+    var list = (!isTotal && activePops) ? (activePops.get(targetEl) || []).filter(function (el) { return el && el.isConnected; }) : [];
+    if (!isTotal) {
+      var idx = list.length;
+      topY = Math.max(46, topY - (idx % 4) * 26);
+      cx += (idx % 2 === 0 ? -18 : 18);
+    }
     var d = document.createElement("div");
     d.className = "hg-pop " + (cls || "");
     d.innerHTML = html;
-    d.style.left = ((r.left + r.width / 2 - wr.left) / k) + "px";
-    d.style.top = ((r.top + r.height * 0.15 - wr.top) / k) + "px";
+    d.style.left = Math.round(cx) + "px";
+    d.style.top = Math.round(topY) + "px";
     fx.appendChild(d);
-    setTimeout(function () { d.remove(); }, 1800);
+    var pw = Math.ceil((d.offsetWidth || 0) * (isCrit ? 1.12 : 1));
+    var minLeft = 6, maxLeft = Math.max(minLeft, W - pw - 6);
+    var leftEdge = Math.max(minLeft, Math.min(maxLeft, cx - pw / 2));
+    d.style.left = Math.round(leftEdge + pw / 2) + "px";
+    if (!isTotal && activePops) {
+      list.push(d);
+      activePops.set(targetEl, list);
+    }
+    setTimeout(function () {
+      if (activePops && !isTotal) {
+        var curList = (activePops.get(targetEl) || []).filter(function (el) { return el !== d && el.isConnected; });
+        activePops.set(targetEl, curList);
+      }
+      d.remove();
+    }, isTotal ? 2300 : 1800);
   }
 
   // ---------------------------------------------------------------- top bar

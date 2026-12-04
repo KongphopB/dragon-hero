@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T51 — Readable damage numbers + full-screen ultimate cut-in — DONE — 2026-12-05
+- Changed: classroom/js/host/{game,battle}.js, classroom/css/host-game.css, css/anim-fx.css, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T51 ultCutIn & pop checks + mastery); stamp: ok (0 warnings)
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: `K.pop()` tracks active pops per target via `WeakMap`, stacks upward `26px` per pop (wrapping after 4) with `±18px` alternating x offsets, measures `offsetWidth` after append and clamps inside `0..640`; `is-total` waits `lastMonPop + 1050ms` to appear centered & larger (`52px`) after per-hero pops fade; `ultCutIn()` appends to `#hgRoot` (`z-index: 29`, below `.hg-bar` `30`, hero `45vh`, name `7vh`), and `leave()` cleans up any unremoved screen overlays
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T51: Readable damage numbers + full-screen ultimate cut-in")
+
 ### T50 — Battle effects that hit hard — DONE — 2026-12-04
 - Changed: css/anim-fx.css, classroom/js/host/battle.js, js/ui/screens/battle.js, server/tactics.js, tests/lab.test.js, stamped HTML files, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T50 Battle FX safety & coverage checks + mastery); stamp: ok (0 warnings)

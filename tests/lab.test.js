@@ -1106,6 +1106,17 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       && fxCss.includes(".debris") && fxCss.includes(".crit-screen-flash") && fxCss.includes(".hurt-vignette")
       && fxCss.includes("prefers-reduced-motion"),
       "T50: css/anim-fx.css defines ult cut-in, style VFX, CRIT flash, hurt vignette, and reduced-motion rules");
+
+    // T51: Full-screen ultCutIn (never appends to hgFx) + stacked/clamped battle pops
+    const battleJs = fs.readFileSync(path.join(ROOT, "classroom/js/host/battle.js"), "utf8");
+    const gameHostJs = fs.readFileSync(path.join(ROOT, "classroom/js/host/game.js"), "utf8");
+    const ultFn = (battleJs.match(/function ultCutIn[\s\S]*?\n  \}/) || [""])[0];
+    ok(ultFn.length > 0 && ultFn.includes("hgRoot") && !ultFn.includes("hgFx"),
+      "T51: ultCutIn appends to hgRoot (full-screen) and never appends to hgFx");
+    ok(fxCss.includes("45vh") && fxCss.includes("7vh"),
+      "T51: full-screen ult cut-in scales hero to 45vh and ult name to 7vh");
+    ok(gameHostJs.includes("activePops") && gameHostJs.includes("offsetWidth"),
+      "T51: host pop() tracks active pops per target and clamps width inside 640px world");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

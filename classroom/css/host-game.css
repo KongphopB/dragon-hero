@@ -93,7 +93,7 @@
 .hg-pop.is-hit { font-size: 22px; color: #fde047; }
 .hg-pop.is-fast { font-size: 11px; color: #7dd3fc; }
 .hg-pop.is-miss { font-size: 14px; color: #f87171; }
-.hg-pop.is-total { font-size: 40px; color: #fbbf24; text-shadow: 0 4px 12px #7c2d12, 0 2px 0 #000; animation-duration: 2.2s; }
+.hg-pop.is-total { font-size: 52px; color: #fbbf24; -webkit-text-stroke: 2px #1c1917; text-shadow: -3px -3px 0 #090d1a, 3px -3px 0 #090d1a, -3px 3px 0 #090d1a, 3px 3px 0 #090d1a, 0 4px 16px #7c2d12; animation-duration: 2.2s; z-index: 14; }
 @keyframes hgPop {
   0% { opacity: 0; transform: translate(-50%, -80%) scale(0.6); }
   18% { opacity: 1; transform: translate(-50%, -115%) scale(1.15); }
