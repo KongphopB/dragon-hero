@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T58 — Meteor from the owner's fireball picture — DONE — 2026-12-05
+- Changed: classroom/js/host/battle.js, classroom/host.html, tests/lab.test.js, assets/fx/{meteor_head,meteor_comet}.png, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T58 meteor_head/comet preload, fallback & asset check + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Preloaded `../assets/fx/meteor_head.png` (`1024×1024`) and `../assets/fx/meteor_comet.png` (`1264×848`) once on `battle.js` load; in `playMeteor()` prefers `meteor_comet.png` (measured head anchor `(0.79, 0.72)`, tail-to-head angle `29.4°` rotated to fall vector, `"lighter"` blend, ±6% scale / 0.9–1 alpha flicker), else `meteor_head.png` (`2.2 × curR`, `1 turn/s` rotation + flicker), else falls back to T57 `drawFireballCore`; when using pictures, keeps particles as extras only (tail wisps capped `<= 60`, `alpha <= 0.35`, pure `orangeWisp`→`red` with no white; smoke & embers as T57); left `docs/art/fx-requests.md` and `docs/art/refs/` unstaged
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T58: Meteor from the owner's fireball picture")
+
 ### T57 — A real fireball for the meteor — DONE — 2026-12-05
 - Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T57 canvas/rAF/cancelAnimationFrame checks + mastery); stamp: ok

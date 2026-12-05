@@ -74,3 +74,26 @@ Build it as a **particle fireball on a `<canvas>`** inside the meteor element (2
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T58 [x] (design) Meteor from the owner's fireball picture (size S) — WAIT until `assets/fx/meteor_head.png` exists
+Lead check of T57 on the live site (2026-12-05): the canvas runs and cleans up, and the impact looks good, but in
+flight the fireball reads as a **pale-yellow laser beam**: the additive tail saturates to white, there is no
+orange/red, and no round fireball is visible at the head. The owner chose to make the fireball as a picture with
+Gemini (`docs/art/fx-requests.md`): `assets/fx/meteor_head.png` (round fireball, required) and maybe
+`assets/fx/meteor_comet.png` (head + tail). **Both are on a pure black background, not transparent.**
+(You may open these two pictures; the "never open assets/" rule is for the huge generated sprite files.)
+Fix in `classroom/js/host/battle.js` `playMeteor()` (keep T56/T57 path, timing, impact, cleanup):
+1. Preload the picture(s) once when `battle.js` loads (`new Image()`); if a picture is missing or not loaded yet,
+   fall back to the T57 canvas fireball, so nothing breaks.
+2. Draw the head picture on the meteor canvas at the fireball position with `globalCompositeOperation = "lighter"`
+   (black disappears), size about 2.2 × the current core radius, slowly rotating (≈ 1 turn/s) and flickering
+   (scale ±6%, alpha 0.9–1 each frame). With `meteor_comet.png`, draw it instead, rotated to the fall direction
+   (its tail points upper-left at ~40°), head anchored on the fireball position.
+3. Keep particles only as **extras**, much fewer and darker, so they never wash out to white: tail wisps ≤ 60 live,
+   alpha ≤ 0.35, colours orange→red only (no white); smoke and embers as in T57. The picture is the star.
+4. Impact unchanged (burst, rings, chunks, flash, pop).
+5. Add the picture path(s) to whatever list `tools/stamp.py` / tests check for missing files, if there is one.
+- Test: a string check that `playMeteor` uses `meteor_head` and keeps the fallback.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

@@ -9,6 +9,24 @@
   var fireSprites = null;
   var hexSeq = 0;
   var STEP_HIT = 850, STEP_MISS = 1450;
+  var meteorImgs = (function () {
+    var out = { head: null, comet: null };
+    if (typeof Image === "undefined") return out;
+    function load(src) {
+      var img = new Image();
+      img._ok = false;
+      img.onload = function () { img._ok = img.naturalWidth > 0; };
+      img.onerror = function () { img._ok = false; };
+      img.src = src;
+      return img;
+    }
+    out.head = load("../assets/fx/meteor_head.png");
+    out.comet = load("../assets/fx/meteor_comet.png");
+    return out;
+  })();
+  function meteorImgReady(img) {
+    return !!(img && img._ok && img.complete && img.naturalWidth > 0);
+  }
 
   function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
   function stopRafs() {
@@ -202,6 +220,7 @@
       white: makeGlow([[0, "rgba(255,255,255,1)"], [0.24, "rgba(255,251,214,0.92)"], [0.55, "rgba(253,224,71,0.38)"], [1, "rgba(253,224,71,0)"]]),
       yellow: makeGlow([[0, "rgba(255,251,235,0.96)"], [0.28, "rgba(254,240,138,0.88)"], [0.62, "rgba(251,146,60,0.34)"], [1, "rgba(251,146,60,0)"]]),
       orange: makeGlow([[0, "rgba(254,240,138,0.88)"], [0.30, "rgba(249,115,22,0.86)"], [0.68, "rgba(220,38,38,0.32)"], [1, "rgba(220,38,38,0)"]]),
+      orangeWisp: makeGlow([[0, "rgba(251,146,60,0.92)"], [0.38, "rgba(234,88,12,0.78)"], [0.74, "rgba(185,28,28,0.30)"], [1, "rgba(185,28,28,0)"]]),
       red: makeGlow([[0, "rgba(249,115,22,0.78)"], [0.36, "rgba(220,38,38,0.78)"], [0.74, "rgba(127,29,29,0.28)"], [1, "rgba(127,29,29,0)"]]),
       smoke: makeGlow([[0, "rgba(32,22,18,0.72)"], [0.42, "rgba(24,19,18,0.44)"], [0.78, "rgba(18,16,18,0.14)"], [1, "rgba(18,16,18,0)"]])
     };
@@ -463,13 +482,45 @@
           });
         }
       }
+      function activePic() {
+        if (meteorImgReady(meteorImgs.comet)) return { kind: "comet", img: meteorImgs.comet };
+        if (meteorImgReady(meteorImgs.head)) return { kind: "head", img: meteorImgs.head };
+        return null;
+      }
+      function drawMeteorPicture(pic, x, y, r, sec, alpha, still) {
+        var flickScale = still ? 1 : (1 + Math.sin(sec * 52) * 0.04 + Math.cos(sec * 83) * 0.02);
+        var flickAlpha = (still ? 1 : (0.9 + 0.1 * (0.5 + 0.5 * Math.sin(sec * 61)))) * alpha;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = Math.max(0, Math.min(1, flickAlpha));
+        ctx.translate(x, y);
+        if (pic.kind === "comet") {
+          var drawH = r * 3.85;
+          var drawW = drawH * (pic.img.naturalWidth / Math.max(1, pic.img.naturalHeight));
+          ctx.rotate(Math.atan2(dirY, dirX) - 0.513);
+          ctx.scale(flickScale, flickScale);
+          ctx.drawImage(pic.img, -drawW * 0.79, -drawH * 0.72, drawW, drawH);
+        } else {
+          var size = r * 2.2;
+          ctx.rotate(still ? 0 : sec * Math.PI * 2);
+          ctx.scale(flickScale, flickScale);
+          ctx.drawImage(pic.img, -size * 0.5, -size * 0.5, size, size);
+        }
+        ctx.restore();
+      }
+      function countTail() {
+        var n = 0;
+        for (var i = 0; i < parts.length; i++) if (parts[i].kind === "tail") n++;
+        return n;
+      }
       function fireSpriteFor(frac) {
         if (frac < 0.22) return sprites.white;
         if (frac < 0.48) return sprites.yellow;
         if (frac < 0.76) return sprites.orange;
         return sprites.red;
       }
-      function drawParticles(dt, nowSec, curX, curY, curR, fadeIn) {
+      function drawParticles(dt, nowSec, curX, curY, curR, fadeIn, still) {
+        var pic = activePic();
         ctx.clearRect(0, 0, 640, 480);
         // Step physics & prune dead
         for (var pIdx = parts.length - 1; pIdx >= 0; pIdx--) {
@@ -504,16 +555,19 @@
           ctx.drawImage(sprites.smoke, sp.x - sr, sp.y - sr, sr * 2, sr * 2);
         }
 
-        // 2. Fire tail, burst, core, rim tongues & embers (additive "lighter" blend)
+        // 2. Fire tail, burst, picture/core, rim tongues & embers (additive "lighter" blend)
         ctx.globalCompositeOperation = "lighter";
         for (var fIdx = 0; fIdx < parts.length; fIdx++) {
           var fp = parts[fIdx];
           if (fp.kind !== "tail" && fp.kind !== "burst") continue;
           var ft = fp.age / fp.life;
-          var fAlpha = (ft < 0.12 ? ft / 0.12 : Math.pow(1 - ft, 1.25)) * (fp.kind === "burst" ? 0.92 : 0.85 * fadeIn);
+          var isPicTail = fp.kind === "tail" && !!pic;
+          var fAlpha = isPicTail
+            ? Math.min(0.35, (ft < 0.12 ? ft / 0.12 : Math.pow(1 - ft, 1.3)) * 0.35 * fadeIn)
+            : (ft < 0.12 ? ft / 0.12 : Math.pow(1 - ft, 1.25)) * (fp.kind === "burst" ? 0.92 : 0.85 * fadeIn);
           if (fAlpha <= 0.01) continue;
           var fr = fp.r0 * (1 - ft * 0.68);
-          var img = fireSpriteFor(ft);
+          var img = isPicTail ? (ft < 0.45 ? sprites.orangeWisp : sprites.red) : fireSpriteFor(ft);
           var vAng = Math.atan2(fp.vy, fp.vx);
           ctx.save();
           ctx.globalAlpha = Math.min(1, fAlpha);
@@ -524,24 +578,29 @@
           ctx.restore();
         }
 
-        if (!impacted) drawFireballCore(ctx, curX, curY, curR, dirX, dirY, nowSec, fadeIn);
+        if (!impacted) {
+          if (pic) drawMeteorPicture(pic, curX, curY, curR, nowSec, fadeIn, !!still);
+          else drawFireballCore(ctx, curX, curY, curR, dirX, dirY, nowSec, fadeIn);
+        }
 
-        for (var rIdx = 0; rIdx < parts.length; rIdx++) {
-          var rp = parts[rIdx];
-          if (rp.kind !== "rim") continue;
-          var rt = rp.age / rp.life;
-          var rAlpha = Math.pow(1 - rt, 1.15) * 0.88 * fadeIn;
-          if (rAlpha <= 0.01) continue;
-          var rr = rp.r0 * (1 - rt * 0.72);
-          var rImg = fireSpriteFor(rt * 0.85);
-          var rAng = Math.atan2(rp.vy, rp.vx);
-          ctx.save();
-          ctx.globalAlpha = Math.min(1, rAlpha);
-          ctx.translate(rp.x, rp.y);
-          ctx.rotate(rAng);
-          ctx.scale(rp.stretch, 1);
-          ctx.drawImage(rImg, -rr, -rr, rr * 2, rr * 2);
-          ctx.restore();
+        if (!pic) {
+          for (var rIdx = 0; rIdx < parts.length; rIdx++) {
+            var rp = parts[rIdx];
+            if (rp.kind !== "rim") continue;
+            var rt = rp.age / rp.life;
+            var rAlpha = Math.pow(1 - rt, 1.15) * 0.88 * fadeIn;
+            if (rAlpha <= 0.01) continue;
+            var rr = rp.r0 * (1 - rt * 0.72);
+            var rImg = fireSpriteFor(rt * 0.85);
+            var rAng = Math.atan2(rp.vy, rp.vx);
+            ctx.save();
+            ctx.globalAlpha = Math.min(1, rAlpha);
+            ctx.translate(rp.x, rp.y);
+            ctx.rotate(rAng);
+            ctx.scale(rp.stretch, 1);
+            ctx.drawImage(rImg, -rr, -rr, rr * 2, rr * 2);
+            ctx.restore();
+          }
         }
 
         for (var eIdx = 0; eIdx < parts.length; eIdx++) {
@@ -568,6 +627,7 @@
       if (reducedMotion()) {
         // Reduced motion: single still frame of the fireball mid-fall, no rAF loop
         var sx = startX + ddx * 0.55, sy = startY + ddy * 0.55, sr0 = 46 * monS;
+        var stillPic = activePic();
         for (var step = 0; step < 12; step++) {
           var frac = step / 11;
           var backD = step * 15 * monS;
@@ -577,20 +637,21 @@
             parts[parts.length - 1].age = parts[parts.length - 1].life * (0.25 + frac * 0.5);
           }
           var beforeN = parts.length;
-          spawnTail(px, py, sr0 * Math.max(0.32, 1 - frac * 0.65), 3);
+          spawnTail(px, py, sr0 * Math.max(0.32, 1 - frac * 0.65), stillPic ? 1 : 3);
           for (var ti = beforeN; ti < parts.length; ti++) {
             parts[ti].age = parts[ti].life * Math.min(0.88, frac * 0.85);
           }
         }
-        spawnRim(sx, sy, sr0, 22);
+        if (!stillPic) spawnRim(sx, sy, sr0, 22);
         spawnEmbers(sx, sy, sr0, 12);
-        drawParticles(0.02, 0.3, sx, sy, sr0, 1);
+        drawParticles(0.02, 0.3, sx, sy, sr0, 1, true);
       } else {
         // Pre-warm initial tail/rim so the fireball enters already blazing
         var initR = 36 * monS;
-        spawnSmoke(startX, startY, initR, 5);
-        spawnTail(startX, startY, initR, 18);
-        spawnRim(startX, startY, initR, 18);
+        var initPic = activePic();
+        spawnSmoke(startX, startY, initR, 4);
+        spawnTail(startX, startY, initR, initPic ? 8 : 18);
+        if (!initPic) spawnRim(startX, startY, initR, 18);
         spawnEmbers(startX, startY, initR, 5);
 
         var t0 = performance.now();
@@ -615,8 +676,15 @@
 
           if (elapsed < FALL_MS) {
             var frameScale = Math.min(2, dt * 60);
-            spawnRim(curX, curY, curR, Math.max(2, Math.round(4 * frameScale)));
-            spawnTail(curX, curY, curR, Math.max(4, Math.round(9 * frameScale)));
+            var picNow = activePic();
+            if (picNow) {
+              var wantTail = Math.max(1, Math.round(2.5 * frameScale));
+              var roomTail = Math.max(0, 60 - countTail());
+              if (roomTail > 0) spawnTail(curX, curY, curR, Math.min(wantTail, roomTail));
+            } else {
+              spawnRim(curX, curY, curR, Math.max(2, Math.round(4 * frameScale)));
+              spawnTail(curX, curY, curR, Math.max(4, Math.round(9 * frameScale)));
+            }
             spawnSmoke(curX, curY, curR, Math.max(1, Math.round(2 * frameScale)));
             if (Math.random() < 0.75 * frameScale) spawnEmbers(curX, curY, curR, 1);
           } else if (!impacted) {
@@ -624,7 +692,7 @@
             spawnImpactBurst();
           }
 
-          drawParticles(dt, elapsed / 1000, curX, curY, curR, fadeIn);
+          drawParticles(dt, elapsed / 1000, curX, curY, curR, fadeIn, false);
 
           if (elapsed < 1660 && (!impacted || parts.length > 0)) {
             rafId = requestAnimationFrame(tick);

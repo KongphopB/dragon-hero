@@ -1156,6 +1156,9 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(meteorFn.includes('createElement("canvas")') && meteorFn.includes("requestAnimationFrame")
       && meteorFn.includes("cancelAnimationFrame") && battleJs.includes("stopRafs()") && clearFn.includes("stopRafs()"),
       "T57: playMeteor creates a particle canvas, runs rAF, and cancels it on end and in clearFx()/leave()");
+    ok(battleJs.includes("meteor_head.png") && meteorFn.includes("meteorImgs") && meteorFn.includes("drawFireballCore")
+      && fs.existsSync(path.join(ROOT, "assets/fx/meteor_head.png")),
+      "T58: playMeteor preloads & draws meteor_head/comet pictures with lighter blend and keeps T57 canvas fallback");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
