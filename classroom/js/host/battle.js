@@ -852,8 +852,10 @@
       var dome = document.createElement("div");
       dome.className = "kni-dome";
       dome.innerHTML = hexSvg + '<div class="kni-shimmer"></div>';
-      if (heroEl) {
-        heroEl.appendChild(dome);
+      // the dash animates .avatar-stack, not .hg-hero, so the dome must live inside it to move with the knight
+      var domeHost = heroEl && (heroEl.querySelector(".avatar-stack") || heroEl);
+      if (domeHost) {
+        domeHost.appendChild(dome);
         later(1120, function () { dome.remove(); });
       } else {
         dome.classList.add("is-world-fallback");
@@ -907,9 +909,10 @@
       var hearts = "";
       hList.forEach(function (hp, hi) {
         var hpx = clamp(hp.x, 28, 612);
-        var hpy = clamp(hp.y - 12, 40, 410);
+        // hp.y is ~35% down the hero: start the hearts above the head so they never cover the face
+        var hpy = clamp(hp.y - 56, 24, 400);
         hearts += '<span class="pri-heart" style="--hx:' + hpx + 'px;--hy:' + hpy + 'px;--hdel:' + (0.06 + hi * 0.06).toFixed(2) + 's">❤️</span>';
-        hearts += '<span class="pri-heart is-small" style="--hx:' + clamp(hpx + (hi % 2 ? 18 : -18), 24, 616) + 'px;--hy:' + clamp(hpy - 12, 32, 400) + 'px;--hdel:' + (0.20 + hi * 0.06).toFixed(2) + 's">❤️</span>';
+        hearts += '<span class="pri-heart is-small" style="--hx:' + clamp(hpx + (hi % 2 ? 18 : -18), 24, 616) + 'px;--hy:' + clamp(hpy - 12, 16, 390) + 'px;--hdel:' + (0.20 + hi * 0.06).toFixed(2) + 's">❤️</span>';
       });
       var feathers = "";
       for (var fi = 0; fi < 8; fi++) {

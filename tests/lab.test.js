@@ -1161,9 +1161,9 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T58: playMeteor preloads & draws meteor_head/comet pictures with lighter blend and keeps T57 canvas fallback");
     const waveMatch = ultFxFn.match(/waves\s*=\s*(\d+),\s*perWave\s*=\s*(\d+)/);
     const arrowCount = waveMatch ? Number(waveMatch[1]) * Number(waveMatch[2]) : 0;
-    ok(ultFxFn.includes("heroEl.appendChild(dome)") && clearFn.includes(".kni-dome") && arrowCount >= 24
+    ok(ultFxFn.includes('heroEl.querySelector(".avatar-stack")') && ultFxFn.includes("domeHost.appendChild(dome)") && hostCss.includes(".avatar-stack > .kni-dome") && clearFn.includes(".kni-dome") && arrowCount >= 24
       && ultFxFn.includes("is-bow-draw") && hostCss.includes(".war-x-line") && hostCss.includes(".pri-feather"),
-      "T59: knight dome follows heroEl, archer fires >=24 arrows (" + arrowCount + ") with bow-draw pose, warrior has slash-line afterglow, priest frames hero + feathers");
+      "T59: knight dome lives in the hero's .avatar-stack (moves with the dash), archer fires >=24 arrows (" + arrowCount + ") with bow-draw pose, warrior has slash-line afterglow, priest frames hero + feathers");
     ok(battleJs.includes("function keyBlack(") && battleJs.includes("img._keyed = keyBlack(img)") && !meteorFn.includes("drawImage(pic.img,"),
       "T58 fix: the pictures' black background is keyed to transparency at load (no black box on screen)");
   });

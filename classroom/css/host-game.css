@@ -783,8 +783,8 @@
   100% { opacity: 0; transform: rotate(var(--rang, 0deg)) translateX(78px) scaleX(0.35); }
 }
 
-/* Knight: hex shield dome inside heroEl (follows dash, inside world, above name tag) + downward shield-crest smash + ground cracks */
-#hgRoot .hg-hero > .kni-dome,
+/* Knight: hex shield dome inside the hero's .avatar-stack (the dash moves .avatar-stack, so the dome follows it; above the name tag) + downward shield-crest smash + ground cracks */
+#hgRoot .hg-hero .avatar-stack > .kni-dome,
 .hg-fx .kni-dome.is-world-fallback {
   position: absolute; pointer-events: none; z-index: 6; overflow: hidden;
   border-radius: 50% 50% 24% 24% / 64% 64% 20% 20%;
@@ -793,8 +793,8 @@
   box-shadow: 0 0 18px rgba(59, 130, 246, 0.85), inset 0 0 16px rgba(147, 197, 253, 0.62);
   opacity: 0; animation: hgKniDome 1.04s ease-out 0.04s forwards;
 }
-#hgRoot .hg-hero > .kni-dome {
-  left: 50%; top: -10px; bottom: 20px; width: 92px; transform: translateX(-50%);
+#hgRoot .hg-hero .avatar-stack > .kni-dome {
+  left: 50%; top: -6px; bottom: 2px; width: 92px; transform: translateX(-50%);
 }
 .hg-fx .kni-dome.is-world-fallback {
   left: var(--kx, 140px); top: var(--ky, 310px); width: 96px; height: 92px; transform: translate(-50%, -56%);
