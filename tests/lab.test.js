@@ -1166,6 +1166,9 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T59: knight dome lives in the hero's .avatar-stack (moves with the dash), archer fires >=24 arrows (" + arrowCount + ") with bow-draw pose, warrior has slash-line afterglow, priest frames hero + feathers");
     ok(battleJs.includes("function keyBlack(") && battleJs.includes("img._keyed = keyBlack(img)") && !meteorFn.includes("drawImage(pic.img,"),
       "T58 fix: the pictures' black background is keyed to transparency at load (no black box on screen)");
+    ok(hostCss.includes("#hgRoot .impact-fx .magic-circle") && hostCss.includes("#hgRoot .impact-fx .magic-burst")
+      && hostCss.includes("#hgRoot .impact-fx.fx-magic .flash") && hostCss.includes("#hgRoot .impact-fx.fx-holy .magic-circle"),
+      "T60: classroom/css/host-game.css overrides .magic-circle, .magic-burst, and .flash under #hgRoot .impact-fx for teacher screen only");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

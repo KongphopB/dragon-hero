@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T60 — Priest (and mage) normal hit that doesn't hide the monster — DONE — 2026-12-05
+- Changed: classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T60 `#hgRoot .impact-fx` magic/holy override check + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Left `css/anim-fx.css` untouched; added `#hgRoot .impact-fx` overrides in `classroom/css/host-game.css` turning `.magic-circle` into a `152px` hollow ring (capped at `1.16×` scale via `hgMagicSpin` at `0.36s`, transparent center, outer border + dashed `::after` + rim-masked `::before` rune ticks in purple-blue for magic and gold-white for holy); shrank `.magic-burst` (`112px`, `0.12s` at `0.54s`, normal blend) and `.fx-magic .flash` (`108px`, `0.12s` at `0.46s`, normal blend) and hid both under `prefers-reduced-motion: reduce`
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T60: Priest (and mage) normal hit that doesn't hide the monster")
+
 ### T59 — Ultimates for warrior, archer, knight and priest that read as ultimates — DONE — 2026-12-05
 - Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T59 hero-attached dome, 30-arrow volley, warrior afterglow & priest halo/feathers checks + mastery); stamp: ok
