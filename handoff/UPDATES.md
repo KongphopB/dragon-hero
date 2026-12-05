@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T59 — Ultimates for warrior, archer, knight and priest that read as ultimates — DONE — 2026-12-05
+- Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T59 hero-attached dome, 30-arrow volley, warrior afterglow & priest halo/feathers checks + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Clamped all coordinates inside `640×480` (`overflow: hidden` on `.hg-ult-fx`) and capped quick impact flashes to `0.12s` (`<= 130px`, hidden in `prefers-reduced-motion`); warrior got thicker sharp X blades (white core, orange edge), `120px` quick flash, and `.war-x-line` white afterglow fading at `0.80s`; archer got `.is-bow-draw` pull-back/recoil pose + `.arch-bow-arc`, 3 waves × 10 thicker green-gold arrows (`30` total, `0.36s` flight so 8+ show together), and impact `.arch-ult-burst` rings/rays; knight attaches `.kni-dome` directly inside `heroEl` (moves with dash, `bottom: 20px` above name tag, translucent interior) and replaces the flat pillar with an SVG shield-crest downward smash + ground cracks; priest replaces the covering pillar with a hero-framing `.pri-halo` + `.pri-ground-aura` + 10 sparkles, `32px`/`24px` ❤️, narrower `58px` holy beam, and 8 falling feathers/motes; `clearFx()` cleans hero classes/children too
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T59: Ultimates for warrior, archer, knight and priest that read as ultimates")
+
 ### T58 — Meteor from the owner's fireball picture — DONE — 2026-12-05
 - Changed: classroom/js/host/battle.js, classroom/host.html, tests/lab.test.js, assets/fx/{meteor_head,meteor_comet}.png, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T58 meteor_head/comet preload, fallback & asset check + mastery); stamp: ok

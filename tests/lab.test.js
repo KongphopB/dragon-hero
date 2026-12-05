@@ -1150,15 +1150,20 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T55: leave() clears .meteor-fx, all ult fx classes, .impact-fx, .hg-combo-wrap, and phase-up elements");
     ok(hostCss.includes(".hg-fx .meteor-shadow") && hostCss.includes(".hg-fx .meteor-canvas")
       && hostCss.includes(".hg-fx .war-x-blade") && hostCss.includes(".hg-fx .arch-rain-arrow")
-      && hostCss.includes(".hg-fx .kni-dome") && hostCss.includes(".hg-fx .pri-pillar")
+      && hostCss.includes(".kni-dome") && hostCss.includes(".hg-fx .pri-halo")
       && hostCss.includes(".hg-fx .pri-beam") && hostCss.includes("prefers-reduced-motion"),
-      "T55/T57: classroom/css/host-game.css scopes all meteor canvas/ult/hit VFX under .hg-fx with reduced-motion flash skip");
+      "T55/T57/T59: classroom/css/host-game.css scopes meteor/ult/hit VFX under .hg-fx/#hgRoot with reduced-motion flash skip");
     ok(meteorFn.includes('createElement("canvas")') && meteorFn.includes("requestAnimationFrame")
       && meteorFn.includes("cancelAnimationFrame") && battleJs.includes("stopRafs()") && clearFn.includes("stopRafs()"),
       "T57: playMeteor creates a particle canvas, runs rAF, and cancels it on end and in clearFx()/leave()");
     ok(battleJs.includes("meteor_head.png") && meteorFn.includes("meteorImgs") && meteorFn.includes("drawFireballCore")
       && fs.existsSync(path.join(ROOT, "assets/fx/meteor_head.png")),
       "T58: playMeteor preloads & draws meteor_head/comet pictures with lighter blend and keeps T57 canvas fallback");
+    const waveMatch = ultFxFn.match(/waves\s*=\s*(\d+),\s*perWave\s*=\s*(\d+)/);
+    const arrowCount = waveMatch ? Number(waveMatch[1]) * Number(waveMatch[2]) : 0;
+    ok(ultFxFn.includes("heroEl.appendChild(dome)") && clearFn.includes(".kni-dome") && arrowCount >= 24
+      && ultFxFn.includes("is-bow-draw") && hostCss.includes(".war-x-line") && hostCss.includes(".pri-feather"),
+      "T59: knight dome follows heroEl, archer fires >=24 arrows (" + arrowCount + ") with bow-draw pose, warrior has slash-line afterglow, priest frames hero + feathers");
     ok(battleJs.includes("function keyBlack(") && battleJs.includes("img._keyed = keyBlack(img)") && !meteorFn.includes("drawImage(pic.img,"),
       "T58 fix: the pictures' black background is keyed to transparency at load (no black box on screen)");
   });

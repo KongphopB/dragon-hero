@@ -97,3 +97,46 @@ Fix in `classroom/js/host/battle.js` `playMeteor()` (keep T56/T57 path, timing, 
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T59 [x] (design) Ultimates for warrior, archer, knight and priest that read as ultimates (size M)
+Lead check of the T55 ultimates on the live site (2026-12-05, teacher screen at 1280×720, one hero of each job,
+frames frozen at the times below; the cut-in banner is good for every job, keep it as is):
+- **Warrior** (fine, polish only): ghosts + X slash work. At ~0.45 s the `war-x-flash` (260 px, screen blend) plus
+  the hit flash turn the whole monster into one orange blob, and the two X blades are thin next to it.
+- **Archer** (weakest): only 2–7 thin pale-green arrows are on screen at any moment (each lives 0.27 s), the hit
+  rings are small and pale, and the hero never draws a bow. It doesn't feel like an ultimate.
+- **Knight**: (a) the hex dome is placed from `partyFx()` at the party's start spot, but the knight dashes to the
+  monster at the same moment, so the dome shields empty ground. It also sticks out past the world's left edge
+  (left −21 px) and covers the name tag. (b) The slam `kni-pillar` (92×290 px, white-blue gradient) reads as a pale
+  flat rectangle, like a glass, and hides most of the monster.
+- **Priest**: the gold `pri-pillar` covers the hero completely (hero invisible) and sticks out past the left edge
+  (−18 px). At ~0.55 s the pillar + `pri-beam` + `pri-beam-flash` wash the whole scene yellow; the monster nearly
+  disappears and the beam on it is a flat wide column. The hearts are tiny (20 px / 14 px).
+
+Fix in `classroom/js/host/battle.js` `playUltFx()` and the T55 block in `classroom/css/host-game.css`
+(keep the timing: impact at ~0.42 s after the fx starts, cleanup at 1.18 s, `clearFx()` removes everything):
+1. **Readability rule for all four:** the hero and the monster stay visible the whole time. A bright flash may
+   cover the monster for at most ~0.12 s; no full-scene wash. Everything stays inside the 640×480 world
+   (nothing past an edge), and name tags are not covered.
+2. **Warrior:** make the X blades thicker and sharper (bright white core, orange edge), shrink the flash so the
+   monster's outline still shows through it, and add a short white "slash line" afterglow that fades by 0.8 s.
+3. **Archer:** a real volley: the hero does a bow-draw pose (a short pull-back + recoil on the hero, use
+   `translate`/`scale`, never `transform` on `#hgWorld` / `.scene-stage`), then 2–3 waves of ~10 arrows each
+   (≈ 24–30 total) falling on the monster, thicker shafts with a glowing green-gold trail, so 8+ arrows are visible
+   at once at the peak. Finish with one bigger green-gold burst on the monster at the impact time.
+4. **Knight:** the shield must cover the knight. Either the dome follows the hero (position it from the hero's box
+   each moment, or put it inside the hero element so it moves with the dash), or the knight raises the dome first
+   (~0.35 s, standing still) and then dashes with a smaller shield on the arm. Your choice; it must never be left
+   behind on empty ground. Replace the slam pillar with a heavy downward strike (a shield/hammer-shaped blue-white
+   smash from above, or a shockwave cracking the ground) that leaves the monster readable; keep the rings and
+   debris.
+5. **Priest:** move the gold light so it frames the hero instead of covering them (light from above behind the
+   hero, or a halo ring + rising sparkles around them), and keep it inside the world. Bigger hearts (~32 px) that
+   float up from each hero. The beam on the monster: a narrower, brighter holy beam with a soft edge plus a few
+   falling feathers or light motes; no screen-wide yellow.
+6. Reduced motion (`prefers-reduced-motion`): keep the current rule that hides the big flashes; no new flashing.
+- Test: string checks in `tests/lab.test.js` that `playUltFx` still has the four jobs, that the knight dome is
+  tied to the hero (not only `partyFx()`), and that the archer makes ≥ 24 arrows.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks all four on the live site.

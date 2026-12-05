@@ -615,16 +615,21 @@
   100%     { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 38px)) rotate(var(--rot, 240deg)) scale(0.4); }
 }
 
-/* ---------- T55: Battlefield Ultimate FX for Warrior / Archer / Knight / Priest (scoped under .hg-fx) ---------- */
+/* ---------- T55/T59: Battlefield Ultimate FX for Warrior / Archer / Knight / Priest (scoped under .hg-fx / #hgRoot) ---------- */
 .hg-fx .hg-ult-fx {
-  position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: visible;
+  position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden;
+}
+@keyframes hgQuickFlash {
+  0%   { opacity: 0; transform: scale(0.35); }
+  35%  { opacity: 0.78; transform: scale(1.05); }
+  100% { opacity: 0; transform: scale(1.3); }
 }
 
-/* Warrior: after-image dash + giant orange X slash + guard shards */
+/* Warrior: after-image dash + thicker crisp X slash + tight flash + white slash-line afterglow + guard shards */
 .hg-fx .war-ghost {
   position: absolute; left: var(--gx, 220px); top: var(--gy, 320px);
   transform: translate(-50%, -50%); opacity: 0;
-  filter: sepia(1) saturate(4.5) hue-rotate(-14deg) brightness(1.3) drop-shadow(0 0 14px #f97316);
+  filter: sepia(1) saturate(4.5) hue-rotate(-14deg) brightness(1.3) drop-shadow(0 0 12px #f97316);
   animation: hgWarGhost 0.46s ease-out var(--gdel, 0.04s) forwards;
 }
 .hg-fx .war-ghost-orb {
@@ -641,29 +646,42 @@
   width: 0; height: 0; scale: var(--mon-fx-s, 1);
 }
 .hg-fx .war-x-flash {
-  position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, #fde047 32%, rgba(249, 115, 22, 0.85) 60%, transparent 76%);
-  mix-blend-mode: screen; opacity: 0;
-  animation: hgMeteorFlash 0.34s ease-out 0.40s forwards;
+  position: absolute; left: -60px; top: -60px; width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(254, 240, 138, 0.65) 38%, rgba(249, 115, 22, 0.25) 68%, transparent 80%);
+  opacity: 0; animation: hgQuickFlash 0.12s ease-out 0.42s forwards;
 }
 .hg-fx .war-x-blade {
-  position: absolute; left: -165px; top: -18px; width: 330px; height: 36px;
-  clip-path: polygon(0 50%, 34% 0, 100% 50%, 34% 100%);
-  background: linear-gradient(90deg, rgba(249, 115, 22, 0.7), #fde047 26%, #ffffff 50%, #fde047 74%, rgba(234, 88, 12, 0.75));
-  filter: drop-shadow(0 0 14px #ffffff) drop-shadow(0 0 28px #f97316);
+  position: absolute; left: -158px; top: -25px; width: 316px; height: 50px;
+  clip-path: polygon(0 50%, 16% 18%, 50% 0, 84% 18%, 100% 50%, 84% 82%, 50% 100%, 16% 82%);
+  background: linear-gradient(180deg, #ea580c 0%, #f97316 18%, #fde047 34%, #ffffff 50%, #fde047 66%, #f97316 82%, #ea580c 100%);
+  filter: drop-shadow(0 0 8px #ea580c) drop-shadow(0 0 14px rgba(249, 115, 22, 0.85));
   opacity: 0;
 }
-.hg-fx .war-x-1 { animation: hgWarX1 0.56s cubic-bezier(0.16, 0.9, 0.25, 1) 0.34s forwards; }
-.hg-fx .war-x-2 { animation: hgWarX2 0.56s cubic-bezier(0.16, 0.9, 0.25, 1) 0.42s forwards; }
+.hg-fx .war-x-1 { animation: hgWarX1 0.46s cubic-bezier(0.16, 0.9, 0.25, 1) 0.34s forwards; }
+.hg-fx .war-x-2 { animation: hgWarX2 0.46s cubic-bezier(0.16, 0.9, 0.25, 1) 0.40s forwards; }
 @keyframes hgWarX1 {
-  0%       { opacity: 0; transform: rotate(-38deg) scaleX(0.08) scaleY(0.6); }
-  20%, 58% { opacity: 1; transform: rotate(-38deg) scaleX(1.14) scaleY(1.1); }
-  100%     { opacity: 0; transform: rotate(-38deg) scaleX(1.36) scaleY(0.4); }
+  0%       { opacity: 0; transform: rotate(-38deg) scaleX(0.08) scaleY(0.65); }
+  20%, 56% { opacity: 1; transform: rotate(-38deg) scaleX(1.12) scaleY(1.06); }
+  100%     { opacity: 0; transform: rotate(-38deg) scaleX(1.26) scaleY(0.35); }
 }
 @keyframes hgWarX2 {
-  0%       { opacity: 0; transform: rotate(38deg) scaleX(0.08) scaleY(0.6); }
-  20%, 58% { opacity: 1; transform: rotate(38deg) scaleX(1.14) scaleY(1.1); }
-  100%     { opacity: 0; transform: rotate(38deg) scaleX(1.36) scaleY(0.4); }
+  0%       { opacity: 0; transform: rotate(38deg) scaleX(0.08) scaleY(0.65); }
+  20%, 56% { opacity: 1; transform: rotate(38deg) scaleX(1.12) scaleY(1.06); }
+  100%     { opacity: 0; transform: rotate(38deg) scaleX(1.26) scaleY(0.35); }
+}
+.hg-fx .war-x-line {
+  position: absolute; left: -148px; top: -3px; width: 296px; height: 6px; border-radius: 99px;
+  background: linear-gradient(90deg, transparent 0%, #ffffff 20%, #ffffff 80%, transparent 100%);
+  box-shadow: 0 0 10px #ffffff, 0 0 18px #fde047;
+  opacity: 0;
+}
+.hg-fx .war-x-line-1 { transform: rotate(-38deg); animation: hgWarLine 0.38s ease-out 0.42s forwards; }
+.hg-fx .war-x-line-2 { transform: rotate(38deg); animation: hgWarLine 0.38s ease-out 0.42s forwards; }
+@keyframes hgWarLine {
+  0%   { opacity: 0; }
+  16%  { opacity: 1; }
+  55%  { opacity: 0.9; }
+  100% { opacity: 0; }
 }
 .hg-fx .war-shard {
   position: absolute; left: -9px; top: -11px; width: 18px; height: 22px;
@@ -678,63 +696,119 @@
   100%     { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 180deg)) scale(0.45); }
 }
 
-/* Archer: rain of 14 arrows falling from top of world onto monster area, staggered */
+/* Archer: hero bow-draw pose + 30-arrow 3-wave green-gold volley + impact burst */
+#hgRoot .hg-hero.is-bow-draw .avatar-stack {
+  animation: hgBowDraw 0.48s cubic-bezier(0.2, 0.85, 0.3, 1) forwards;
+}
+@keyframes hgBowDraw {
+  0%   { translate: 0 0; rotate: 0deg; scale: 1 1; }
+  34%  { translate: -14px -4px; rotate: -10deg; scale: 1.06 0.96; }
+  52%  { translate: 8px -6px; rotate: 6deg; scale: 0.96 1.05; }
+  100% { translate: 0 0; rotate: 0deg; scale: 1 1; }
+}
+#hgRoot .hg-hero > .arch-bow-arc {
+  position: absolute; right: -12px; top: 8px; width: 28px; height: 52px; pointer-events: none; z-index: 6;
+  border-right: 5px solid #fde047; border-top: 2px solid rgba(52, 211, 153, 0.7); border-bottom: 2px solid rgba(52, 211, 153, 0.7);
+  border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+  filter: drop-shadow(0 0 8px #34d399) drop-shadow(0 0 12px #fde047);
+  opacity: 0; animation: hgBowArc 0.46s ease-out forwards;
+}
+@keyframes hgBowArc {
+  0%       { opacity: 0; scale: 0.6; }
+  20%, 62% { opacity: 1; scale: 1.08; }
+  100%     { opacity: 0; scale: 1.25; }
+}
 .hg-fx .arch-rain-arrow {
   position: absolute; left: var(--tx, 480px); top: var(--ty, 280px);
-  width: calc(76px * var(--mon-fx-s, 1)); height: calc(10px * var(--mon-fx-s, 1));
-  margin-left: calc(-38px * var(--mon-fx-s, 1)); margin-top: calc(-5px * var(--mon-fx-s, 1));
+  width: calc(96px * var(--mon-fx-s, 1)); height: calc(12px * var(--mon-fx-s, 1));
+  margin-left: calc(-48px * var(--mon-fx-s, 1)); margin-top: calc(-6px * var(--mon-fx-s, 1));
   border-radius: 99px;
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, #34d399 30%, #ffffff 82%, #fef08a 100%);
-  box-shadow: 0 0 12px #34d399, 0 0 20px rgba(255, 255, 255, 0.9);
-  opacity: 0; animation: hgArchRain 0.27s ease-in var(--adel, 0.04s) forwards;
+  background: linear-gradient(90deg, transparent 0%, rgba(16, 185, 129, 0.55) 18%, #10b981 44%, #facc15 76%, #ffffff 100%);
+  box-shadow: 0 0 12px #10b981, 0 0 18px rgba(250, 204, 21, 0.85);
+  opacity: 0; animation: hgArchRain 0.36s ease-in var(--adel, 0.12s) forwards;
 }
 .hg-fx .arch-rain-arrow::after {
-  content: ""; position: absolute; right: -10px; top: -6px;
-  border-left: 16px solid #ffffff; border-top: 11px solid transparent; border-bottom: 11px solid transparent;
-  filter: drop-shadow(0 0 6px #34d399);
+  content: ""; position: absolute; right: -11px; top: -6px;
+  border-left: 18px solid #fef08a; border-top: 12px solid transparent; border-bottom: 12px solid transparent;
+  filter: drop-shadow(0 0 6px #10b981);
 }
 @keyframes hgArchRain {
-  0%   { opacity: 0; transform: translate(-96px, -360px) rotate(74deg) scaleX(0.85); }
-  14%  { opacity: 1; }
-  88%  { opacity: 1; transform: translate(0, 0) rotate(74deg) scaleX(1.1); }
-  100% { opacity: 0; transform: translate(8px, 24px) rotate(74deg) scaleX(0.5); }
+  0%   { opacity: 0; transform: translate(-112px, -252px) rotate(66deg) scaleX(0.88); }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; transform: translate(0, 0) rotate(66deg) scaleX(1.1); }
+  100% { opacity: 0; transform: translate(8px, 18px) rotate(66deg) scaleX(0.5); }
 }
 .hg-fx .arch-hit-spark {
   position: absolute; left: var(--tx, 480px); top: var(--ty, 280px);
-  width: calc(36px * var(--mon-fx-s, 1)); height: calc(36px * var(--mon-fx-s, 1));
+  width: calc(40px * var(--mon-fx-s, 1)); height: calc(40px * var(--mon-fx-s, 1));
   transform: translate(-50%, -50%) scale(0.2); border-radius: 50%;
-  border: 4px solid #fef08a;
-  background: radial-gradient(circle, #ffffff 0%, rgba(52, 211, 153, 0.85) 50%, transparent 72%);
-  box-shadow: 0 0 14px #34d399;
-  opacity: 0; animation: hgArchSpark 0.28s ease-out var(--adel, 0.28s) forwards;
+  border: 4px solid #fde047;
+  background: radial-gradient(circle, #ffffff 0%, rgba(52, 211, 153, 0.85) 48%, transparent 72%);
+  box-shadow: 0 0 14px #10b981;
+  opacity: 0; animation: hgArchSpark 0.28s ease-out var(--adel, 0.42s) forwards;
 }
 @keyframes hgArchSpark {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
-  25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+  25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+}
+.hg-fx .arch-ult-burst {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: 0; height: 0; scale: var(--mon-fx-s, 1);
+}
+.hg-fx .arch-burst-flash {
+  position: absolute; left: -65px; top: -65px; width: 130px; height: 130px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(253, 224, 71, 0.7) 40%, rgba(16, 185, 129, 0.35) 70%, transparent 82%);
+  opacity: 0; animation: hgQuickFlash 0.12s ease-out 0.42s forwards;
+}
+.hg-fx .arch-burst-ring {
+  position: absolute; left: -90px; top: -90px; width: 180px; height: 180px; border-radius: 50%;
+  border: 7px solid #34d399; box-shadow: 0 0 22px #10b981, inset 0 0 12px rgba(253, 224, 71, 0.7);
+  opacity: 0; animation: hgSlamRing 0.50s ease-out 0.42s forwards;
+}
+.hg-fx .arch-burst-ring-2 {
+  left: -115px; top: -115px; width: 230px; height: 230px; border-width: 5px; border-color: #fde047;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.9); animation-delay: 0.48s; animation-duration: 0.54s;
+}
+.hg-fx .arch-burst-ray {
+  position: absolute; left: 0; top: -4px; width: 92px; height: 8px; border-radius: 99px;
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, #ffffff 0%, #fde047 45%, #10b981 82%, transparent 100%);
+  box-shadow: 0 0 10px #34d399;
+  opacity: 0; animation: hgArchRay 0.42s ease-out 0.42s forwards;
+}
+@keyframes hgArchRay {
+  0%   { opacity: 0; transform: rotate(var(--rang, 0deg)) translateX(10px) scaleX(0.2); }
+  25%  { opacity: 1; transform: rotate(var(--rang, 0deg)) translateX(24px) scaleX(1.05); }
+  100% { opacity: 0; transform: rotate(var(--rang, 0deg)) translateX(78px) scaleX(0.35); }
 }
 
-/* Knight: blue hexagon shield dome over party (~1s shimmer then fade) + heavy slam on monster */
-.hg-fx .kni-dome {
-  position: absolute; left: var(--party-fx-x, 140px); top: var(--party-fx-y, 310px);
-  width: calc(var(--party-fx-w, 180px) + 56px); height: calc(var(--party-fx-h, 120px) + 52px);
-  transform: translate(-50%, -50%); overflow: hidden;
+/* Knight: hex shield dome inside heroEl (follows dash, inside world, above name tag) + downward shield-crest smash + ground cracks */
+#hgRoot .hg-hero > .kni-dome,
+.hg-fx .kni-dome.is-world-fallback {
+  position: absolute; pointer-events: none; z-index: 6; overflow: hidden;
   border-radius: 50% 50% 24% 24% / 64% 64% 20% 20%;
-  border: 3px solid #60a5fa;
-  background: radial-gradient(ellipse at 50% 35%, rgba(191, 219, 254, 0.32), rgba(37, 99, 235, 0.42) 65%, rgba(30, 64, 175, 0.62) 100%);
-  box-shadow: 0 0 28px rgba(59, 130, 246, 0.9), inset 0 0 26px rgba(147, 197, 253, 0.72);
+  border: 2.5px solid #60a5fa;
+  background: radial-gradient(ellipse at 50% 35%, rgba(191, 219, 254, 0.14), rgba(37, 99, 235, 0.24) 68%, rgba(30, 64, 175, 0.42) 100%);
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.85), inset 0 0 16px rgba(147, 197, 253, 0.62);
   opacity: 0; animation: hgKniDome 1.04s ease-out 0.04s forwards;
 }
-.hg-fx .kni-hex-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; }
-.hg-fx .kni-shimmer {
+#hgRoot .hg-hero > .kni-dome {
+  left: 50%; top: -10px; bottom: 20px; width: 92px; transform: translateX(-50%);
+}
+.hg-fx .kni-dome.is-world-fallback {
+  left: var(--kx, 140px); top: var(--ky, 310px); width: 96px; height: 92px; transform: translate(-50%, -56%);
+}
+#hgRoot .kni-hex-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.78; }
+#hgRoot .kni-shimmer {
   position: absolute; inset: -20% -60%; width: 65%;
-  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.65) 50%, transparent 100%);
   animation: hgKniShimmer 0.82s ease-in-out 0.14s forwards;
 }
 @keyframes hgKniDome {
-  0%       { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
-  16%, 74% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  100%     { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
+  0%       { opacity: 0; scale: 0.78; }
+  16%, 76% { opacity: 1; scale: 1; }
+  100%     { opacity: 0; scale: 1.06; }
 }
 @keyframes hgKniShimmer {
   0%   { transform: translateX(-80%); opacity: 0; }
@@ -745,101 +819,151 @@
   position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
   width: 0; height: 0; scale: var(--mon-fx-s, 1);
 }
-.hg-fx .kni-pillar {
-  position: absolute; left: -46px; top: -240px; width: 92px; height: 290px;
-  border-radius: 46px 46px 18px 18px;
-  background: linear-gradient(180deg, transparent 0%, rgba(96, 165, 250, 0.85) 35%, #ffffff 82%, #fde047 100%);
-  box-shadow: 0 0 28px #3b82f6;
-  opacity: 0; animation: hgKniPillar 0.44s ease-out 0.38s forwards;
+.hg-fx .kni-strike-crest {
+  position: absolute; left: -54px; top: -64px; width: 108px; height: 122px;
+  filter: drop-shadow(0 0 12px #3b82f6) drop-shadow(0 0 20px rgba(147, 197, 253, 0.85));
+  opacity: 0; animation: hgKniCrest 0.44s cubic-bezier(0.22, 0.9, 0.3, 1) 0.30s forwards;
 }
-@keyframes hgKniPillar {
-  0%   { opacity: 0; transform: translateY(-70px) scaleX(0.5); }
-  28%  { opacity: 1; transform: translateY(0) scaleX(1.15); }
-  100% { opacity: 0; transform: translateY(14px) scaleX(1.45); }
+.hg-fx .kni-crest-svg { width: 100%; height: 100%; display: block; }
+@keyframes hgKniCrest {
+  0%       { opacity: 0; transform: translateY(-90px) scale(0.75); }
+  28%      { opacity: 1; transform: translateY(4px) scale(1.12); }
+  58%      { opacity: 0.92; transform: translateY(0) scale(1.04); }
+  100%     { opacity: 0; transform: translateY(10px) scale(1.25); }
+}
+.hg-fx .kni-cracks {
+  position: absolute; left: -130px; top: 8px; width: 260px; height: 66px;
+  filter: drop-shadow(0 0 8px #3b82f6);
+  opacity: 0; animation: hgKniCracks 0.62s ease-out 0.42s forwards;
+}
+.hg-fx .kni-cracks-svg { width: 100%; height: 100%; display: block; }
+@keyframes hgKniCracks {
+  0%       { opacity: 0; transform: scale(0.35); }
+  18%, 62% { opacity: 1; transform: scale(1.04); }
+  100%     { opacity: 0; transform: scale(1.12); }
 }
 .hg-fx .kni-ring {
   position: absolute; left: -140px; top: 8px; width: 280px; height: 64px; border-radius: 50%;
   border: 9px solid #93c5fd;
-  box-shadow: 0 0 28px #3b82f6, inset 0 0 16px rgba(254, 240, 138, 0.8);
-  opacity: 0; animation: hgSlamRing 0.56s ease-out 0.44s forwards;
+  box-shadow: 0 0 24px #3b82f6, inset 0 0 14px rgba(254, 240, 138, 0.78);
+  opacity: 0; animation: hgSlamRing 0.56s ease-out 0.42s forwards;
 }
 .hg-fx .kni-ring-2 {
   left: -170px; top: -2px; width: 340px; height: 78px; border-width: 5px; border-color: #fef08a;
-  animation-delay: 0.50s; animation-duration: 0.62s;
+  animation-delay: 0.48s; animation-duration: 0.62s;
 }
 .hg-fx .kni-chunk {
   position: absolute; left: -7px; top: 18px; width: var(--sz, 14px); height: var(--sz, 14px);
   border-radius: 3px;
   background: linear-gradient(135deg, #ffffff 0%, #60a5fa 50%, #1e3a8a 100%);
   border: 1.5px solid #fef08a; box-shadow: 0 0 12px #3b82f6;
-  opacity: 0; animation: hgSlamDebris 0.58s cubic-bezier(0.14, 0.82, 0.32, 1) 0.44s forwards;
+  opacity: 0; animation: hgSlamDebris 0.58s cubic-bezier(0.14, 0.82, 0.32, 1) 0.42s forwards;
 }
 
-/* Priest: pillar of gold light on party + rising ❤️ from each hero, then holy beam on monster */
-.hg-fx .pri-pillar {
-  position: absolute; left: var(--party-fx-x, 140px); top: 0;
-  width: calc(var(--party-fx-w, 180px) + 46px); height: calc(var(--party-fx-y, 310px) + var(--party-fx-h, 120px) * 0.52);
-  transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.45) 22%, rgba(255, 251, 235, 0.92) 50%, rgba(250, 204, 21, 0.45) 78%, transparent 100%);
-  box-shadow: 0 0 36px rgba(250, 204, 21, 0.72);
-  opacity: 0; animation: hgPriPillar 0.82s ease-out 0.02s forwards;
+/* Priest: halo + ground aura + rising sparkles framing hero (inside world) + 32px ❤️ + narrower crisp holy beam + falling feathers/motes */
+.hg-fx .pri-halo {
+  position: absolute; left: var(--ax, 140px); top: var(--ay, 240px);
+  width: 78px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 4px solid #fef08a;
+  box-shadow: 0 0 16px #facc15, inset 0 0 8px rgba(255, 255, 255, 0.85);
+  opacity: 0; animation: hgPriHalo 0.82s ease-out 0.02s forwards;
 }
-.hg-fx .pri-pillar-core {
-  position: absolute; inset: 0 28%;
-  background: linear-gradient(180deg, #ffffff 0%, rgba(254, 240, 138, 0.9) 75%, transparent 100%);
+@keyframes hgPriHalo {
+  0%       { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+  20%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  100%     { opacity: 0; transform: translate(-50%, -95%) scale(1.18); }
 }
-@keyframes hgPriPillar {
-  0%       { opacity: 0; transform: translateX(-50%) scaleX(0.35); }
-  18%, 68% { opacity: 1; transform: translateX(-50%) scaleX(1.04); }
-  100%     { opacity: 0; transform: translateX(-50%) scaleX(1.22); }
+.hg-fx .pri-ground-aura {
+  position: absolute; left: var(--ax, 140px); top: var(--ay, 340px);
+  width: 92px; height: 26px; transform: translate(-50%, -50%); border-radius: 50%;
+  border: 3px solid #fde047;
+  background: radial-gradient(ellipse at center, rgba(254, 240, 138, 0.28), transparent 72%);
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.78);
+  opacity: 0; animation: hgPriAura 0.82s ease-out 0.02s forwards;
+}
+@keyframes hgPriAura {
+  0%       { opacity: 0; transform: translate(-50%, -50%) scale(0.45); }
+  20%, 70% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100%     { opacity: 0; transform: translate(-50%, -50%) scale(1.25); }
+}
+.hg-fx .pri-sparkle {
+  position: absolute; left: var(--sx, 140px); top: var(--sy, 320px);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 15%, #fde047 65%, transparent 100%);
+  box-shadow: 0 0 10px #facc15;
+  opacity: 0; animation: hgPriSparkle 0.72s ease-out var(--sdel, 0.05s) forwards;
+}
+@keyframes hgPriSparkle {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0.4); }
+  25%  { opacity: 1; transform: translate(-50%, -22px) scale(1.15); }
+  100% { opacity: 0; transform: translate(-50%, -74px) scale(0.4); }
 }
 .hg-fx .pri-heart {
-  position: absolute; left: var(--hx, 140px); top: var(--hy, 300px);
-  font-size: 20px; line-height: 1;
-  filter: drop-shadow(0 0 8px #fde047) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
-  opacity: 0; animation: hgPriHeart 0.74s ease-out var(--hdel, 0.08s) forwards;
+  position: absolute; left: var(--hx, 140px); top: var(--hy, 280px);
+  font-size: 32px; line-height: 1;
+  filter: drop-shadow(0 0 10px #fde047) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  opacity: 0; animation: hgPriHeart 0.76s ease-out var(--hdel, 0.06s) forwards;
 }
-.hg-fx .pri-heart.is-small { font-size: 14px; }
+.hg-fx .pri-heart.is-small { font-size: 24px; }
 @keyframes hgPriHeart {
-  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.5); }
-  22%  { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.55); }
+  22%  { opacity: 1; transform: translate(-50%, -20px) scale(1.18); }
   75%  { opacity: 1; }
-  100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
+  100% { opacity: 0; transform: translate(-50%, -84px) scale(0.95); }
 }
 .hg-fx .pri-beam {
-  position: absolute; left: var(--mon-fx-x, 480px); top: 0;
-  width: calc(126px * var(--mon-fx-s, 1)); height: var(--mon-fx-b, 390px);
+  position: absolute; left: var(--bx, 480px); top: 0;
+  width: calc(58px * var(--mon-fx-s, 1)); height: var(--bh, 390px);
   transform: translateX(-50%);
-  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.55) 18%, #ffffff 50%, rgba(250, 204, 21, 0.55) 82%, transparent 100%);
-  box-shadow: 0 0 38px rgba(253, 224, 71, 0.95);
-  opacity: 0; animation: hgPriBeam 0.70s cubic-bezier(0.16, 0.9, 0.28, 1) 0.36s forwards;
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.45) 18%, rgba(255, 255, 255, 0.96) 50%, rgba(250, 204, 21, 0.45) 82%, transparent 100%);
+  filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.85));
+  opacity: 0; animation: hgPriBeam 0.68s cubic-bezier(0.16, 0.9, 0.28, 1) 0.36s forwards;
 }
 .hg-fx .pri-beam-core {
-  position: absolute; inset: 0 32%;
-  background: linear-gradient(180deg, #ffffff 0%, #fef9c3 85%, #fde047 100%);
+  position: absolute; inset: 0 36%;
+  background: linear-gradient(180deg, #ffffff 0%, #fef9c3 85%, rgba(253, 224, 71, 0.9) 100%);
 }
 @keyframes hgPriBeam {
   0%       { opacity: 0; transform: translateX(-50%) scaleX(0.18); }
-  20%, 62% { opacity: 1; transform: translateX(-50%) scaleX(1.12); }
-  100%     { opacity: 0; transform: translateX(-50%) scaleX(0.35); }
+  20%, 58% { opacity: 0.95; transform: translateX(-50%) scaleX(1.06); }
+  100%     { opacity: 0; transform: translateX(-50%) scaleX(0.28); }
 }
 .hg-fx .pri-beam-flash {
   position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
-  width: calc(220px * var(--mon-fx-s, 1)); height: calc(220px * var(--mon-fx-s, 1));
-  margin-left: calc(-110px * var(--mon-fx-s, 1)); margin-top: calc(-110px * var(--mon-fx-s, 1));
+  width: calc(112px * var(--mon-fx-s, 1)); height: calc(112px * var(--mon-fx-s, 1));
+  margin-left: calc(-56px * var(--mon-fx-s, 1)); margin-top: calc(-56px * var(--mon-fx-s, 1));
   border-radius: 50%;
-  background: radial-gradient(circle, #ffffff 0%, #fef08a 36%, rgba(250, 204, 21, 0.65) 62%, transparent 76%);
-  mix-blend-mode: screen; opacity: 0;
-  animation: hgMeteorFlash 0.42s ease-out 0.40s forwards;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(254, 240, 138, 0.68) 42%, transparent 74%);
+  opacity: 0; animation: hgQuickFlash 0.12s ease-out 0.42s forwards;
 }
 .hg-fx .pri-beam-ring {
-  position: absolute; left: var(--mon-fx-x, 480px); top: calc(var(--mon-fx-b, 390px) - 26px);
-  width: calc(220px * var(--mon-fx-s, 1)); height: calc(52px * var(--mon-fx-s, 1));
-  margin-left: calc(-110px * var(--mon-fx-s, 1)); border-radius: 50%;
-  border: 7px solid #fef08a; box-shadow: 0 0 26px #facc15;
-  opacity: 0; animation: hgSlamRing 0.56s ease-out 0.40s forwards;
+  position: absolute; left: var(--mon-fx-x, 480px); top: calc(var(--mon-fx-b, 390px) - 22px);
+  width: calc(176px * var(--mon-fx-s, 1)); height: calc(44px * var(--mon-fx-s, 1));
+  margin-left: calc(-88px * var(--mon-fx-s, 1)); border-radius: 50%;
+  border: 6px solid #fef08a; box-shadow: 0 0 18px #facc15;
+  opacity: 0; animation: hgSlamRing 0.54s ease-out 0.42s forwards;
+}
+.hg-fx .pri-feather {
+  position: absolute; left: var(--fx, 480px); top: var(--fy, 200px);
+  width: 22px; height: 9px; border-radius: 90% 10% 90% 10%;
+  background: linear-gradient(90deg, #ffffff 0%, #fef08a 65%, rgba(250, 204, 21, 0.7) 100%);
+  box-shadow: 0 0 10px #fde047;
+  opacity: 0; animation: hgPriFeather 0.72s ease-out var(--fdel, 0.38s) forwards;
+}
+.hg-fx .pri-mote {
+  position: absolute; left: var(--fx, 480px); top: var(--fy, 200px);
+  width: 10px; height: 10px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 20%, #fde047 70%, transparent 100%);
+  box-shadow: 0 0 10px #facc15;
+  opacity: 0; animation: hgPriFeather 0.72s ease-out var(--fdel, 0.40s) forwards;
+}
+@keyframes hgPriFeather {
+  0%       { opacity: 0; transform: translate(0, -18px) rotate(-18deg) scale(0.7); }
+  20%, 68% { opacity: 1; }
+  100%     { opacity: 0; transform: translate(var(--fdrift, 16px), 86px) rotate(24deg) scale(0.85); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hg-fx .meteor-flash, .hg-fx .war-x-flash, .hg-fx .pri-beam-flash { display: none !important; }
+  .hg-fx .meteor-flash, .hg-fx .war-x-flash, .hg-fx .arch-burst-flash, .hg-fx .pri-beam-flash { display: none !important; }
+  #hgRoot .hg-hero.is-bow-draw .avatar-stack { animation: none !important; }
 }

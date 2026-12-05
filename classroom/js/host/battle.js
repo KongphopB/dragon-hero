@@ -167,6 +167,8 @@
     var w = K.$("hgWorld");
     if (w) {
       w.classList.remove("shake-crit");
+      w.querySelectorAll(".kni-dome, .arch-bow-arc").forEach(function (el) { el.remove(); });
+      w.querySelectorAll(".hg-hero.is-bow-draw").forEach(function (el) { el.classList.remove("is-bow-draw"); });
       var slot = w.querySelector(".monster-slot");
       if (slot) slot.classList.remove("is-mon-flash");
     }
@@ -751,24 +753,30 @@
     var w = K.$("hgWorld");
     var monX = parseFloat(w && w.style.getPropertyValue("--mon-fx-x")) || 480;
     var monY = parseFloat(w && w.style.getPropertyValue("--mon-fx-y")) || 280;
+    var monB = parseFloat(w && w.style.getPropertyValue("--mon-fx-b")) || 390;
     var monS = parseFloat(w && w.style.getPropertyValue("--mon-fx-s")) || 1;
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    var hx = clamp(pInfo.x, 48, 592), hy = clamp(pInfo.y, 120, 420), hTop = Math.max(40, hy - 42), hBot = Math.min(440, hy + 36);
+    var avHtml = "";
+    if (heroEl && w) {
+      var av = heroEl.querySelector(".avatar-stack");
+      if (av) {
+        var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), hr = av.getBoundingClientRect();
+        hx = clamp(Math.round((hr.left + hr.width * 0.5 - wr.left) / k), 48, 592);
+        hy = clamp(Math.round((hr.top + hr.height * 0.5 - wr.top) / k), 80, 420);
+        hTop = clamp(Math.round((hr.top - wr.top) / k), 24, 380);
+        hBot = clamp(Math.round((hr.bottom - wr.top) / k), 90, 448);
+        avHtml = av.outerHTML;
+      }
+    }
     var el = document.createElement("div");
     el.className = "hg-ult-fx ult-fx-" + job;
 
     if (job === "warrior") {
-      var ghosts = "", hx = pInfo.x, hy = pInfo.y, avHtml = "";
-      if (heroEl && w) {
-        var av = heroEl.querySelector(".avatar-stack");
-        if (av) {
-          var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), hr = av.getBoundingClientRect();
-          hx = Math.round((hr.left + hr.width * 0.5 - wr.left) / k);
-          hy = Math.round((hr.top + hr.height * 0.5 - wr.top) / k);
-          avHtml = av.outerHTML;
-        }
-      }
+      var ghosts = "";
       [0.24, 0.52, 0.78].forEach(function (frac, gi) {
-        var gx = Math.round(hx + (monX - 40 - hx) * frac);
-        var gy = Math.round(hy + (monY - hy) * frac * 0.35);
+        var gx = clamp(Math.round(hx + (monX - 40 - hx) * frac), 44, 596);
+        var gy = clamp(Math.round(hy + (monY - hy) * frac * 0.35), 70, 420);
         ghosts += '<div class="war-ghost" style="--gx:' + gx + 'px;--gy:' + gy + 'px;--gdel:' + (0.04 + gi * 0.07).toFixed(2) + 's">' +
           (avHtml || '<span class="war-ghost-orb"></span>') + '</div>';
       });
@@ -786,28 +794,84 @@
           '<div class="war-x-flash"></div>' +
           '<div class="war-x-blade war-x-1"></div>' +
           '<div class="war-x-blade war-x-2"></div>' +
+          '<div class="war-x-line war-x-line-1"></div>' +
+          '<div class="war-x-line war-x-line-2"></div>' +
           shards +
         '</div>';
       later(420, function () { shakeCritWorld(); flashMonster(0); });
     } else if (job === "archer") {
-      var arrows = "", nArrows = 14;
-      for (var ai = 0; ai < nArrows; ai++) {
-        var tx = Math.round(monX + ((ai % 7) - 3) * 24 * monS + (Math.random() - 0.5) * 18);
-        var ty = Math.round(monY + (Math.floor(ai / 7) === 0 ? -24 : 22) * monS + (Math.random() - 0.5) * 34);
-        var del = (0.04 + ai * 0.038).toFixed(3);
-        arrows +=
-          '<div class="arch-rain-arrow" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + del + 's"></div>' +
-          '<div class="arch-hit-spark" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + (parseFloat(del) + 0.24).toFixed(3) + 's"></div>';
+      // Hero bow-draw pose (pull-back + release recoil) + glowing draw arc
+      if (heroEl) {
+        heroEl.classList.remove("is-bow-draw");
+        void heroEl.offsetWidth;
+        heroEl.classList.add("is-bow-draw");
+        var bowArc = document.createElement("div");
+        bowArc.className = "arch-bow-arc";
+        heroEl.appendChild(bowArc);
+        later(520, function () {
+          heroEl.classList.remove("is-bow-draw");
+          bowArc.remove();
+        });
       }
-      el.innerHTML = arrows;
+      // 3 waves of 10 arrows each (30 total) so 8+ arrows are visible together at the peak
+      var arrows = "", waves = 3, perWave = 10, nArrows = waves * perWave;
+      for (var wi = 0; wi < waves; wi++) {
+        var waveBase = 0.12 + wi * 0.14;
+        for (var ai = 0; ai < perWave; ai++) {
+          var tx = clamp(Math.round(monX + ((ai - 4.5) * 16 + (Math.random() - 0.5) * 18) * monS), 140, 616);
+          var ty = clamp(Math.round(monY + ((ai % 3 - 1) * 32 + (Math.random() - 0.5) * 20) * monS), 96, 432);
+          var del = (waveBase + ai * 0.015).toFixed(3);
+          arrows +=
+            '<div class="arch-rain-arrow" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + del + 's"></div>' +
+            '<div class="arch-hit-spark" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + (parseFloat(del) + 0.30).toFixed(3) + 's"></div>';
+        }
+      }
+      var rays = "";
+      for (var ri = 0; ri < 8; ri++) {
+        var rAng = Math.round((360 * ri) / 8 + 18);
+        rays += '<i class="arch-burst-ray" style="--rang:' + rAng + 'deg"></i>';
+      }
+      el.innerHTML = arrows +
+        '<div class="arch-ult-burst">' +
+          '<div class="arch-burst-flash"></div>' +
+          '<div class="arch-burst-ring"></div>' +
+          '<div class="arch-burst-ring arch-burst-ring-2"></div>' +
+          rays +
+        '</div>';
+      later(420, function () { shakeCritWorld(); flashMonster(0); });
     } else if (job === "knight") {
+      // Hex shield dome attached to heroEl so it moves with the knight's dash and stays inside the world above the name tag
       var patId = "kniHexPat" + (++hexSeq);
       var hexSvg =
-        '<svg class="kni-hex-svg" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true">' +
-          '<defs><pattern id="' + patId + '" width="28" height="24" patternUnits="userSpaceOnUse">' +
-            '<polygon points="14,1 27,7 27,17 14,23 1,17 1,7" fill="none" stroke="rgba(147,197,253,0.75)" stroke-width="1.5"/>' +
+        '<svg class="kni-hex-svg" viewBox="0 0 120 120" preserveAspectRatio="none" aria-hidden="true">' +
+          '<defs><pattern id="' + patId + '" width="22" height="19" patternUnits="userSpaceOnUse">' +
+            '<polygon points="11,1 21,5.5 21,13.5 11,18 1,13.5 1,5.5" fill="none" stroke="rgba(147,197,253,0.78)" stroke-width="1.3"/>' +
           '</pattern></defs>' +
-          '<rect width="200" height="140" fill="url(#' + patId + ')"/>' +
+          '<rect width="120" height="120" fill="url(#' + patId + ')"/>' +
+        '</svg>';
+      var dome = document.createElement("div");
+      dome.className = "kni-dome";
+      dome.innerHTML = hexSvg + '<div class="kni-shimmer"></div>';
+      if (heroEl) {
+        heroEl.appendChild(dome);
+        later(1120, function () { dome.remove(); });
+      } else {
+        dome.classList.add("is-world-fallback");
+        dome.style.setProperty("--kx", hx + "px");
+        dome.style.setProperty("--ky", hy + "px");
+        el.appendChild(dome);
+      }
+      // Heavy downward shield-crest smash + ground crack shockwave (monster stays readable)
+      var crestSvg =
+        '<svg class="kni-crest-svg" viewBox="0 0 96 108" aria-hidden="true">' +
+          '<path d="M48 6 L88 22 L82 64 C78 84 64 96 48 104 C32 96 18 84 14 64 L8 22 Z" fill="rgba(59,130,246,0.34)" stroke="#93c5fd" stroke-width="5"/>' +
+          '<path d="M48 16 L76 28 L72 60 C68 74 58 84 48 90 C38 84 28 74 24 60 L20 28 Z" fill="none" stroke="#ffffff" stroke-width="2.5"/>' +
+          '<path d="M48 22 L48 84 M24 44 L72 44" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>' +
+        '</svg>';
+      var cracksSvg =
+        '<svg class="kni-cracks-svg" viewBox="0 0 260 66" aria-hidden="true">' +
+          '<path d="M130 33 L82 18 L44 26 L12 16 M130 33 L94 46 L52 56 M130 33 L180 16 L222 24 L250 14 M130 33 L172 48 L216 58 M130 33 L124 60" fill="none" stroke="#93c5fd" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M130 33 L82 18 L44 26 M130 33 L180 16 L222 24 M130 33 L172 48" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>' +
         '</svg>';
       var chunks = "";
       for (var ki = 0; ki < 8; ki++) {
@@ -817,28 +881,52 @@
         var krot = Math.round((ki < 4 ? -1 : 1) * (140 + Math.random() * 200));
         chunks += '<i class="kni-chunk" style="--dx:' + kdx + 'px;--dy:' + kdy + 'px;--sz:' + ksz + 'px;--rot:' + krot + 'deg"></i>';
       }
-      el.innerHTML =
-        '<div class="kni-dome">' + hexSvg + '<div class="kni-shimmer"></div></div>' +
-        '<div class="kni-slam">' +
-          '<div class="kni-pillar"></div>' +
-          '<div class="kni-ring"></div>' +
-          '<div class="kni-ring kni-ring-2"></div>' +
-          chunks +
-        '</div>';
-      later(440, function () { shakeCritWorld(); flashMonster(0); });
+      var slam = document.createElement("div");
+      slam.className = "kni-slam";
+      slam.innerHTML =
+        '<div class="kni-strike-crest">' + crestSvg + '</div>' +
+        '<div class="kni-cracks">' + cracksSvg + '</div>' +
+        '<div class="kni-ring"></div>' +
+        '<div class="kni-ring kni-ring-2"></div>' +
+        chunks;
+      el.appendChild(slam);
+      later(420, function () { shakeCritWorld(); flashMonster(0); });
     } else if (job === "priest") {
+      // Halo + ground aura + rising sparkles framing the hero inside the world (never covering the hero or name tag)
+      var hList = pInfo.heroes.length ? pInfo.heroes : [{ x: hx, y: hy, b: hBot }];
+      var auraX = clamp(hx, 52, 588);
+      var haloY = clamp(hTop - 10, 18, 360);
+      var footY = clamp(hBot - 4, 96, 444);
+      var sparkles = "";
+      for (var sp = 0; sp < 10; sp++) {
+        var side = sp % 2 === 0 ? -1 : 1;
+        var sx = clamp(Math.round(auraX + side * (26 + (sp % 3) * 11)), 16, 624);
+        var sy = clamp(Math.round(footY - 8 - (sp % 4) * 16), 36, 444);
+        sparkles += '<i class="pri-sparkle" style="--sx:' + sx + 'px;--sy:' + sy + 'px;--sdel:' + (0.04 + sp * 0.05).toFixed(2) + 's"></i>';
+      }
       var hearts = "";
-      var hList = pInfo.heroes.length ? pInfo.heroes : [{ x: pInfo.x, y: pInfo.y }];
       hList.forEach(function (hp, hi) {
-        hearts += '<span class="pri-heart" style="--hx:' + hp.x + 'px;--hy:' + hp.y + 'px;--hdel:' + (0.08 + hi * 0.06).toFixed(2) + 's">❤️</span>';
-        hearts += '<span class="pri-heart is-small" style="--hx:' + (hp.x + (hi % 2 ? 14 : -14)) + 'px;--hy:' + (hp.y - 10) + 'px;--hdel:' + (0.20 + hi * 0.06).toFixed(2) + 's">❤️</span>';
+        var hpx = clamp(hp.x, 28, 612);
+        var hpy = clamp(hp.y - 12, 40, 410);
+        hearts += '<span class="pri-heart" style="--hx:' + hpx + 'px;--hy:' + hpy + 'px;--hdel:' + (0.06 + hi * 0.06).toFixed(2) + 's">❤️</span>';
+        hearts += '<span class="pri-heart is-small" style="--hx:' + clamp(hpx + (hi % 2 ? 18 : -18), 24, 616) + 'px;--hy:' + clamp(hpy - 12, 32, 400) + 'px;--hdel:' + (0.20 + hi * 0.06).toFixed(2) + 's">❤️</span>';
       });
+      var feathers = "";
+      for (var fi = 0; fi < 8; fi++) {
+        var fxX = clamp(Math.round(monX + ((fi - 3.5) * 20) * monS), 40, 600);
+        var fxY = clamp(Math.round(monY - 70 * monS + (fi % 3) * 26), 24, 340);
+        var fCls = fi % 2 === 0 ? "pri-feather" : "pri-mote";
+        feathers += '<i class="' + fCls + '" style="--fx:' + fxX + 'px;--fy:' + fxY + 'px;--fdel:' + (0.36 + fi * 0.045).toFixed(3) + 's;--fdrift:' + (fi % 2 ? 18 : -18) + 'px"></i>';
+      }
       el.innerHTML =
-        '<div class="pri-pillar"><div class="pri-pillar-core"></div></div>' +
+        '<div class="pri-halo" style="--ax:' + auraX + 'px;--ay:' + haloY + 'px"></div>' +
+        '<div class="pri-ground-aura" style="--ax:' + auraX + 'px;--ay:' + footY + 'px"></div>' +
+        sparkles +
         hearts +
-        '<div class="pri-beam"><div class="pri-beam-core"></div></div>' +
+        '<div class="pri-beam" style="--bx:' + clamp(monX, 56, 584) + 'px;--bh:' + clamp(monB, 140, 468) + 'px"><div class="pri-beam-core"></div></div>' +
         '<div class="pri-beam-flash"></div>' +
-        '<div class="pri-beam-ring"></div>';
+        '<div class="pri-beam-ring"></div>' +
+        feathers;
       later(420, function () { flashMonster(0); });
     } else {
       return;
