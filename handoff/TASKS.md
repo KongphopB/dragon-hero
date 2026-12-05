@@ -535,3 +535,39 @@ Fix:
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T55 [x] Ultimates that look like ultimates (size M)
+Owner report (2026-12-05): "the mage ultimate is lame: just an orange ball that stays above the monster's head".
+Lead checked every job on the live teacher screen (frozen frames):
+- **Mage ult (อุกกาบาต)** `classroom/js/host/battle.js` line ~225 adds `<div class="meteor-fx"><span>` to `#hgFx`.
+  The CSS (`css/tactics.css` line ~120) puts it at a fixed `right: 18%; top: 0`, falls only 170px with fill `both`
+  (it STAYS at the end), and the element is never removed. Result: a 46px orange ball frozen above the monster.
+- **Other ults** (warrior ฟันทะลวง, archer ฝนธนู, knight ป้อมปราการ, priest แสงศักดิ์สิทธิ์): after the shared cut-in,
+  the hit looks exactly like a normal hit. Nothing on the battlefield says "ultimate".
+- **Normal hits:** the mage/priest magic circle reads well. Archer arrows are thin streaks that end left of the
+  monster; knight slam ring and debris peak at low opacity and are hard to see; warrior slashes are faint.
+Fix (teacher screen, `classroom/js/host/battle.js` + CSS in `classroom/css/host-game.css`; scope all new CSS under
+`.hg-fx` / `#hgRoot` so single-player does not change):
+1. **Meteor, redone.** After the cut-in, a big flaming rock (about the monster's height, `--mon-fx-s` scaled) with a
+   long fire trail falls diagonally from off-screen top-left and lands ON the monster (`--mon-fx-x/--mon-fx-y`, call
+   `monFx()` first). A dark shadow on the ground under the monster grows while it falls. On impact (~0.45s fall):
+   big white-orange flash, shockwave ring, 10+ fire/rock chunks flying out, a crit-size shake (use the `translate`
+   rule from T49, never `transform` on `#hgWorld`), and a pop "☄️ +<meteor>" on the monster. Remove every element
+   when done (≤ 1.6s). No animation may end visible (no `fill: both` leftovers).
+2. **One battlefield effect per ult**, played on the ult owner's hit (`a.ult` on the attacker / `b.ults`; in party
+   waves use the member's `ult` if present, otherwise play it once at the start of the wave that has them):
+   - warrior: a giant orange X slash across the whole monster + the hero's after-image dash; a few "guard shards".
+   - archer: a rain of 12–16 arrows falling from the top of the world onto the monster area, landing staggered.
+   - knight: a blue hexagon shield dome over the party for ~1s (shimmer, then fades), + a heavy slam on the monster.
+   - priest: a pillar of gold light on the party with ❤️ rising from each hero, then a holy beam on the monster.
+   Each: ≤ 1.2s, removed after, sized with `--mon-fx-s`, works at 1920×1080 and at a small 800px window.
+3. **Normal hits easier to see:** archer arrows thicker (~10px) and ending at the monster centre; knight slam
+   ring/debris at full opacity at the peak; warrior slash brighter/wider. Don't change the mage/priest circle.
+4. **Leftover check:** every element `battle.js` appends to `#hgFx`/`#hgRoot` is removed by a timer AND in
+   `leave()` (meteor, ult fx, combo, phase-up banner if it is not meant to stay).
+- Rules: never hint right/wrong before submit (this is after); `prefers-reduced-motion` → skip the shake/flash only.
+- Test: string checks in `tests/lab.test.js` or `server/test.js` that `battle.js` removes `.meteor-fx` and the new
+  ult fx classes, and that `leave()` clears them.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser (the lead checks every job on the live site).
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

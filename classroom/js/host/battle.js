@@ -5,6 +5,7 @@
 (function () {
   var DH = window.DH, K = DH.HostGame.kit;
   var timers = [];
+  var hexSeq = 0;
   var STEP_HIT = 850, STEP_MISS = 1450;
 
   function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
@@ -57,18 +58,69 @@
   }
 
   function monFx() {
-    var w = K.$("hgWorld"), mon = w.querySelector(".monster-obj");
+    var w = K.$("hgWorld"), mon = w && w.querySelector(".monster-obj");
     if (!mon) return;
-    var k = K.scale(), wr = w.getBoundingClientRect(), r = mon.getBoundingClientRect();
+    var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), r = mon.getBoundingClientRect();
     w.style.setProperty("--mon-fx-x", Math.round((r.left + r.width * 0.42 - wr.left) / k) + "px");
     w.style.setProperty("--mon-fx-y", Math.round((r.top + r.height * 0.5 - wr.top) / k) + "px");
-    var monH = r.height / Math.max(0.25, k);
+    w.style.setProperty("--mon-fx-b", Math.round((r.bottom - wr.top) / k) + "px");
+    var monH = r.height / k;
     w.style.setProperty("--mon-fx-s", Math.max(0.85, Math.min(1.45, monH / 165)).toFixed(2));
+  }
+  function partyFx() {
+    var w = K.$("hgWorld"), party = K.$("hgParty");
+    if (!w || !party) return { x: 140, y: 310, w: 180, h: 120, heroes: [] };
+    var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), pr = party.getBoundingClientRect();
+    var heroes = [];
+    party.querySelectorAll(".hg-hero").forEach(function (h) {
+      var av = h.querySelector(".avatar-stack") || h;
+      var hr = av.getBoundingClientRect();
+      heroes.push({
+        x: Math.round((hr.left + hr.width * 0.5 - wr.left) / k),
+        y: Math.round((hr.top + hr.height * 0.35 - wr.top) / k),
+        b: Math.round((hr.bottom - wr.top) / k)
+      });
+    });
+    var cx = pr.width ? Math.round((pr.left + pr.width * 0.5 - wr.left) / k) : 140;
+    var cy = pr.height ? Math.round((pr.top + pr.height * 0.55 - wr.top) / k) : 310;
+    var pw = Math.max(96, Math.round(pr.width / k));
+    var ph = Math.max(96, Math.round(pr.height / k));
+    w.style.setProperty("--party-fx-x", cx + "px");
+    w.style.setProperty("--party-fx-y", cy + "px");
+    w.style.setProperty("--party-fx-w", pw + "px");
+    w.style.setProperty("--party-fx-h", ph + "px");
+    return { x: cx, y: cy, w: pw, h: ph, heroes: heroes };
   }
   function heroFx(hero) {
     var w = K.$("hgWorld"), k = K.scale(), wr = w.getBoundingClientRect(), r = hero.querySelector(".avatar-stack").getBoundingClientRect();
     w.style.setProperty("--hero-fx-x", Math.round((r.left + r.width * 0.55 - wr.left) / k) + "px");
     w.style.setProperty("--hero-fx-y", Math.round((r.top + r.height * 0.5 - wr.top) / k) + "px");
+  }
+  function shakeCritWorld() {
+    if (reducedMotion()) return;
+    var w = K.$("hgWorld");
+    if (!w) return;
+    w.classList.remove("shake-crit");
+    void w.offsetWidth;
+    w.classList.add("shake-crit");
+  }
+  function clearFx() {
+    var root = K.$("hgRoot");
+    if (root) {
+      root.querySelectorAll(".ult-cutin, .crit-screen-flash, .hurt-vignette").forEach(function (el) { el.remove(); });
+      var wrap = root.querySelector(".hg-world-wrap");
+      if (wrap) wrap.classList.remove("crit-zoom-punch");
+    }
+    var fx = K.$("hgFx");
+    if (fx) {
+      fx.querySelectorAll(".meteor-fx, .hg-ult-fx, .ult-fx-warrior, .ult-fx-archer, .ult-fx-knight, .ult-fx-priest, .impact-fx, .hg-combo-wrap, .phase-up-flash, .phase-up-banner").forEach(function (el) { el.remove(); });
+    }
+    var w = K.$("hgWorld");
+    if (w) {
+      w.classList.remove("shake-crit");
+      var slot = w.querySelector(".monster-slot");
+      if (slot) slot.classList.remove("is-mon-flash");
+    }
   }
   function flashMonster(delayMs) {
     if (reducedMotion()) return;
@@ -125,7 +177,153 @@
     if (cls.indexOf("on-mon") >= 0) d.style.setProperty("--fx-s", "var(--mon-fx-s, 1)");
     d.innerHTML = makeStyleFx(cls) + '<span class="ring"></span><span class="ring ring-2"></span>' + makeSparks(14);
     fx.appendChild(d);
-    setTimeout(function () { d.remove(); }, 1800);
+    later(1800, function () { d.remove(); });
+  }
+  function playMeteor(amount) {
+    var fx = K.$("hgFx");
+    if (!fx) return;
+    monFx();
+    var el = document.createElement("div");
+    el.className = "meteor-fx";
+    var chunks = "";
+    for (var i = 0; i < 12; i++) {
+      var ang = -Math.PI + (Math.PI * 2 * i) / 12 + (Math.random() - 0.5) * 0.35;
+      var dist = 78 + Math.random() * 115;
+      var dx = Math.round(Math.cos(ang) * dist);
+      var dy = Math.round(Math.sin(ang) * dist - 22);
+      var sz = Math.round(10 + Math.random() * 12);
+      var rot = Math.round((Math.random() < 0.5 ? -1 : 1) * (140 + Math.random() * 240));
+      var del = (Math.random() * 0.08).toFixed(2);
+      var cls = i % 2 === 0 ? "meteor-chunk is-fire" : "meteor-chunk is-rock";
+      chunks += '<i class="' + cls + '" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--sz:' + sz + 'px;--rot:' + rot + 'deg;--del:' + del + 's"></i>';
+    }
+    el.innerHTML =
+      '<div class="meteor-shadow"></div>' +
+      '<div class="meteor-mover">' +
+        '<div class="meteor-trail"></div>' +
+        '<div class="meteor-rock"></div>' +
+      '</div>' +
+      '<div class="meteor-impact">' +
+        '<div class="meteor-flash"></div>' +
+        '<div class="meteor-ring"></div>' +
+        '<div class="meteor-ring meteor-ring-2"></div>' +
+        chunks +
+      '</div>';
+    fx.appendChild(el);
+    later(450, function () {
+      shakeCritWorld();
+      critPunch(0);
+      flashMonster(0);
+      if (DH.SFX && DH.SFX.hit) DH.SFX.hit();
+      K.restartMonsterAnim("anim-mon-crit");
+      var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
+      if (mon && amount > 0) K.pop(mon, "☄️ +" + amount.toLocaleString(), "is-hit is-crit is-meteor");
+    });
+    later(1550, function () { el.remove(); });
+  }
+  function playUltFx(job, heroEl) {
+    var fx = K.$("hgFx");
+    if (!fx || !job || job === "mage") return;
+    monFx();
+    var pInfo = partyFx();
+    var w = K.$("hgWorld");
+    var monX = parseFloat(w && w.style.getPropertyValue("--mon-fx-x")) || 480;
+    var monY = parseFloat(w && w.style.getPropertyValue("--mon-fx-y")) || 280;
+    var monS = parseFloat(w && w.style.getPropertyValue("--mon-fx-s")) || 1;
+    var el = document.createElement("div");
+    el.className = "hg-ult-fx ult-fx-" + job;
+
+    if (job === "warrior") {
+      var ghosts = "", hx = pInfo.x, hy = pInfo.y, avHtml = "";
+      if (heroEl && w) {
+        var av = heroEl.querySelector(".avatar-stack");
+        if (av) {
+          var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), hr = av.getBoundingClientRect();
+          hx = Math.round((hr.left + hr.width * 0.5 - wr.left) / k);
+          hy = Math.round((hr.top + hr.height * 0.5 - wr.top) / k);
+          avHtml = av.outerHTML;
+        }
+      }
+      [0.24, 0.52, 0.78].forEach(function (frac, gi) {
+        var gx = Math.round(hx + (monX - 40 - hx) * frac);
+        var gy = Math.round(hy + (monY - hy) * frac * 0.35);
+        ghosts += '<div class="war-ghost" style="--gx:' + gx + 'px;--gy:' + gy + 'px;--gdel:' + (0.04 + gi * 0.07).toFixed(2) + 's">' +
+          (avHtml || '<span class="war-ghost-orb"></span>') + '</div>';
+      });
+      var shards = "";
+      for (var si = 0; si < 7; si++) {
+        var ang = (Math.PI * 2 * si) / 7 + (Math.random() - 0.5) * 0.4;
+        var dist = 74 + Math.random() * 76;
+        var dx = Math.round(Math.cos(ang) * dist);
+        var dy = Math.round(Math.sin(ang) * dist);
+        var rot = Math.round((si % 2 ? 1 : -1) * (120 + Math.random() * 200));
+        shards += '<i class="war-shard" style="--dx:' + dx + 'px;--dy:' + dy + 'px;--rot:' + rot + 'deg;--del:' + (0.42 + si * 0.02).toFixed(2) + 's"></i>';
+      }
+      el.innerHTML = ghosts +
+        '<div class="war-x-wrap">' +
+          '<div class="war-x-flash"></div>' +
+          '<div class="war-x-blade war-x-1"></div>' +
+          '<div class="war-x-blade war-x-2"></div>' +
+          shards +
+        '</div>';
+      later(420, function () { shakeCritWorld(); flashMonster(0); });
+    } else if (job === "archer") {
+      var arrows = "", nArrows = 14;
+      for (var ai = 0; ai < nArrows; ai++) {
+        var tx = Math.round(monX + ((ai % 7) - 3) * 24 * monS + (Math.random() - 0.5) * 18);
+        var ty = Math.round(monY + (Math.floor(ai / 7) === 0 ? -24 : 22) * monS + (Math.random() - 0.5) * 34);
+        var del = (0.04 + ai * 0.038).toFixed(3);
+        arrows +=
+          '<div class="arch-rain-arrow" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + del + 's"></div>' +
+          '<div class="arch-hit-spark" style="--tx:' + tx + 'px;--ty:' + ty + 'px;--adel:' + (parseFloat(del) + 0.24).toFixed(3) + 's"></div>';
+      }
+      el.innerHTML = arrows;
+    } else if (job === "knight") {
+      var patId = "kniHexPat" + (++hexSeq);
+      var hexSvg =
+        '<svg class="kni-hex-svg" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true">' +
+          '<defs><pattern id="' + patId + '" width="28" height="24" patternUnits="userSpaceOnUse">' +
+            '<polygon points="14,1 27,7 27,17 14,23 1,17 1,7" fill="none" stroke="rgba(147,197,253,0.75)" stroke-width="1.5"/>' +
+          '</pattern></defs>' +
+          '<rect width="200" height="140" fill="url(#' + patId + ')"/>' +
+        '</svg>';
+      var chunks = "";
+      for (var ki = 0; ki < 8; ki++) {
+        var kdx = Math.round((ki < 4 ? -1 : 1) * (54 + Math.random() * 88));
+        var kdy = Math.round(-26 - Math.random() * 52);
+        var ksz = Math.round(10 + Math.random() * 9);
+        var krot = Math.round((ki < 4 ? -1 : 1) * (140 + Math.random() * 200));
+        chunks += '<i class="kni-chunk" style="--dx:' + kdx + 'px;--dy:' + kdy + 'px;--sz:' + ksz + 'px;--rot:' + krot + 'deg"></i>';
+      }
+      el.innerHTML =
+        '<div class="kni-dome">' + hexSvg + '<div class="kni-shimmer"></div></div>' +
+        '<div class="kni-slam">' +
+          '<div class="kni-pillar"></div>' +
+          '<div class="kni-ring"></div>' +
+          '<div class="kni-ring kni-ring-2"></div>' +
+          chunks +
+        '</div>';
+      later(440, function () { shakeCritWorld(); flashMonster(0); });
+    } else if (job === "priest") {
+      var hearts = "";
+      var hList = pInfo.heroes.length ? pInfo.heroes : [{ x: pInfo.x, y: pInfo.y }];
+      hList.forEach(function (hp, hi) {
+        hearts += '<span class="pri-heart" style="--hx:' + hp.x + 'px;--hy:' + hp.y + 'px;--hdel:' + (0.08 + hi * 0.06).toFixed(2) + 's">❤️</span>';
+        hearts += '<span class="pri-heart is-small" style="--hx:' + (hp.x + (hi % 2 ? 14 : -14)) + 'px;--hy:' + (hp.y - 10) + 'px;--hdel:' + (0.20 + hi * 0.06).toFixed(2) + 's">❤️</span>';
+      });
+      el.innerHTML =
+        '<div class="pri-pillar"><div class="pri-pillar-core"></div></div>' +
+        hearts +
+        '<div class="pri-beam"><div class="pri-beam-core"></div></div>' +
+        '<div class="pri-beam-flash"></div>' +
+        '<div class="pri-beam-ring"></div>';
+      later(420, function () { flashMonster(0); });
+    } else {
+      return;
+    }
+
+    fx.appendChild(el);
+    later(1180, function () { el.remove(); });
   }
   function ultCutIn(ult, extraCount, fallbackLook) {
     var root = K.$("hgRoot");
@@ -198,6 +396,7 @@
     enter: function (v) {
       timers.forEach(clearTimeout);
       timers = [];
+      clearFx();
       var b = v.battle, m = v.monster;
       var useWaves = v.team === "party" && b.teamWaves && b.teamWaves.length > 0;
       barBefore(v);
@@ -215,14 +414,35 @@
 
       var t = useWaves ? 350 : 450;
       var lastMonPop = 0;
+      var ultList = (b.ults || []).slice();
+      var playedUlts = {};
+      function ultKey(u) { return u.id || (u.name + ":" + u.job); }
+      function findUlt(member) {
+        if (member && member.ult) return { key: member.id || (member.name + ":" + member.ult), job: member.ult };
+        if (!member) return null;
+        for (var ui = 0; ui < ultList.length; ui++) {
+          var u = ultList[ui];
+          if ((member.id && u.id === member.id) || (!member.id && u.name && u.name === member.name)) {
+            return { key: ultKey(u), job: u.job };
+          }
+        }
+        return null;
+      }
+
       // an ultimate in this round: anime cut-in across the whole screen (1.1 s)
-      if (b.ults && b.ults.length) {
-        var u0 = b.ults[0];
+      if (ultList.length) {
+        var u0 = ultList[0];
         var match = (b.attackers || []).concat(v.party || []).filter(function (p) { return p && (p.id === u0.id || p.name === u0.name); })[0];
-        ultCutIn(u0, b.ults.length - 1, match && match.look);
+        ultCutIn(u0, ultList.length - 1, match && match.look);
         t += 1100;
       }
-      if (b.meteor) later(Math.max(50, t - 250), function () { K.$("hgFx").insertAdjacentHTML("beforeend", '<div class="meteor-fx"><span></span></div>'); });
+      if (b.meteor) {
+        var meteorAt = ultList.length ? 1120 : 120;
+        later(meteorAt, function () { playMeteor(b.meteor); });
+        ultList.forEach(function (u) { if (u.job === "mage") playedUlts[ultKey(u)] = true; });
+        lastMonPop = Math.max(lastMonPop, meteorAt + 450);
+        t = Math.max(t, meteorAt + 560);
+      }
 
       if (useWaves) {
         // Pre-mount first wave so the battlefield is populated immediately before the first dash.
@@ -230,9 +450,24 @@
         monFx();
         var waveStep = b.teamWaves.length <= 4 ? 1150 : 1050;
         b.teamWaves.forEach(function (w, wi) {
+          var waveUlts = [];
+          var seenJobs = {};
+          (w.members || []).forEach(function (mem, mi) {
+            var u = findUlt(mem);
+            if (!u || u.job === "mage" || playedUlts[u.key] || seenJobs[u.job]) return;
+            if (w.dmg > 0 || u.job === "knight" || u.job === "priest") {
+              playedUlts[u.key] = true;
+              seenJobs[u.job] = true;
+              waveUlts.push({ job: u.job, mi: mi });
+            }
+          });
           later(t, function () {
             var heroes = wi === 0 ? party.querySelectorAll(".hg-hero") : renderWave(party, w);
             monFx();
+            waveUlts.forEach(function (wu, wui) {
+              if (wui === 0) playUltFx(wu.job, heroes[wu.mi]);
+              else later(wui * 120, function () { playUltFx(wu.job, heroes[wu.mi]); });
+            });
             if (w.dmg > 0) {
               var firstHitCls = null;
               (w.members || []).forEach(function (mem, mi) {
@@ -246,7 +481,7 @@
               K.restartMonsterAnim(isWaveCrit ? "anim-mon-crit" : "anim-mon-hurt");
               var ww = K.$("hgWorld");
               if (ww) {
-                if (isWaveCrit) { ww.classList.remove("shake-crit"); void ww.offsetWidth; ww.classList.add("shake-crit"); critPunch(420); }
+                if (isWaveCrit) { shakeCritWorld(); critPunch(420); }
                 if (DH.Screens && DH.Screens.kit && DH.Screens.kit.hitStop) DH.Screens.kit.hitStop(ww, 420, 80);
               }
               flashMonster(420);
@@ -286,14 +521,21 @@
         monFx();
         b.attackers.forEach(function (a, i) {
           var h = heroes[i];
+          var u = findUlt(a);
+          var fireUlt = null;
+          if (u && u.job !== "mage" && !playedUlts[u.key] && (a.hit || u.job === "knight" || u.job === "priest")) {
+            playedUlts[u.key] = true;
+            fireUlt = u.job;
+          }
           if (a.hit) {
             later(t, function () {
+              if (fireUlt) playUltFx(fireUlt, h);
               var style = DH.Avatar.attackStyle(a.job);
               h.classList.add("anim-atk", "atk-" + style, "is-acting");
               K.restartMonsterAnim(a.crit ? "anim-mon-crit" : "anim-mon-hurt");
               var ww2 = K.$("hgWorld");
               if (ww2) {
-                if (a.crit) { ww2.classList.remove("shake-crit"); void ww2.offsetWidth; ww2.classList.add("shake-crit"); critPunch(460); }
+                if (a.crit) { shakeCritWorld(); critPunch(460); }
                 if (DH.Screens && DH.Screens.kit && DH.Screens.kit.hitStop) DH.Screens.kit.hitStop(ww2, 460, 80);
               }
               flashMonster(460);
@@ -310,6 +552,7 @@
             t += STEP_HIT;
           } else {
             later(t, function () {
+              if (fireUlt) playUltFx(fireUlt, h);
               var slot = K.$("hgWorld").querySelector(".monster-slot");
               slot.style.setProperty("--dash", K.gapTo(h) + "px");
               heroFx(h);
@@ -326,6 +569,19 @@
           }
         });
       }
+
+      // Any non-mage ult from a player outside the displayed top attackers/waves still plays once after the cut-in.
+      var extraJobs = {};
+      var extraIdx = 0;
+      ultList.forEach(function (u) {
+        var key = ultKey(u);
+        if (u.job === "mage" || playedUlts[key] || extraJobs[u.job]) return;
+        playedUlts[key] = true;
+        extraJobs[u.job] = true;
+        var at = (ultList.length ? 1150 : 250) + extraIdx * 160;
+        extraIdx++;
+        later(at, function () { playUltFx(u.job, null); });
+      });
 
       // total damage goes in the middle, bigger, after the per-hero pops fade
       var totalAt = Math.max(t + 150, lastMonPop ? lastMonPop + 1050 : 0);
@@ -344,9 +600,19 @@
         if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
         else K.setMonsterAnim("anim-mon-idle");
         if (b.phaseUp) {
-          var w = K.$("hgFx");
-          w.insertAdjacentHTML("beforeend", '<div class="phase-up-flash"></div><div class="phase-up-banner">🔥 มังกรโกรธจัด! <b>เข้าสู่เฟส ' + b.phaseUp + '</b><span>' +
-            (b.phaseUp === 3 ? 'เกล็ดลุกเป็นไฟ ใกล้ล้มแล้ว สู้ต่อ!' : 'มังกรเริ่มเคลื่อนไหวเร็วขึ้น!') + '</span></div>');
+          var fxBox = K.$("hgFx");
+          if (fxBox) {
+            var pf = document.createElement("div");
+            pf.className = "phase-up-flash";
+            var pb = document.createElement("div");
+            pb.className = "phase-up-banner";
+            pb.innerHTML = '🔥 มังกรโกรธจัด! <b>เข้าสู่เฟส ' + b.phaseUp + '</b><span>' +
+              (b.phaseUp === 3 ? 'เกล็ดลุกเป็นไฟ ใกล้ล้มแล้ว สู้ต่อ!' : 'มังกรเริ่มเคลื่อนไหวเร็วขึ้น!') + '</span>';
+            fxBox.appendChild(pf);
+            fxBox.appendChild(pb);
+            later(900, function () { pf.remove(); });
+            later(2400, function () { pb.remove(); });
+          }
           var bg = K.$("hgWorld").querySelector(".scene-bg");
           if (bg) bg.style.filter = m.phase === 3 ? "brightness(0.62) contrast(1.15) saturate(1.25)" : "sepia(0.35) saturate(1.5) hue-rotate(-18deg) brightness(0.9)";
         }
@@ -374,8 +640,7 @@
     leave: function () {
       timers.forEach(clearTimeout);
       timers = [];
-      var root = K.$("hgRoot");
-      if (root) root.querySelectorAll(".ult-cutin, .crit-screen-flash, .hurt-vignette").forEach(function (el) { el.remove(); });
+      clearFx();
       var fill = K.$("hgHp") && K.$("hgHp").querySelector(".hg-hp-track i");
       if (fill) fill.classList.remove("is-heal-flash");
       var party = K.$("hgParty");

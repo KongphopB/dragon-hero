@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T55 — Ultimates that look like ultimates — DONE — 2026-12-05
+- Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. 4 T55 ult/meteor/cleanup checks + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Scoped all new CSS under `.hg-fx` / `#hgRoot` in `classroom/css/host-game.css` (single-player and mage/priest magic circles untouched); replaced static meteor with `playMeteor()` (scaled rock + fire trail + growing shadow + 0.45s impact flash/rings/12 chunks/translate crit shake/`☄️ +<meteor>` pop, removed at 1.55s); added `playUltFx()` for warrior (after-images + giant orange X + guard shards), archer (14 staggered sky arrows), knight (hex SVG dome over `#hgParty` + heavy slam), and priest (gold pillar + rising ❤️ per hero + holy beam), removed at 1.18s; boosted normal archer/knight/warrior hits under `.hg-fx .impact-fx`; added `clearFx()` called in `enter()` and `leave()` plus timed removal of `.phase-up-flash`/`.phase-up-banner`/`.impact-fx`
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T55: Ultimates that look like ultimates")
+
 ### T54 — Heal pop shows "+45" when the monster is already at full HP — DONE — 2026-12-05
 - Changed: server/{game,selfpaced,test}.js, classroom/js/host/battle.js, classroom/js/play/scene.js, classroom/{host,play}.html, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab + mastery incl. T54 full-HP 0-dmg healed===0 & capped-heal checks); stamp: ok

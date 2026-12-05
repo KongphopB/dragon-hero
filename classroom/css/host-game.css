@@ -480,3 +480,391 @@
   font-size: 1.15rem; border-color: #fef08a;
   box-shadow: 0 0 26px rgba(250, 204, 21, 0.72);
 }
+
+/* ---------- T55: Stronger normal hits on teacher battlefield (scoped under .hg-fx; mage/priest circle untouched) ---------- */
+.hg-fx .impact-fx .volley-arrow {
+  left: -112px; width: 112px; height: 10px; border-radius: 99px;
+  background: linear-gradient(90deg, rgba(56, 189, 248, 0.25) 0%, #38bdf8 30%, #ffffff 82%, #fef08a 100%);
+  box-shadow: 0 0 14px #38bdf8, 0 0 24px rgba(255, 255, 255, 0.92);
+  animation: hgVolleyStreak 0.24s ease-in calc(0.38s + var(--adel, 0s)) forwards;
+}
+.hg-fx .impact-fx .volley-arrow::after {
+  right: -12px; top: -7px;
+  border-left: 18px solid #ffffff; border-top: 12px solid transparent; border-bottom: 12px solid transparent;
+  filter: drop-shadow(0 0 8px #38bdf8);
+}
+@keyframes hgVolleyStreak {
+  0%   { opacity: 0; transform: translate(-155px, var(--asy, -30px)) rotate(var(--arot, 12deg)) scaleX(0.75); }
+  16%  { opacity: 1; }
+  82%  { opacity: 1; transform: translate(62px, 0) rotate(var(--arot, 12deg)) scaleX(1.12); }
+  100% { opacity: 0; transform: translate(96px, 2px) rotate(var(--arot, 12deg)) scaleX(0.45); }
+}
+
+.hg-fx .impact-fx.fx-slam .ring {
+  border-width: 9px; border-color: #fef08a;
+  box-shadow: 0 0 28px #fbbf24, inset 0 0 16px rgba(254, 240, 138, 0.88);
+  animation-name: hgSlamRing; animation-duration: 0.48s; animation-fill-mode: forwards;
+}
+.hg-fx .impact-fx.fx-slam .ring-2 {
+  border-width: 5px; border-color: #ffffff;
+  box-shadow: 0 0 24px rgba(253, 224, 71, 0.9);
+  animation-name: hgSlamRing; animation-duration: 0.58s; animation-fill-mode: forwards;
+}
+@keyframes hgSlamRing {
+  0%       { transform: scale(0.2); opacity: 0; }
+  16%, 54% { opacity: 1; }
+  100%     { transform: scale(1.9); opacity: 0; }
+}
+.hg-fx .impact-fx.fx-slam .debris {
+  background: linear-gradient(135deg, #fef08a 0%, #f59e0b 48%, #78716c 100%);
+  border: 1.5px solid #0f172a;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.9), 0 2px 6px rgba(0, 0, 0, 0.6);
+  animation-name: hgSlamDebris; animation-duration: 0.58s; animation-fill-mode: forwards;
+}
+@keyframes hgSlamDebris {
+  0%       { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.8); }
+  16%, 60% { opacity: 1; }
+  26%      { transform: translate(calc(var(--dx) * 0.45), calc(var(--dy) - 28px)) rotate(calc(var(--rot, 120deg) * 0.45)) scale(1.25); }
+  100%     { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 34px)) rotate(var(--rot, 240deg)) scale(0.55); }
+}
+
+.hg-fx .impact-fx.fx-melee .slash {
+  left: -136px; top: -17px; width: 272px; height: 34px;
+  background: linear-gradient(90deg, rgba(254, 240, 138, 0.65), #ffffff 34%, #ffffff 64%, #fde047 84%, rgba(249, 115, 22, 0.78));
+  filter: drop-shadow(0 0 14px #ffffff) drop-shadow(0 0 26px #f97316);
+  animation-duration: 0.36s;
+}
+.hg-fx .impact-fx.fx-melee .slash-3 {
+  left: -120px; top: -14px; width: 240px; height: 28px;
+}
+
+/* ---------- T55: Redone Mage Meteor Ultimate (scoped under .hg-fx / #hgRoot) ---------- */
+#hgRoot .hg-pop.is-meteor {
+  color: #fed7aa;
+  text-shadow: -2px -2px 0 #090d1a, 2px -2px 0 #090d1a, -2px 2px 0 #090d1a, 2px 2px 0 #090d1a,
+    0 0 16px rgba(249, 115, 22, 0.98), 0 0 28px rgba(220, 38, 38, 0.9);
+}
+.hg-fx .meteor-fx {
+  position: absolute; inset: 0; left: 0; top: 0; right: auto; width: 100%; height: 100%;
+  z-index: 16; pointer-events: none; overflow: visible;
+}
+.hg-fx .meteor-shadow {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-b, 390px);
+  width: calc(150px * var(--mon-fx-s, 1)); height: calc(36px * var(--mon-fx-s, 1));
+  transform: translate(-50%, -50%) scale(0.15); border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.86) 0%, rgba(15, 23, 42, 0.55) 55%, transparent 78%);
+  opacity: 0; animation: hgMeteorShadow 0.68s ease-in forwards;
+}
+@keyframes hgMeteorShadow {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
+  12%  { opacity: 0.35; }
+  66%  { opacity: 0.84; transform: translate(-50%, -50%) scale(1.18); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32); }
+}
+.hg-fx .meteor-mover {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: 0; height: 0; scale: var(--mon-fx-s, 1);
+  opacity: 0; animation: hgMeteorDrop 0.48s cubic-bezier(0.32, 0.04, 0.88, 0.48) forwards;
+}
+@keyframes hgMeteorDrop {
+  0%   { opacity: 0; transform: translate(-430px, -340px) scale(0.56); }
+  8%   { opacity: 1; }
+  88%  { opacity: 1; transform: translate(0, 0) scale(1.06); }
+  100% { opacity: 0; transform: translate(14px, 12px) scale(1.3); }
+}
+.hg-fx .meteor-trail {
+  position: absolute; left: -245px; top: -56px; width: 260px; height: 102px;
+  transform-origin: 95% 55%; transform: rotate(38deg);
+  clip-path: polygon(0 48%, 100% 6%, 94% 50%, 100% 94%);
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.55) 26%, rgba(249, 115, 22, 0.9) 58%, #fde047 84%, #fffbeb 100%);
+  filter: blur(2px) drop-shadow(0 0 18px #f97316);
+}
+.hg-fx .meteor-rock {
+  position: absolute; left: -68px; top: -68px; width: 136px; height: 136px;
+  border-radius: 44% 56% 48% 52% / 52% 45% 55% 48%;
+  background:
+    radial-gradient(circle at 64% 62%, #fffbeb 0%, #fef08a 18%, #f97316 42%, #b91c1c 68%, #44403c 86%, #1c1917 100%);
+  border: 3px solid #fde047;
+  box-shadow: 0 0 28px #f97316, 0 0 54px rgba(239, 68, 68, 0.9), inset -16px -14px 26px rgba(12, 10, 9, 0.72);
+  filter: drop-shadow(0 0 18px #fb923c);
+}
+.hg-fx .meteor-impact {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: 0; height: 0; scale: var(--mon-fx-s, 1);
+}
+.hg-fx .meteor-flash {
+  position: absolute; left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 30%, rgba(249, 115, 22, 0.88) 58%, transparent 76%);
+  mix-blend-mode: screen; opacity: 0;
+  animation: hgMeteorFlash 0.38s ease-out 0.44s forwards;
+}
+@keyframes hgMeteorFlash {
+  0%   { opacity: 0; transform: scale(0.25); }
+  20%  { opacity: 1; transform: scale(1.25); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+.hg-fx .meteor-ring {
+  position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%;
+  border: 9px solid #fef08a;
+  box-shadow: 0 0 30px #f97316, inset 0 0 18px rgba(254, 240, 138, 0.85);
+  opacity: 0; animation: hgMeteorRing 0.56s ease-out 0.44s forwards;
+}
+.hg-fx .meteor-ring-2 {
+  left: -145px; top: -145px; width: 290px; height: 290px; border-width: 5px; border-color: #fb923c;
+  animation-duration: 0.68s; animation-delay: 0.50s;
+}
+@keyframes hgMeteorRing {
+  0%   { opacity: 0; transform: scale(0.18); }
+  18%  { opacity: 1; transform: scale(0.65); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+.hg-fx .meteor-chunk {
+  position: absolute; left: -8px; top: -8px; width: var(--sz, 14px); height: var(--sz, 14px);
+  opacity: 0; animation: hgMeteorChunk 0.78s cubic-bezier(0.14, 0.82, 0.3, 1) calc(0.44s + var(--del, 0s)) forwards;
+}
+.hg-fx .meteor-chunk.is-fire {
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 10%, #fde047 45%, #f97316 80%, #dc2626 100%);
+  box-shadow: 0 0 14px #f97316, 0 0 22px rgba(254, 240, 138, 0.85);
+}
+.hg-fx .meteor-chunk.is-rock {
+  border-radius: 3px;
+  background: linear-gradient(135deg, #fb923c 0%, #78716c 45%, #292524 100%);
+  border: 1.5px solid #fde047; box-shadow: 0 0 10px rgba(249, 115, 22, 0.85);
+}
+@keyframes hgMeteorChunk {
+  0%       { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  14%, 58% { opacity: 1; }
+  32%      { transform: translate(calc(var(--dx) * 0.55), calc(var(--dy) * 0.55 - 24px)) rotate(calc(var(--rot, 180deg) * 0.45)) scale(1.2); }
+  100%     { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 38px)) rotate(var(--rot, 240deg)) scale(0.4); }
+}
+
+/* ---------- T55: Battlefield Ultimate FX for Warrior / Archer / Knight / Priest (scoped under .hg-fx) ---------- */
+.hg-fx .hg-ult-fx {
+  position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: visible;
+}
+
+/* Warrior: after-image dash + giant orange X slash + guard shards */
+.hg-fx .war-ghost {
+  position: absolute; left: var(--gx, 220px); top: var(--gy, 320px);
+  transform: translate(-50%, -50%); opacity: 0;
+  filter: sepia(1) saturate(4.5) hue-rotate(-14deg) brightness(1.3) drop-shadow(0 0 14px #f97316);
+  animation: hgWarGhost 0.46s ease-out var(--gdel, 0.04s) forwards;
+}
+.hg-fx .war-ghost-orb {
+  display: block; width: 64px; height: 64px; border-radius: 50%;
+  background: radial-gradient(circle, #fef08a, #f97316 55%, transparent 75%);
+}
+@keyframes hgWarGhost {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.86) skewX(-12deg); }
+  22%  { opacity: 0.78; transform: translate(-42%, -50%) scale(1.04) skewX(-8deg); }
+  100% { opacity: 0; transform: translate(-24%, -50%) scale(1.08) skewX(-4deg); }
+}
+.hg-fx .war-x-wrap {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: 0; height: 0; scale: var(--mon-fx-s, 1);
+}
+.hg-fx .war-x-flash {
+  position: absolute; left: -130px; top: -130px; width: 260px; height: 260px; border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fde047 32%, rgba(249, 115, 22, 0.85) 60%, transparent 76%);
+  mix-blend-mode: screen; opacity: 0;
+  animation: hgMeteorFlash 0.34s ease-out 0.40s forwards;
+}
+.hg-fx .war-x-blade {
+  position: absolute; left: -165px; top: -18px; width: 330px; height: 36px;
+  clip-path: polygon(0 50%, 34% 0, 100% 50%, 34% 100%);
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.7), #fde047 26%, #ffffff 50%, #fde047 74%, rgba(234, 88, 12, 0.75));
+  filter: drop-shadow(0 0 14px #ffffff) drop-shadow(0 0 28px #f97316);
+  opacity: 0;
+}
+.hg-fx .war-x-1 { animation: hgWarX1 0.56s cubic-bezier(0.16, 0.9, 0.25, 1) 0.34s forwards; }
+.hg-fx .war-x-2 { animation: hgWarX2 0.56s cubic-bezier(0.16, 0.9, 0.25, 1) 0.42s forwards; }
+@keyframes hgWarX1 {
+  0%       { opacity: 0; transform: rotate(-38deg) scaleX(0.08) scaleY(0.6); }
+  20%, 58% { opacity: 1; transform: rotate(-38deg) scaleX(1.14) scaleY(1.1); }
+  100%     { opacity: 0; transform: rotate(-38deg) scaleX(1.36) scaleY(0.4); }
+}
+@keyframes hgWarX2 {
+  0%       { opacity: 0; transform: rotate(38deg) scaleX(0.08) scaleY(0.6); }
+  20%, 58% { opacity: 1; transform: rotate(38deg) scaleX(1.14) scaleY(1.1); }
+  100%     { opacity: 0; transform: rotate(38deg) scaleX(1.36) scaleY(0.4); }
+}
+.hg-fx .war-shard {
+  position: absolute; left: -9px; top: -11px; width: 18px; height: 22px;
+  clip-path: polygon(50% 0, 100% 38%, 74% 100%, 14% 86%, 0 30%);
+  background: linear-gradient(135deg, #ffffff 0%, #7dd3fc 42%, #3b82f6 100%);
+  box-shadow: 0 0 12px #38bdf8;
+  opacity: 0; animation: hgWarShard 0.64s cubic-bezier(0.14, 0.82, 0.32, 1) var(--del, 0.44s) forwards;
+}
+@keyframes hgWarShard {
+  0%       { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.5); }
+  18%, 62% { opacity: 1; }
+  100%     { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot, 180deg)) scale(0.45); }
+}
+
+/* Archer: rain of 14 arrows falling from top of world onto monster area, staggered */
+.hg-fx .arch-rain-arrow {
+  position: absolute; left: var(--tx, 480px); top: var(--ty, 280px);
+  width: calc(76px * var(--mon-fx-s, 1)); height: calc(10px * var(--mon-fx-s, 1));
+  margin-left: calc(-38px * var(--mon-fx-s, 1)); margin-top: calc(-5px * var(--mon-fx-s, 1));
+  border-radius: 99px;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.2) 0%, #34d399 30%, #ffffff 82%, #fef08a 100%);
+  box-shadow: 0 0 12px #34d399, 0 0 20px rgba(255, 255, 255, 0.9);
+  opacity: 0; animation: hgArchRain 0.27s ease-in var(--adel, 0.04s) forwards;
+}
+.hg-fx .arch-rain-arrow::after {
+  content: ""; position: absolute; right: -10px; top: -6px;
+  border-left: 16px solid #ffffff; border-top: 11px solid transparent; border-bottom: 11px solid transparent;
+  filter: drop-shadow(0 0 6px #34d399);
+}
+@keyframes hgArchRain {
+  0%   { opacity: 0; transform: translate(-96px, -360px) rotate(74deg) scaleX(0.85); }
+  14%  { opacity: 1; }
+  88%  { opacity: 1; transform: translate(0, 0) rotate(74deg) scaleX(1.1); }
+  100% { opacity: 0; transform: translate(8px, 24px) rotate(74deg) scaleX(0.5); }
+}
+.hg-fx .arch-hit-spark {
+  position: absolute; left: var(--tx, 480px); top: var(--ty, 280px);
+  width: calc(36px * var(--mon-fx-s, 1)); height: calc(36px * var(--mon-fx-s, 1));
+  transform: translate(-50%, -50%) scale(0.2); border-radius: 50%;
+  border: 4px solid #fef08a;
+  background: radial-gradient(circle, #ffffff 0%, rgba(52, 211, 153, 0.85) 50%, transparent 72%);
+  box-shadow: 0 0 14px #34d399;
+  opacity: 0; animation: hgArchSpark 0.28s ease-out var(--adel, 0.28s) forwards;
+}
+@keyframes hgArchSpark {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.2); }
+  25%  { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.55); }
+}
+
+/* Knight: blue hexagon shield dome over party (~1s shimmer then fade) + heavy slam on monster */
+.hg-fx .kni-dome {
+  position: absolute; left: var(--party-fx-x, 140px); top: var(--party-fx-y, 310px);
+  width: calc(var(--party-fx-w, 180px) + 56px); height: calc(var(--party-fx-h, 120px) + 52px);
+  transform: translate(-50%, -50%); overflow: hidden;
+  border-radius: 50% 50% 24% 24% / 64% 64% 20% 20%;
+  border: 3px solid #60a5fa;
+  background: radial-gradient(ellipse at 50% 35%, rgba(191, 219, 254, 0.32), rgba(37, 99, 235, 0.42) 65%, rgba(30, 64, 175, 0.62) 100%);
+  box-shadow: 0 0 28px rgba(59, 130, 246, 0.9), inset 0 0 26px rgba(147, 197, 253, 0.72);
+  opacity: 0; animation: hgKniDome 1.04s ease-out 0.04s forwards;
+}
+.hg-fx .kni-hex-svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.9; }
+.hg-fx .kni-shimmer {
+  position: absolute; inset: -20% -60%; width: 65%;
+  background: linear-gradient(108deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+  animation: hgKniShimmer 0.82s ease-in-out 0.14s forwards;
+}
+@keyframes hgKniDome {
+  0%       { opacity: 0; transform: translate(-50%, -50%) scale(0.75); }
+  16%, 74% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100%     { opacity: 0; transform: translate(-50%, -50%) scale(1.06); }
+}
+@keyframes hgKniShimmer {
+  0%   { transform: translateX(-80%); opacity: 0; }
+  25%  { opacity: 1; }
+  100% { transform: translateX(310%); opacity: 0; }
+}
+.hg-fx .kni-slam {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: 0; height: 0; scale: var(--mon-fx-s, 1);
+}
+.hg-fx .kni-pillar {
+  position: absolute; left: -46px; top: -240px; width: 92px; height: 290px;
+  border-radius: 46px 46px 18px 18px;
+  background: linear-gradient(180deg, transparent 0%, rgba(96, 165, 250, 0.85) 35%, #ffffff 82%, #fde047 100%);
+  box-shadow: 0 0 28px #3b82f6;
+  opacity: 0; animation: hgKniPillar 0.44s ease-out 0.38s forwards;
+}
+@keyframes hgKniPillar {
+  0%   { opacity: 0; transform: translateY(-70px) scaleX(0.5); }
+  28%  { opacity: 1; transform: translateY(0) scaleX(1.15); }
+  100% { opacity: 0; transform: translateY(14px) scaleX(1.45); }
+}
+.hg-fx .kni-ring {
+  position: absolute; left: -140px; top: 8px; width: 280px; height: 64px; border-radius: 50%;
+  border: 9px solid #93c5fd;
+  box-shadow: 0 0 28px #3b82f6, inset 0 0 16px rgba(254, 240, 138, 0.8);
+  opacity: 0; animation: hgSlamRing 0.56s ease-out 0.44s forwards;
+}
+.hg-fx .kni-ring-2 {
+  left: -170px; top: -2px; width: 340px; height: 78px; border-width: 5px; border-color: #fef08a;
+  animation-delay: 0.50s; animation-duration: 0.62s;
+}
+.hg-fx .kni-chunk {
+  position: absolute; left: -7px; top: 18px; width: var(--sz, 14px); height: var(--sz, 14px);
+  border-radius: 3px;
+  background: linear-gradient(135deg, #ffffff 0%, #60a5fa 50%, #1e3a8a 100%);
+  border: 1.5px solid #fef08a; box-shadow: 0 0 12px #3b82f6;
+  opacity: 0; animation: hgSlamDebris 0.58s cubic-bezier(0.14, 0.82, 0.32, 1) 0.44s forwards;
+}
+
+/* Priest: pillar of gold light on party + rising ❤️ from each hero, then holy beam on monster */
+.hg-fx .pri-pillar {
+  position: absolute; left: var(--party-fx-x, 140px); top: 0;
+  width: calc(var(--party-fx-w, 180px) + 46px); height: calc(var(--party-fx-y, 310px) + var(--party-fx-h, 120px) * 0.52);
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.45) 22%, rgba(255, 251, 235, 0.92) 50%, rgba(250, 204, 21, 0.45) 78%, transparent 100%);
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.72);
+  opacity: 0; animation: hgPriPillar 0.82s ease-out 0.02s forwards;
+}
+.hg-fx .pri-pillar-core {
+  position: absolute; inset: 0 28%;
+  background: linear-gradient(180deg, #ffffff 0%, rgba(254, 240, 138, 0.9) 75%, transparent 100%);
+}
+@keyframes hgPriPillar {
+  0%       { opacity: 0; transform: translateX(-50%) scaleX(0.35); }
+  18%, 68% { opacity: 1; transform: translateX(-50%) scaleX(1.04); }
+  100%     { opacity: 0; transform: translateX(-50%) scaleX(1.22); }
+}
+.hg-fx .pri-heart {
+  position: absolute; left: var(--hx, 140px); top: var(--hy, 300px);
+  font-size: 20px; line-height: 1;
+  filter: drop-shadow(0 0 8px #fde047) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+  opacity: 0; animation: hgPriHeart 0.74s ease-out var(--hdel, 0.08s) forwards;
+}
+.hg-fx .pri-heart.is-small { font-size: 14px; }
+@keyframes hgPriHeart {
+  0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.5); }
+  22%  { opacity: 1; transform: translate(-50%, -18px) scale(1.2); }
+  75%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -78px) scale(0.95); }
+}
+.hg-fx .pri-beam {
+  position: absolute; left: var(--mon-fx-x, 480px); top: 0;
+  width: calc(126px * var(--mon-fx-s, 1)); height: var(--mon-fx-b, 390px);
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent 0%, rgba(250, 204, 21, 0.55) 18%, #ffffff 50%, rgba(250, 204, 21, 0.55) 82%, transparent 100%);
+  box-shadow: 0 0 38px rgba(253, 224, 71, 0.95);
+  opacity: 0; animation: hgPriBeam 0.70s cubic-bezier(0.16, 0.9, 0.28, 1) 0.36s forwards;
+}
+.hg-fx .pri-beam-core {
+  position: absolute; inset: 0 32%;
+  background: linear-gradient(180deg, #ffffff 0%, #fef9c3 85%, #fde047 100%);
+}
+@keyframes hgPriBeam {
+  0%       { opacity: 0; transform: translateX(-50%) scaleX(0.18); }
+  20%, 62% { opacity: 1; transform: translateX(-50%) scaleX(1.12); }
+  100%     { opacity: 0; transform: translateX(-50%) scaleX(0.35); }
+}
+.hg-fx .pri-beam-flash {
+  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
+  width: calc(220px * var(--mon-fx-s, 1)); height: calc(220px * var(--mon-fx-s, 1));
+  margin-left: calc(-110px * var(--mon-fx-s, 1)); margin-top: calc(-110px * var(--mon-fx-s, 1));
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, #fef08a 36%, rgba(250, 204, 21, 0.65) 62%, transparent 76%);
+  mix-blend-mode: screen; opacity: 0;
+  animation: hgMeteorFlash 0.42s ease-out 0.40s forwards;
+}
+.hg-fx .pri-beam-ring {
+  position: absolute; left: var(--mon-fx-x, 480px); top: calc(var(--mon-fx-b, 390px) - 26px);
+  width: calc(220px * var(--mon-fx-s, 1)); height: calc(52px * var(--mon-fx-s, 1));
+  margin-left: calc(-110px * var(--mon-fx-s, 1)); border-radius: 50%;
+  border: 7px solid #fef08a; box-shadow: 0 0 26px #facc15;
+  opacity: 0; animation: hgSlamRing 0.56s ease-out 0.40s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-fx .meteor-flash, .hg-fx .war-x-flash, .hg-fx .pri-beam-flash { display: none !important; }
+}

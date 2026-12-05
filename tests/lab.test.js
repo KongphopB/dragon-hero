@@ -1129,5 +1129,31 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T52: popSlot picks the lowest free slot when earlier pops are removed (no collision)");
   });
 
+  // T55: Teacher battlefield ultimates, redone meteor, hit visibility, and cleanup
+  suite("Teacher battlefield ultimates & cleanup (T55)", [], () => {
+    const battleJs = fs.readFileSync(path.join(ROOT, "classroom/js/host/battle.js"), "utf8");
+    const hostCss = fs.readFileSync(path.join(ROOT, "classroom/css/host-game.css"), "utf8");
+    const meteorFn = (battleJs.match(/function playMeteor[\s\S]*?\n  \}/) || [""])[0];
+    const ultFxFn = (battleJs.match(/function playUltFx[\s\S]*?\n  \}/) || [""])[0];
+    const clearFn = (battleJs.match(/function clearFx[\s\S]*?\n  \}/) || [""])[0];
+    const leaveFn = (battleJs.match(/leave:\s*function\s*\(\)\s*\{[\s\S]*?\n    \}/) || [""])[0];
+    ok(meteorFn.includes("monFx()") && meteorFn.includes("meteor-fx") && meteorFn.includes("el.remove()") && meteorFn.includes("☄️ +"),
+      "T55: playMeteor calls monFx(), pops '☄️ +<meteor>', and removes .meteor-fx on a timer");
+    ok(ultFxFn.includes("hg-ult-fx") && ultFxFn.includes('"warrior"') && ultFxFn.includes('"archer"')
+      && ultFxFn.includes('"knight"') && ultFxFn.includes('"priest"') && ultFxFn.includes("el.remove()"),
+      "T55: playUltFx handles warrior/archer/knight/priest battlefield FX and removes .hg-ult-fx on a timer");
+    ok(clearFn.includes(".meteor-fx") && clearFn.includes(".hg-ult-fx") && clearFn.includes(".ult-fx-warrior")
+      && clearFn.includes(".ult-fx-archer") && clearFn.includes(".ult-fx-knight") && clearFn.includes(".ult-fx-priest")
+      && clearFn.includes(".impact-fx") && clearFn.includes(".hg-combo-wrap")
+      && clearFn.includes(".phase-up-flash") && clearFn.includes(".phase-up-banner")
+      && leaveFn.includes("clearFx()"),
+      "T55: leave() clears .meteor-fx, all ult fx classes, .impact-fx, .hg-combo-wrap, and phase-up elements");
+    ok(hostCss.includes(".hg-fx .meteor-shadow") && hostCss.includes(".hg-fx .meteor-rock")
+      && hostCss.includes(".hg-fx .war-x-blade") && hostCss.includes(".hg-fx .arch-rain-arrow")
+      && hostCss.includes(".hg-fx .kni-dome") && hostCss.includes(".hg-fx .pri-pillar")
+      && hostCss.includes(".hg-fx .pri-beam") && hostCss.includes("prefers-reduced-motion"),
+      "T55: classroom/css/host-game.css scopes all new meteor/ult/hit VFX under .hg-fx with reduced-motion flash skip");
+  });
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);
