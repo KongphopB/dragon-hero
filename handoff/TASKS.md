@@ -140,3 +140,29 @@ Fix in `classroom/js/host/battle.js` `playUltFx()` and the T55 block in `classro
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks all four on the live site.
+
+## T60 [x] (design) Priest (and mage) normal hit that doesn't hide the monster (size S)
+Lead check on the live site (2026-12-05, teacher screen at 1280×720, a priest hit + ultimate, frames frozen):
+the ultimate itself is fine now, but the priest's **normal hit** effect (`impact("on-mon fx-magic fx-holy")`,
+CSS in `css/anim-fx.css` "Magic" block) hides the monster. At ~0.5–0.75 s after the hit starts, the spinning
+`.magic-circle` (184 px, grows to ×1.42, opacity ~0.95, bright filled centre), the `.magic-burst` (220 px,
+screen blend) and the `.flash` together make one solid yellow disc over the whole monster (on screen it measured
+about 640 px wide, the whole world height). With the ultimate's holy beam at the same time, the scene reads as a
+yellow wash. The mage's normal hit (`fx-magic`) uses the same circle and burst sizes, so it has the same problem
+in purple.
+
+`css/anim-fx.css` is shared with single-player (`index.html`) and the phone (`play.html`): **do not change it**.
+Override for the teacher screen only, in `classroom/css/host-game.css` (rules starting with `#hgRoot .impact-fx`):
+1. The monster's outline must stay readable through the whole hit; anything bright that covers it may last at most
+   ~0.12 s (same rule as T59).
+2. Make the magic circle a **ring**, not a filled disc: keep the border, the rune ticks and the dashed inner ring,
+   drop or strongly fade the filled centre, and cap its size so it frames the monster instead of covering it.
+3. Shrink `.magic-burst` and `.flash` (smaller and/or shorter) so they are a quick pop, not a wash.
+4. Holy (priest) stays gold-white, magic (mage) stays purple-blue; keep the timing (circle ~0.36 s, burst ~0.54 s)
+   so it still lines up with the damage number.
+5. Reduced motion: hide the burst/flash under `prefers-reduced-motion: reduce` like the other teacher flashes.
+- Test: a string check in `tests/lab.test.js` that `host-game.css` has a `#hgRoot .impact-fx` override for
+  `.magic-circle` and `.magic-burst`.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks the priest and mage hits on the live site.
