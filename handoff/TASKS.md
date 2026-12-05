@@ -29,4 +29,19 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
-(none yet — the lead adds the next `(design)` task here, with a **STOP** line after it)
+## T56 [x] (design) Meteor: let the fall be seen (size XS)
+Lead check of T55 on the live site (2026-12-05): every ultimate works and is removed when done. The meteor rock,
+trail and impact look great, but the fall starts far outside the 640×480 world (`hgMeteorDrop` 0%:
+`translate(-430px, -340px)`, times `--mon-fx-s` ≈ 1.4 → ~600px left and ~470px up), and `#hgWorld` clips it.
+With the ease-in curve the rock is inside the picture only from ~0.33s to 0.46s: students see a flash, not a fall.
+Fix in `classroom/css/host-game.css` (`.hg-fx .meteor-mover`, `@keyframes hgMeteorDrop`, shadow timing):
+1. Start the rock inside the world, top-left: about `translate(-230px, -200px)` before scale, so its start point is
+   on screen for a monster at the usual place (x ≈ 450, y ≈ 270 world px).
+2. Fall in ~0.65s with a gentler curve (e.g. `cubic-bezier(0.45, 0, 0.9, 0.6)`), so the rock is visible ≥ 0.45s.
+   Fade-in in the first 6%.
+3. Shift the impact (flash, rings, chunks, shake, pop) to match the new landing time: in `battle.js`
+   `playMeteor()` the `later(450, …)` and the CSS delays `0.44s / 0.50s` move to the new landing (~0.62s); the
+   remove timer moves by the same amount. Shadow grows over the same 0.65s.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.

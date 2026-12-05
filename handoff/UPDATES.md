@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T56 — Meteor: let the fall be seen — DONE — 2026-12-05
+- Changed: classroom/css/host-game.css, classroom/js/host/battle.js, classroom/host.html, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Started `hgMeteorDrop` on-screen top-left at `translate(-230px, -200px) scale(0.56)` with `6%` fade-in, `0.68s cubic-bezier(0.45, 0, 0.9, 0.6)` fall (lands at `91%` ≈ `0.62s`, rock visible ~`0.58s`), trail angled `41deg` to match path, shadow peaking at `74%` of `0.86s` (~`0.64s`); shifted CSS impact delays (`0.44s/0.50s` → `0.62s/0.68s`) and `battle.js` impact/remove/wave timers `+170ms` (`450→620ms`, `1550→1720ms`, `t`/`lastMonPop`)
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T56: Meteor: let the fall be seen")
+
 ### T55 — Ultimates that look like ultimates — DONE — 2026-12-05
 - Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. 4 T55 ult/meteor/cleanup checks + mastery); stamp: ok

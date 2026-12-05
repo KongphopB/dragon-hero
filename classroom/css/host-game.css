@@ -553,28 +553,28 @@
   width: calc(150px * var(--mon-fx-s, 1)); height: calc(36px * var(--mon-fx-s, 1));
   transform: translate(-50%, -50%) scale(0.15); border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(2, 6, 23, 0.86) 0%, rgba(15, 23, 42, 0.55) 55%, transparent 78%);
-  opacity: 0; animation: hgMeteorShadow 0.68s ease-in forwards;
+  opacity: 0; animation: hgMeteorShadow 0.86s ease-in forwards;
 }
 @keyframes hgMeteorShadow {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.15); }
-  12%  { opacity: 0.35; }
-  66%  { opacity: 0.84; transform: translate(-50%, -50%) scale(1.18); }
+  10%  { opacity: 0.35; }
+  74%  { opacity: 0.84; transform: translate(-50%, -50%) scale(1.18); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32); }
 }
 .hg-fx .meteor-mover {
   position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
   width: 0; height: 0; scale: var(--mon-fx-s, 1);
-  opacity: 0; animation: hgMeteorDrop 0.48s cubic-bezier(0.32, 0.04, 0.88, 0.48) forwards;
+  opacity: 0; animation: hgMeteorDrop 0.68s cubic-bezier(0.45, 0, 0.9, 0.6) forwards;
 }
 @keyframes hgMeteorDrop {
-  0%   { opacity: 0; transform: translate(-430px, -340px) scale(0.56); }
-  8%   { opacity: 1; }
-  88%  { opacity: 1; transform: translate(0, 0) scale(1.06); }
-  100% { opacity: 0; transform: translate(14px, 12px) scale(1.3); }
+  0%   { opacity: 0; transform: translate(-230px, -200px) scale(0.56); }
+  6%   { opacity: 1; }
+  91%  { opacity: 1; transform: translate(0, 0) scale(1.06); }
+  100% { opacity: 0; transform: translate(12px, 10px) scale(1.28); }
 }
 .hg-fx .meteor-trail {
   position: absolute; left: -245px; top: -56px; width: 260px; height: 102px;
-  transform-origin: 95% 55%; transform: rotate(38deg);
+  transform-origin: 95% 55%; transform: rotate(41deg);
   clip-path: polygon(0 48%, 100% 6%, 94% 50%, 100% 94%);
   background:
     linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.55) 26%, rgba(249, 115, 22, 0.9) 58%, #fde047 84%, #fffbeb 100%);
@@ -597,7 +597,7 @@
   position: absolute; left: -160px; top: -160px; width: 320px; height: 320px; border-radius: 50%;
   background: radial-gradient(circle, #ffffff 0%, #fef08a 30%, rgba(249, 115, 22, 0.88) 58%, transparent 76%);
   mix-blend-mode: screen; opacity: 0;
-  animation: hgMeteorFlash 0.38s ease-out 0.44s forwards;
+  animation: hgMeteorFlash 0.38s ease-out 0.62s forwards;
 }
 @keyframes hgMeteorFlash {
   0%   { opacity: 0; transform: scale(0.25); }
@@ -608,11 +608,11 @@
   position: absolute; left: -110px; top: -110px; width: 220px; height: 220px; border-radius: 50%;
   border: 9px solid #fef08a;
   box-shadow: 0 0 30px #f97316, inset 0 0 18px rgba(254, 240, 138, 0.85);
-  opacity: 0; animation: hgMeteorRing 0.56s ease-out 0.44s forwards;
+  opacity: 0; animation: hgMeteorRing 0.56s ease-out 0.62s forwards;
 }
 .hg-fx .meteor-ring-2 {
   left: -145px; top: -145px; width: 290px; height: 290px; border-width: 5px; border-color: #fb923c;
-  animation-duration: 0.68s; animation-delay: 0.50s;
+  animation-duration: 0.68s; animation-delay: 0.68s;
 }
 @keyframes hgMeteorRing {
   0%   { opacity: 0; transform: scale(0.18); }
@@ -621,7 +621,7 @@
 }
 .hg-fx .meteor-chunk {
   position: absolute; left: -8px; top: -8px; width: var(--sz, 14px); height: var(--sz, 14px);
-  opacity: 0; animation: hgMeteorChunk 0.78s cubic-bezier(0.14, 0.82, 0.3, 1) calc(0.44s + var(--del, 0s)) forwards;
+  opacity: 0; animation: hgMeteorChunk 0.78s cubic-bezier(0.14, 0.82, 0.3, 1) calc(0.62s + var(--del, 0s)) forwards;
 }
 .hg-fx .meteor-chunk.is-fire {
   border-radius: 50%;

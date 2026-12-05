@@ -210,7 +210,7 @@
         chunks +
       '</div>';
     fx.appendChild(el);
-    later(450, function () {
+    later(620, function () {
       shakeCritWorld();
       critPunch(0);
       flashMonster(0);
@@ -219,7 +219,7 @@
       var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
       if (mon && amount > 0) K.pop(mon, "☄️ +" + amount.toLocaleString(), "is-hit is-crit is-meteor");
     });
-    later(1550, function () { el.remove(); });
+    later(1720, function () { el.remove(); });
   }
   function playUltFx(job, heroEl) {
     var fx = K.$("hgFx");
@@ -440,8 +440,8 @@
         var meteorAt = ultList.length ? 1120 : 120;
         later(meteorAt, function () { playMeteor(b.meteor); });
         ultList.forEach(function (u) { if (u.job === "mage") playedUlts[ultKey(u)] = true; });
-        lastMonPop = Math.max(lastMonPop, meteorAt + 450);
-        t = Math.max(t, meteorAt + 560);
+        lastMonPop = Math.max(lastMonPop, meteorAt + 620);
+        t = Math.max(t, meteorAt + 730);
       }
 
       if (useWaves) {
