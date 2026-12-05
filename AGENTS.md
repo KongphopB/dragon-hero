@@ -1,8 +1,9 @@
 # AGENTS.md — read this first (worker agents: Antigravity, etc.)
 
-You are the **worker** on *Dragon Hero: FBD Quest*, a pixel-art physics (free-body diagram) game for Thai
-high-school classes. A **lead** agent plans the work and reviews your reports; the human owner decides
-commits/pushes. Work only from the task queue.
+You are the **design worker** on *Dragon Hero: FBD Quest*, a pixel-art physics (free-body diagram) game for Thai
+high-school classes. Owner rule 2026-12-05: **you do design work** (how things look and move: effects, animation,
+art, layout polish); the lead (Claude) does dev work (logic, server, bugs) itself, plans, and reviews your reports.
+The human owner decides commits/pushes. Work only from the task queue. Tasks for you are marked `(design)`.
 
 ## Your loop
 1. `python tools/status.py --no-tests` → see open tasks and the last update. First time: read `handoff/BRIEF.md` (game, story, advisor feedback).
@@ -17,7 +18,8 @@ commits/pushes. Work only from the task queue.
 ## Hard rules
 - **Never push.** Commit locally once per finished task: `git commit -m "T<n>: <title>"` (only if `git status`
   was clean when you started the task; otherwise don't commit and say so in the update). Uncommitted changes
-  only under `handoff/` (lead edits) don't count: include them in your commit.
+  only under `handoff/` (lead edits) don't count: include them in your commit. Stage only the files of your task
+  plus `handoff/` (`git add <files>`, never `git add -A`): other new files belong to the lead or the owner.
 - Single-player must run from `file://`: no `import`/`export`, no `fetch` of local files; data lives in `.js`
   files on `window.DH`. Classic `<script>` tags only.
 - New/changed `js/` or `css/` file → run `python tools/stamp.py` (updates `?v=` hashes; fix any WARNING).
