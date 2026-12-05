@@ -1159,6 +1159,8 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(battleJs.includes("meteor_head.png") && meteorFn.includes("meteorImgs") && meteorFn.includes("drawFireballCore")
       && fs.existsSync(path.join(ROOT, "assets/fx/meteor_head.png")),
       "T58: playMeteor preloads & draws meteor_head/comet pictures with lighter blend and keeps T57 canvas fallback");
+    ok(battleJs.includes("function keyBlack(") && battleJs.includes("img._keyed = keyBlack(img)") && !meteorFn.includes("drawImage(pic.img,"),
+      "T58 fix: the pictures' black background is keyed to transparency at load (no black box on screen)");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

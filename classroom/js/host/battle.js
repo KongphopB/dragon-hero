@@ -12,10 +12,34 @@
   var meteorImgs = (function () {
     var out = { head: null, comet: null };
     if (typeof Image === "undefined") return out;
+    // The pictures have a solid black background. "lighter" only hides black where something is already
+    // drawn under it, and the meteor canvas is empty, so turn the black into transparency once at load:
+    // alpha = brightest channel, colour un-premultiplied. Half size: the picture is never drawn bigger.
+    function keyBlack(img) {
+      try {
+        var w = Math.max(1, Math.round(img.naturalWidth / 2)), h = Math.max(1, Math.round(img.naturalHeight / 2));
+        var c = document.createElement("canvas");
+        c.width = w; c.height = h;
+        var x = c.getContext("2d");
+        x.drawImage(img, 0, 0, w, h);
+        var im = x.getImageData(0, 0, w, h), d = im.data;
+        for (var i = 0; i < d.length; i += 4) {
+          var m = Math.max(d[i], d[i + 1], d[i + 2]);
+          if (m < 6) { d[i + 3] = 0; continue; }
+          d[i] = d[i] * 255 / m; d[i + 1] = d[i + 1] * 255 / m; d[i + 2] = d[i + 2] * 255 / m;
+          d[i + 3] = m * d[i + 3] / 255;
+        }
+        x.putImageData(im, 0, 0);
+        return c;
+      } catch (e) { return null; }
+    }
     function load(src) {
       var img = new Image();
       img._ok = false;
-      img.onload = function () { img._ok = img.naturalWidth > 0; };
+      img.onload = function () {
+        img._keyed = keyBlack(img);
+        img._ok = img.naturalWidth > 0 && !!img._keyed;
+      };
       img.onerror = function () { img._ok = false; };
       img.src = src;
       return img;
@@ -499,12 +523,12 @@
           var drawW = drawH * (pic.img.naturalWidth / Math.max(1, pic.img.naturalHeight));
           ctx.rotate(Math.atan2(dirY, dirX) - 0.513);
           ctx.scale(flickScale, flickScale);
-          ctx.drawImage(pic.img, -drawW * 0.79, -drawH * 0.72, drawW, drawH);
+          ctx.drawImage(pic.img._keyed, -drawW * 0.79, -drawH * 0.72, drawW, drawH);
         } else {
           var size = r * 2.2;
           ctx.rotate(still ? 0 : sec * Math.PI * 2);
           ctx.scale(flickScale, flickScale);
-          ctx.drawImage(pic.img, -size * 0.5, -size * 0.5, size, size);
+          ctx.drawImage(pic.img._keyed, -size * 0.5, -size * 0.5, size, size);
         }
         ctx.restore();
       }
