@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T57 — A real fireball for the meteor — DONE — 2026-12-05
+- Changed: classroom/js/host/battle.js, classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
+- Tests: npm test → all passed (server + lab incl. T57 canvas/rAF/cancelAnimationFrame checks + mastery); stamp: ok
+- Checked: n/a (no browser checks per AGENTS.md step 4)
+- Decisions: Replaced `.meteor-rock`/`.meteor-trail` with one 640×480 `<canvas class="meteor-canvas">` using pre-baked 64×64 glow stamps (cap 280 live particles) driven by `requestAnimationFrame`: normal-blend dark smoke (`alpha <= 0.35`), additive `"lighter"` wispy stretched flame tail (white→yellow→orange→red by age), ambient orange glow + 3-layer pulsing core + flickering flame arcs + rim tongues, gravity embers, and a 52-particle radial fire burst (+ smoke/embers) at `620ms` impact; `reducedMotion()` draws one graded still frame with no rAF; `stopLoop()` / `stopRafs()` cancel rAF at `1720ms` and in `clearFx()`/`leave()`; kept untracked `docs/art/refs/` unstaged
+- Questions for lead: none
+- Commit: committed locally on wip/guild-update ("T57: A real fireball for the meteor")
+
 ### T56 — Meteor: let the fall be seen — DONE — 2026-12-05
 - Changed: classroom/css/host-game.css, classroom/js/host/battle.js, classroom/host.html, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab + mastery); stamp: ok

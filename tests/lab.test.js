@@ -1148,11 +1148,14 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       && clearFn.includes(".phase-up-flash") && clearFn.includes(".phase-up-banner")
       && leaveFn.includes("clearFx()"),
       "T55: leave() clears .meteor-fx, all ult fx classes, .impact-fx, .hg-combo-wrap, and phase-up elements");
-    ok(hostCss.includes(".hg-fx .meteor-shadow") && hostCss.includes(".hg-fx .meteor-rock")
+    ok(hostCss.includes(".hg-fx .meteor-shadow") && hostCss.includes(".hg-fx .meteor-canvas")
       && hostCss.includes(".hg-fx .war-x-blade") && hostCss.includes(".hg-fx .arch-rain-arrow")
       && hostCss.includes(".hg-fx .kni-dome") && hostCss.includes(".hg-fx .pri-pillar")
       && hostCss.includes(".hg-fx .pri-beam") && hostCss.includes("prefers-reduced-motion"),
-      "T55: classroom/css/host-game.css scopes all new meteor/ult/hit VFX under .hg-fx with reduced-motion flash skip");
+      "T55/T57: classroom/css/host-game.css scopes all meteor canvas/ult/hit VFX under .hg-fx with reduced-motion flash skip");
+    ok(meteorFn.includes('createElement("canvas")') && meteorFn.includes("requestAnimationFrame")
+      && meteorFn.includes("cancelAnimationFrame") && battleJs.includes("stopRafs()") && clearFn.includes("stopRafs()"),
+      "T57: playMeteor creates a particle canvas, runs rAF, and cancels it on end and in clearFx()/leave()");
   });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

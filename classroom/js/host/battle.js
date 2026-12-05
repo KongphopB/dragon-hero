@@ -5,10 +5,16 @@
 (function () {
   var DH = window.DH, K = DH.HostGame.kit;
   var timers = [];
+  var rafs = [];
+  var fireSprites = null;
   var hexSeq = 0;
   var STEP_HIT = 850, STEP_MISS = 1450;
 
   function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function stopRafs() {
+    rafs.forEach(function (id) { if (window.cancelAnimationFrame) cancelAnimationFrame(id); });
+    rafs = [];
+  }
   function reducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -105,6 +111,7 @@
     w.classList.add("shake-crit");
   }
   function clearFx() {
+    stopRafs();
     var root = K.$("hgRoot");
     if (root) {
       root.querySelectorAll(".ult-cutin, .crit-screen-flash, .hurt-vignette").forEach(function (el) { el.remove(); });
@@ -179,10 +186,92 @@
     fx.appendChild(d);
     later(1800, function () { d.remove(); });
   }
+  function getFireSprites() {
+    if (fireSprites) return fireSprites;
+    function makeGlow(stops) {
+      var c = document.createElement("canvas");
+      c.width = 64; c.height = 64;
+      var g = c.getContext("2d");
+      var rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      stops.forEach(function (s) { rg.addColorStop(s[0], s[1]); });
+      g.fillStyle = rg;
+      g.fillRect(0, 0, 64, 64);
+      return c;
+    }
+    fireSprites = {
+      white: makeGlow([[0, "rgba(255,255,255,1)"], [0.24, "rgba(255,251,214,0.92)"], [0.55, "rgba(253,224,71,0.38)"], [1, "rgba(253,224,71,0)"]]),
+      yellow: makeGlow([[0, "rgba(255,251,235,0.96)"], [0.28, "rgba(254,240,138,0.88)"], [0.62, "rgba(251,146,60,0.34)"], [1, "rgba(251,146,60,0)"]]),
+      orange: makeGlow([[0, "rgba(254,240,138,0.88)"], [0.30, "rgba(249,115,22,0.86)"], [0.68, "rgba(220,38,38,0.32)"], [1, "rgba(220,38,38,0)"]]),
+      red: makeGlow([[0, "rgba(249,115,22,0.78)"], [0.36, "rgba(220,38,38,0.78)"], [0.74, "rgba(127,29,29,0.28)"], [1, "rgba(127,29,29,0)"]]),
+      smoke: makeGlow([[0, "rgba(32,22,18,0.72)"], [0.42, "rgba(24,19,18,0.44)"], [0.78, "rgba(18,16,18,0.14)"], [1, "rgba(18,16,18,0)"]])
+    };
+    return fireSprites;
+  }
+  function drawFireballCore(ctx, x, y, r, dirX, dirY, sec, alpha) {
+    var pulse = 1 + Math.sin(sec * 46) * 0.045 + Math.cos(sec * 73) * 0.03;
+    var pr = r * pulse;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    // Soft ambient orange glow lighting the air around the fireball
+    var aura = ctx.createRadialGradient(x, y, pr * 0.15, x, y, pr * 2.55);
+    aura.addColorStop(0, "rgba(251, 146, 60, " + (0.48 * alpha).toFixed(3) + ")");
+    aura.addColorStop(0.45, "rgba(234, 88, 12, " + (0.22 * alpha).toFixed(3) + ")");
+    aura.addColorStop(1, "rgba(234, 88, 12, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(x, y, pr * 2.55, 0, Math.PI * 2); ctx.fill();
+
+    // Stacked radial gradients: outer deep orange-red shell -> golden body -> white-yellow hot core
+    var shell = ctx.createRadialGradient(x, y, pr * 0.2, x, y, pr * 1.18);
+    shell.addColorStop(0, "rgba(253, 224, 71, " + (0.75 * alpha).toFixed(3) + ")");
+    shell.addColorStop(0.55, "rgba(249, 115, 22, " + (0.85 * alpha).toFixed(3) + ")");
+    shell.addColorStop(0.84, "rgba(220, 38, 38, " + (0.58 * alpha).toFixed(3) + ")");
+    shell.addColorStop(1, "rgba(185, 28, 28, 0)");
+    ctx.fillStyle = shell;
+    ctx.beginPath(); ctx.arc(x, y, pr * 1.18, 0, Math.PI * 2); ctx.fill();
+
+    var midX = x + dirX * pr * 0.12, midY = y + dirY * pr * 0.12;
+    var mid = ctx.createRadialGradient(midX, midY, pr * 0.08, midX, midY, pr * 0.88);
+    mid.addColorStop(0, "rgba(255, 255, 255, " + (0.95 * alpha).toFixed(3) + ")");
+    mid.addColorStop(0.38, "rgba(254, 240, 138, " + (0.88 * alpha).toFixed(3) + ")");
+    mid.addColorStop(0.75, "rgba(249, 115, 22, " + (0.55 * alpha).toFixed(3) + ")");
+    mid.addColorStop(1, "rgba(249, 115, 22, 0)");
+    ctx.fillStyle = mid;
+    ctx.beginPath(); ctx.arc(midX, midY, pr * 0.88, 0, Math.PI * 2); ctx.fill();
+
+    var hotX = x + dirX * pr * 0.18, hotY = y + dirY * pr * 0.18;
+    var hot = ctx.createRadialGradient(hotX, hotY, 0, hotX, hotY, pr * 0.54);
+    hot.addColorStop(0, "rgba(255, 255, 255, " + alpha.toFixed(3) + ")");
+    hot.addColorStop(0.5, "rgba(254, 249, 195, " + (0.86 * alpha).toFixed(3) + ")");
+    hot.addColorStop(1, "rgba(253, 224, 71, 0)");
+    ctx.fillStyle = hot;
+    ctx.beginPath(); ctx.arc(hotX, hotY, pr * 0.54, 0, Math.PI * 2); ctx.fill();
+
+    // Flickering flame arcs hugging the sphere surface
+    var baseAng = Math.atan2(dirY, dirX);
+    ctx.lineCap = "round";
+    for (var i = 0; i < 4; i++) {
+      var a0 = baseAng + (i - 1.5) * 0.92 + Math.sin(sec * 24 + i * 2.1) * 0.24;
+      var span = 0.85 + Math.cos(sec * 31 + i) * 0.25;
+      var rr = pr * (0.76 + (i % 2) * 0.16);
+      ctx.strokeStyle = i % 2 === 0
+        ? "rgba(255, 251, 214, " + (0.68 * alpha).toFixed(3) + ")"
+        : "rgba(251, 146, 60, " + (0.62 * alpha).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(2, pr * (0.09 + (i % 2) * 0.04));
+      ctx.beginPath();
+      ctx.arc(x, y, rr, a0, a0 + span);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   function playMeteor(amount) {
     var fx = K.$("hgFx");
     if (!fx) return;
     monFx();
+    var w = K.$("hgWorld");
+    var monX = parseFloat(w && w.style.getPropertyValue("--mon-fx-x")) || 450;
+    var monY = parseFloat(w && w.style.getPropertyValue("--mon-fx-y")) || 270;
+    var monS = parseFloat(w && w.style.getPropertyValue("--mon-fx-s")) || 1;
     var el = document.createElement("div");
     el.className = "meteor-fx";
     var chunks = "";
@@ -199,17 +288,358 @@
     }
     el.innerHTML =
       '<div class="meteor-shadow"></div>' +
-      '<div class="meteor-mover">' +
-        '<div class="meteor-trail"></div>' +
-        '<div class="meteor-rock"></div>' +
-      '</div>' +
       '<div class="meteor-impact">' +
         '<div class="meteor-flash"></div>' +
         '<div class="meteor-ring"></div>' +
         '<div class="meteor-ring meteor-ring-2"></div>' +
         chunks +
       '</div>';
+    var canvas = document.createElement("canvas");
+    canvas.className = "meteor-canvas";
+    canvas.width = 640;
+    canvas.height = 480;
+    el.insertBefore(canvas, el.querySelector(".meteor-impact"));
     fx.appendChild(el);
+
+    var ctx = canvas.getContext && canvas.getContext("2d");
+    var rafId = 0;
+    var stopped = false;
+    function stopLoop() {
+      stopped = true;
+      if (rafId && window.cancelAnimationFrame) {
+        cancelAnimationFrame(rafId);
+        var idx = rafs.indexOf(rafId);
+        if (idx >= 0) rafs.splice(idx, 1);
+      }
+      rafId = 0;
+    }
+
+    if (ctx) {
+      var sprites = getFireSprites();
+      var startX = Math.max(46, monX - 230 * monS);
+      var startY = Math.max(42, monY - 200 * monS);
+      var ddx = monX - startX, ddy = monY - startY;
+      var dLen = Math.hypot(ddx, ddy) || 1;
+      var dirX = ddx / dLen, dirY = ddy / dLen;
+      var perpX = -dirY, perpY = dirX;
+      var FALL_MS = 620;
+      var MAX_P = 280;
+      var parts = [];
+      var impacted = false;
+
+      function pushPart(p) {
+        if (parts.length >= MAX_P) parts.shift();
+        parts.push(p);
+      }
+      function spawnRim(cx, cy, rad, count) {
+        for (var j = 0; j < count; j++) {
+          var a = Math.random() * Math.PI * 2;
+          var distR = rad * (0.76 + Math.random() * 0.28);
+          var spd = (70 + Math.random() * 105) * monS;
+          pushPart({
+            kind: "rim",
+            x: cx + Math.cos(a) * distR,
+            y: cy + Math.sin(a) * distR,
+            vx: -dirX * spd + Math.cos(a) * 34 * monS,
+            vy: -dirY * spd + Math.sin(a) * 34 * monS,
+            r0: (11 + Math.random() * 13) * monS,
+            age: 0,
+            life: 0.14 + Math.random() * 0.12,
+            stretch: 1.5 + Math.random() * 0.9,
+            wobble: (Math.random() - 0.5) * 45,
+            phase: Math.random() * 6.28
+          });
+        }
+      }
+      function spawnTail(cx, cy, rad, count) {
+        for (var j = 0; j < count; j++) {
+          var spread = (Math.random() - 0.5) * 1.45;
+          var back = Math.random() * 0.55;
+          var spd = (155 + Math.random() * 175) * monS;
+          var lat = (Math.random() - 0.5) * 95 * monS;
+          pushPart({
+            kind: "tail",
+            x: cx - dirX * rad * back + perpX * spread * rad * 0.72,
+            y: cy - dirY * rad * back + perpY * spread * rad * 0.72,
+            vx: -dirX * spd + perpX * lat,
+            vy: -dirY * spd + perpY * lat,
+            r0: (16 + Math.random() * 19) * monS,
+            age: 0,
+            life: 0.24 + Math.random() * 0.24,
+            stretch: 1.9 + Math.random() * 1.3,
+            wobble: (Math.random() - 0.5) * 85,
+            phase: Math.random() * 6.28
+          });
+        }
+      }
+      function spawnSmoke(cx, cy, rad, count) {
+        for (var j = 0; j < count; j++) {
+          var back = 0.65 + Math.random() * 0.95;
+          var spread = (Math.random() - 0.5) * 1.3;
+          var spd = (105 + Math.random() * 105) * monS;
+          pushPart({
+            kind: "smoke",
+            x: cx - dirX * rad * back + perpX * spread * rad * 0.7,
+            y: cy - dirY * rad * back + perpY * spread * rad * 0.7,
+            vx: -dirX * spd + perpX * (Math.random() - 0.5) * 58 * monS,
+            vy: -dirY * spd + perpY * (Math.random() - 0.5) * 58 * monS - 18 * monS,
+            r0: (22 + Math.random() * 18) * monS,
+            age: 0,
+            life: 0.36 + Math.random() * 0.26,
+            stretch: 1.25 + Math.random() * 0.45,
+            wobble: (Math.random() - 0.5) * 32,
+            phase: Math.random() * 6.28
+          });
+        }
+      }
+      function spawnEmbers(cx, cy, rad, count) {
+        for (var j = 0; j < count; j++) {
+          var side = (Math.random() < 0.5 ? -1 : 1) * (0.45 + Math.random() * 0.9);
+          var spd = (95 + Math.random() * 155) * monS;
+          pushPart({
+            kind: "ember",
+            x: cx - dirX * rad * (0.25 + Math.random() * 1.1) + perpX * side * rad * 0.85,
+            y: cy - dirY * rad * (0.25 + Math.random() * 1.1) + perpY * side * rad * 0.85,
+            vx: -dirX * spd + perpX * side * (55 + Math.random() * 75) * monS,
+            vy: -dirY * spd + perpY * side * (55 + Math.random() * 75) * monS,
+            r0: (2.2 + Math.random() * 2.4) * monS,
+            age: 0,
+            life: 0.32 + Math.random() * 0.28,
+            stretch: 1,
+            wobble: 0,
+            phase: 0
+          });
+        }
+      }
+      function spawnImpactBurst() {
+        // Trim oldest tail particles if needed so all 52 burst fire particles spawn within MAX_P
+        while (parts.length > MAX_P - 74) parts.shift();
+        for (var j = 0; j < 52; j++) {
+          var a = Math.random() * Math.PI * 2;
+          var spd = (115 + Math.random() * 275) * monS;
+          pushPart({
+            kind: "burst",
+            x: monX + (Math.random() - 0.5) * 18 * monS,
+            y: monY + (Math.random() - 0.5) * 18 * monS,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 35 * monS,
+            r0: (14 + Math.random() * 20) * monS,
+            age: 0,
+            life: 0.30 + Math.random() * 0.24,
+            stretch: 1.5 + Math.random() * 1.1,
+            wobble: (Math.random() - 0.5) * 40,
+            phase: Math.random() * 6.28
+          });
+        }
+        for (var k = 0; k < 10; k++) {
+          var sa = Math.random() * Math.PI * 2;
+          var sspd = (50 + Math.random() * 95) * monS;
+          pushPart({
+            kind: "smoke",
+            x: monX + Math.cos(sa) * 18 * monS,
+            y: monY + Math.sin(sa) * 18 * monS,
+            vx: Math.cos(sa) * sspd,
+            vy: Math.sin(sa) * sspd - 42 * monS,
+            r0: (26 + Math.random() * 18) * monS,
+            age: 0,
+            life: 0.42 + Math.random() * 0.26,
+            stretch: 1.15,
+            wobble: 0,
+            phase: 0
+          });
+        }
+        for (var e = 0; e < 12; e++) {
+          var ea = Math.random() * Math.PI * 2;
+          var espd = (140 + Math.random() * 240) * monS;
+          pushPart({
+            kind: "ember",
+            x: monX, y: monY,
+            vx: Math.cos(ea) * espd,
+            vy: Math.sin(ea) * espd - 65 * monS,
+            r0: (2.4 + Math.random() * 2.4) * monS,
+            age: 0,
+            life: 0.36 + Math.random() * 0.26,
+            stretch: 1, wobble: 0, phase: 0
+          });
+        }
+      }
+      function fireSpriteFor(frac) {
+        if (frac < 0.22) return sprites.white;
+        if (frac < 0.48) return sprites.yellow;
+        if (frac < 0.76) return sprites.orange;
+        return sprites.red;
+      }
+      function drawParticles(dt, nowSec, curX, curY, curR, fadeIn) {
+        ctx.clearRect(0, 0, 640, 480);
+        // Step physics & prune dead
+        for (var pIdx = parts.length - 1; pIdx >= 0; pIdx--) {
+          var p = parts[pIdx];
+          p.age += dt;
+          if (p.age >= p.life) { parts.splice(pIdx, 1); continue; }
+          if (p.kind === "ember") {
+            p.vy += 280 * dt;
+            p.vx *= Math.pow(0.96, dt * 60);
+          } else if (p.kind === "burst") {
+            var drag = Math.pow(0.92, dt * 60);
+            p.vx *= drag; p.vy *= drag;
+          } else if (p.wobble) {
+            var wForce = Math.sin(nowSec * 22 + p.phase) * p.wobble * dt;
+            p.vx += perpX * wForce;
+            p.vy += perpY * wForce;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+        }
+
+        // 1. Dark smoke (normal blend, alpha <= 0.35)
+        ctx.globalCompositeOperation = "source-over";
+        for (var sIdx = 0; sIdx < parts.length; sIdx++) {
+          var sp = parts[sIdx];
+          if (sp.kind !== "smoke") continue;
+          var st = sp.age / sp.life;
+          var sAlpha = Math.sin(st * Math.PI) * 0.33 * fadeIn;
+          if (sAlpha <= 0.005) continue;
+          var sr = sp.r0 * (0.9 + st * 0.95);
+          ctx.globalAlpha = Math.min(0.35, sAlpha);
+          ctx.drawImage(sprites.smoke, sp.x - sr, sp.y - sr, sr * 2, sr * 2);
+        }
+
+        // 2. Fire tail, burst, core, rim tongues & embers (additive "lighter" blend)
+        ctx.globalCompositeOperation = "lighter";
+        for (var fIdx = 0; fIdx < parts.length; fIdx++) {
+          var fp = parts[fIdx];
+          if (fp.kind !== "tail" && fp.kind !== "burst") continue;
+          var ft = fp.age / fp.life;
+          var fAlpha = (ft < 0.12 ? ft / 0.12 : Math.pow(1 - ft, 1.25)) * (fp.kind === "burst" ? 0.92 : 0.85 * fadeIn);
+          if (fAlpha <= 0.01) continue;
+          var fr = fp.r0 * (1 - ft * 0.68);
+          var img = fireSpriteFor(ft);
+          var vAng = Math.atan2(fp.vy, fp.vx);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, fAlpha);
+          ctx.translate(fp.x, fp.y);
+          ctx.rotate(vAng);
+          ctx.scale(fp.stretch, 1);
+          ctx.drawImage(img, -fr, -fr, fr * 2, fr * 2);
+          ctx.restore();
+        }
+
+        if (!impacted) drawFireballCore(ctx, curX, curY, curR, dirX, dirY, nowSec, fadeIn);
+
+        for (var rIdx = 0; rIdx < parts.length; rIdx++) {
+          var rp = parts[rIdx];
+          if (rp.kind !== "rim") continue;
+          var rt = rp.age / rp.life;
+          var rAlpha = Math.pow(1 - rt, 1.15) * 0.88 * fadeIn;
+          if (rAlpha <= 0.01) continue;
+          var rr = rp.r0 * (1 - rt * 0.72);
+          var rImg = fireSpriteFor(rt * 0.85);
+          var rAng = Math.atan2(rp.vy, rp.vx);
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, rAlpha);
+          ctx.translate(rp.x, rp.y);
+          ctx.rotate(rAng);
+          ctx.scale(rp.stretch, 1);
+          ctx.drawImage(rImg, -rr, -rr, rr * 2, rr * 2);
+          ctx.restore();
+        }
+
+        for (var eIdx = 0; eIdx < parts.length; eIdx++) {
+          var ep = parts[eIdx];
+          if (ep.kind !== "ember") continue;
+          var et = ep.age / ep.life;
+          var eAlpha = (1 - et) * 0.95;
+          if (eAlpha <= 0.02) continue;
+          var er = ep.r0 * (1 - et * 0.45);
+          ctx.globalAlpha = eAlpha;
+          ctx.strokeStyle = "rgba(253, 224, 71, 0.85)";
+          ctx.lineWidth = Math.max(1.2, er * 0.7);
+          ctx.beginPath();
+          ctx.moveTo(ep.x, ep.y);
+          ctx.lineTo(ep.x - ep.vx * 0.026, ep.y - ep.vy * 0.026);
+          ctx.stroke();
+          ctx.drawImage(sprites.white, ep.x - er * 2.4, ep.y - er * 2.4, er * 4.8, er * 4.8);
+        }
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.globalAlpha = 1;
+      }
+
+      if (reducedMotion()) {
+        // Reduced motion: single still frame of the fireball mid-fall, no rAF loop
+        var sx = startX + ddx * 0.55, sy = startY + ddy * 0.55, sr0 = 46 * monS;
+        for (var step = 0; step < 12; step++) {
+          var frac = step / 11;
+          var backD = step * 15 * monS;
+          var px = sx - dirX * backD, py = sy - dirY * backD;
+          if (step >= 4) {
+            spawnSmoke(px, py, sr0 * (0.75 + frac * 0.4), 1);
+            parts[parts.length - 1].age = parts[parts.length - 1].life * (0.25 + frac * 0.5);
+          }
+          var beforeN = parts.length;
+          spawnTail(px, py, sr0 * Math.max(0.32, 1 - frac * 0.65), 3);
+          for (var ti = beforeN; ti < parts.length; ti++) {
+            parts[ti].age = parts[ti].life * Math.min(0.88, frac * 0.85);
+          }
+        }
+        spawnRim(sx, sy, sr0, 22);
+        spawnEmbers(sx, sy, sr0, 12);
+        drawParticles(0.02, 0.3, sx, sy, sr0, 1);
+      } else {
+        // Pre-warm initial tail/rim so the fireball enters already blazing
+        var initR = 36 * monS;
+        spawnSmoke(startX, startY, initR, 5);
+        spawnTail(startX, startY, initR, 18);
+        spawnRim(startX, startY, initR, 18);
+        spawnEmbers(startX, startY, initR, 5);
+
+        var t0 = performance.now();
+        var lastT = t0;
+        function tick(nowMs) {
+          if (rafId) {
+            var oldIdx = rafs.indexOf(rafId);
+            if (oldIdx >= 0) rafs.splice(oldIdx, 1);
+            rafId = 0;
+          }
+          if (stopped) return;
+          var elapsed = nowMs - t0;
+          var dt = Math.min(0.05, Math.max(0.001, (nowMs - lastT) / 1000));
+          lastT = nowMs;
+          var u = Math.min(1, elapsed / FALL_MS);
+          // Gentler accelerating curve (~cubic-bezier(0.45, 0, 0.9, 0.6)), visible across full fall
+          var ease = u * (0.32 + 0.68 * u);
+          var curX = startX + ddx * ease;
+          var curY = startY + ddy * ease;
+          var curR = (36 + 24 * ease) * monS;
+          var fadeIn = Math.min(1, u / 0.06);
+
+          if (elapsed < FALL_MS) {
+            var frameScale = Math.min(2, dt * 60);
+            spawnRim(curX, curY, curR, Math.max(2, Math.round(4 * frameScale)));
+            spawnTail(curX, curY, curR, Math.max(4, Math.round(9 * frameScale)));
+            spawnSmoke(curX, curY, curR, Math.max(1, Math.round(2 * frameScale)));
+            if (Math.random() < 0.75 * frameScale) spawnEmbers(curX, curY, curR, 1);
+          } else if (!impacted) {
+            impacted = true;
+            spawnImpactBurst();
+          }
+
+          drawParticles(dt, elapsed / 1000, curX, curY, curR, fadeIn);
+
+          if (elapsed < 1660 && (!impacted || parts.length > 0)) {
+            rafId = requestAnimationFrame(tick);
+            rafs.push(rafId);
+          } else {
+            stopLoop();
+          }
+        }
+        if (window.requestAnimationFrame) {
+          rafId = requestAnimationFrame(tick);
+          rafs.push(rafId);
+        }
+      }
+    }
+
     later(620, function () {
       shakeCritWorld();
       critPunch(0);
@@ -219,7 +649,7 @@
       var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
       if (mon && amount > 0) K.pop(mon, "☄️ +" + amount.toLocaleString(), "is-hit is-crit is-meteor");
     });
-    later(1720, function () { el.remove(); });
+    later(1720, function () { stopLoop(); el.remove(); });
   }
   function playUltFx(job, heroEl) {
     var fx = K.$("hgFx");

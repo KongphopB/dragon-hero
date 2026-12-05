@@ -561,33 +561,8 @@
   74%  { opacity: 0.84; transform: translate(-50%, -50%) scale(1.18); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(1.32); }
 }
-.hg-fx .meteor-mover {
-  position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);
-  width: 0; height: 0; scale: var(--mon-fx-s, 1);
-  opacity: 0; animation: hgMeteorDrop 0.68s cubic-bezier(0.45, 0, 0.9, 0.6) forwards;
-}
-@keyframes hgMeteorDrop {
-  0%   { opacity: 0; transform: translate(-230px, -200px) scale(0.56); }
-  6%   { opacity: 1; }
-  91%  { opacity: 1; transform: translate(0, 0) scale(1.06); }
-  100% { opacity: 0; transform: translate(12px, 10px) scale(1.28); }
-}
-.hg-fx .meteor-trail {
-  position: absolute; left: -245px; top: -56px; width: 260px; height: 102px;
-  transform-origin: 95% 55%; transform: rotate(41deg);
-  clip-path: polygon(0 48%, 100% 6%, 94% 50%, 100% 94%);
-  background:
-    linear-gradient(90deg, transparent 0%, rgba(220, 38, 38, 0.55) 26%, rgba(249, 115, 22, 0.9) 58%, #fde047 84%, #fffbeb 100%);
-  filter: blur(2px) drop-shadow(0 0 18px #f97316);
-}
-.hg-fx .meteor-rock {
-  position: absolute; left: -68px; top: -68px; width: 136px; height: 136px;
-  border-radius: 44% 56% 48% 52% / 52% 45% 55% 48%;
-  background:
-    radial-gradient(circle at 64% 62%, #fffbeb 0%, #fef08a 18%, #f97316 42%, #b91c1c 68%, #44403c 86%, #1c1917 100%);
-  border: 3px solid #fde047;
-  box-shadow: 0 0 28px #f97316, 0 0 54px rgba(239, 68, 68, 0.9), inset -16px -14px 26px rgba(12, 10, 9, 0.72);
-  filter: drop-shadow(0 0 18px #fb923c);
+.hg-fx .meteor-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none;
 }
 .hg-fx .meteor-impact {
   position: absolute; left: var(--mon-fx-x, 480px); top: var(--mon-fx-y, 280px);

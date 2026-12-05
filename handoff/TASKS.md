@@ -45,3 +45,32 @@ Fix in `classroom/css/host-game.css` (`.hg-fx .meteor-mover`, `@keyframes hgMete
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
+
+## T57 [x] (design) A real fireball for the meteor (size M)
+Owner (2026-12-05) after T56: "the fireball still isn't pretty, it should look like these". References (open them):
+`docs/art/refs/fireball-1-trail.png`, `fireball-2-sphere.png`, `fireball-3-comet.png`.
+What they have and ours lacks (ours = one flat radial-gradient circle + a smooth cone trail):
+- a **white-yellow hot core** inside a **sphere wrapped in moving flame tongues** (orange → yellow, ragged edges);
+- a **comet tail of many flame wisps** streaming back, getting thinner and redder, ending in **dark smoke**;
+- **embers/sparks** flying off the tail; a soft **orange glow** lighting the air around it;
+- everything flickers (never a static shape).
+Build it as a **particle fireball on a `<canvas>`** inside the meteor element (2D canvas, `globalCompositeOperation =
+"lighter"` for fire, normal blend for smoke), driven by `requestAnimationFrame` for the meteor's life only:
+1. Core: 2–3 stacked radial gradients (white → yellow → orange) with a slight pulse; a ring of 20–30 short-lived flame
+   particles hugging the sphere edge (they drift backward along the fall direction and shrink).
+2. Tail: ~120–200 particles spawned at the core each frame-ish, moving opposite to the fall direction with spread,
+   colour by age (white/yellow → orange → deep red → grey smoke, alpha fading), size shrinking; smoke particles
+   larger and darker at the end of the tail (normal blend, alpha ≤ 0.35).
+3. Embers: 10–20 tiny bright dots that fly off the tail with a little gravity.
+4. Keep the existing path and timing from T56 (on-screen start, 0.68s fall, landing at ~0.62s, impact flash/rings/
+   chunks unchanged), the canvas just replaces `.meteor-rock` + `.meteor-trail`. Size from `--mon-fx-s`.
+5. Impact: when it lands, burst 40–60 fire particles outward from the impact point on the same canvas
+   (in addition to the current rings/chunks), fading in ~0.5s.
+6. Stop the rAF loop and remove the canvas with the element (≤ 1.72s as now); `leave()` / `clearFx()` must also stop it.
+   With `prefers-reduced-motion`, draw a single still frame instead of particles.
+- Performance: one canvas, ≤ 300 live particles, no per-frame DOM changes; must run smoothly on a school laptop.
+- Teacher screen only (`classroom/js/host/battle.js` `playMeteor()`, CSS in `classroom/css/host-game.css`).
+- Test: a string check that `playMeteor` creates a `canvas` and that the loop is cancelled (`cancelAnimationFrame`).
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks it on the live site.
