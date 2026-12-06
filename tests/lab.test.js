@@ -1250,6 +1250,15 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(workFn.includes("workCrewHtml(") && read("js/ui/screens/common.js").includes("K.workCrewHtml = function"), "the crew stands at its spots around the prop");
   ok(phoneWork && !/anim-atk|impactOnMonster/.test(phoneWork) && phoneWork.includes("v.crewMe"), "phone: in a work scene your hero joins the crew at your spot, no attack");
   ok(workFn.includes('K.$("hgParty").innerHTML = ""'), "teacher screen: a work round draws only the crew, nobody stands by");
+  const qJs = read("classroom/js/host/question.js");
+  ok(/v\.monster && v\.monster\.work \? "🛠️ ไปลงมือทำงาน" : "⚔️ ไปฉากต่อสู้"/.test(qJs) && !qJs.includes('setButtons("⚔️ ไปฉากต่อสู้'),
+    "teacher reveal button: a work scene goes to work, not to a fight");
+  // every quest place is a picture that exists or one the owner has on the to-make list
+  const bgReq = read("docs/art/bg-requests.md");
+  const places = [];
+  read("js/data/quest-days.js").replace(/place: "([\w-]+)"/g, (m0, p) => { if (places.indexOf(p) < 0) places.push(p); return m0; });
+  const unlisted = places.filter((p) => !fs.existsSync(path.join(ROOT, "assets/bg/" + p + ".webp")) && !fs.existsSync(path.join(ROOT, "assets/bg/" + p + ".png")) && !bgReq.includes("`" + p + "`"));
+  ok(places.length >= 10 && !unlisted.length, "every quest place is a picture or on docs/art/bg-requests.md (missing: " + unlisted.join(", ") + ")");
   // party mode was removed (owner, 2026-12-06): no team choice, no party lobby, no party waves or boards
   const partyFiles = ["classroom/js/setup.js", "classroom/js/lobby.js", "classroom/js/play.js", "classroom/js/host/game.js", "classroom/js/host/battle.js",
     "classroom/js/host/board.js", "classroom/js/host/question.js", "classroom/js/host/summary.js", "classroom/js/play/game.js", "classroom/js/play/scene.js"];

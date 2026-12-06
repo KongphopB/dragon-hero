@@ -772,6 +772,26 @@ function questBalanceTest() {
     G.stop(r);
   });
 
+  // --- scene backgrounds: a quest's own place once its picture exists, else its stand-in, else the zone
+  const fs = require("fs"), pathM = require("path");
+  const bgDir = pathM.join(__dirname, "..", "assets", "bg");
+  const firstBg = (days, settle) => { const r = mkRoom(1, { days }); G.start(r); if (settle) settle(r); const bg = r.game.monster.bg; G.stop(r); return bg; };
+  ok(G.placeBg("bg_no_such_place") === "" && G.placeBg("") === "", "a place with no picture and no stand-in gives no background");
+  ok(G.placeBg("bg_plaza") === "assets/bg/bg_plaza.webp", "an existing picture is used as is");
+  const sign = fs.existsSync(pathM.join(bgDir, "bg_guild_side.webp")) || fs.existsSync(pathM.join(bgDir, "bg_guild_side.png"));
+  const signBg = firstBg(["d_shop_sign"]);
+  ok(sign ? /bg_guild_side\.(webp|png)$/.test(signBg) : signBg === "assets/bg/bg_plaza.webp",
+    "the shop sign quest plays in town (" + signBg + "), not in the zone's field");
+  ok(firstBg(["d_goblin_scout"]) === "assets/bg/bg_gob.webp", "a quest with no place keeps its zone background");
+  const tmpDir = fs.mkdtempSync(pathM.join(require("os").tmpdir(), "dhbg-"));
+  try {
+    ok(G.placeBg("bg_mine_rails", tmpDir) === "", "no picture yet: nothing");
+    fs.writeFileSync(pathM.join(tmpDir, "bg_mine_rails.png"), "x");
+    ok(G.placeBg("bg_mine_rails", tmpDir) === "assets/bg/bg_mine_rails.png", "a picture dropped in is used at once (.png too)");
+    fs.writeFileSync(pathM.join(tmpDir, "bg_mine_rails.webp"), "x");
+    ok(G.placeBg("bg_mine_rails", tmpDir) === "assets/bg/bg_mine_rails.webp", ".webp wins over .png");
+  } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+
   // --- the class sim: every quest, 20 students of mixed skill, every room setting
   const sim = (pace, cards, games) => {
     const all = DH_Q().map((q) => q.id);

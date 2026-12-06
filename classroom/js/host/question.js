@@ -192,6 +192,9 @@
     return '<div class="ht-box">' + parts.join("") + '</div>';
   }
 
+  // the reveal's next button: a work scene has no fight
+  function goLabel(v) { return v.monster && v.monster.work ? "🛠️ ไปลงมือทำงาน" : "⚔️ ไปฉากต่อสู้"; }
+
   function drawRevealBoard(v) {
     var multi = !Array.isArray(v.q.ex);
     mountBoard(document.getElementById("hqBoard"), v.q, {
@@ -228,12 +231,12 @@
       drawRevealBoard(v);
       var t = document.getElementById("hqShowClass");
       if (t) t.onchange = function () { showClass = t.checked; drawRevealBoard(v); };
-      K.setButtons("⚔️ ไปฉากต่อสู้ ▶");
+      K.setButtons(goLabel(v) + " ▶");
     },
     tick: function (v) {
       if (!v.autoAt) return;
       var b = K.$("hgNext");
-      if (b) b.innerHTML = "⚔️ ไปฉากต่อสู้ใน " + K.left(v.autoAt) + " ▶";
+      if (b) b.innerHTML = goLabel(v) + "ใน " + K.left(v.autoAt) + " ▶";
     },
     leave: function () {
       var c = document.getElementById("hqCard");

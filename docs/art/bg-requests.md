@@ -1,7 +1,14 @@
-# New backgrounds for the quest films (owner makes them with Gemini, lead 2026-12-04)
+# New backgrounds for the quests (owner makes them with Gemini, lead 2026-12-04, updated 2026-12-06)
 
-Each quest film needs a place that matches its story. Today every quest in a zone reuses one zone backdrop.
-Make these with Gemini, giving it the existing zone picture as the style reference (same zone = same reference).
+Each quest needs a place that matches its story. Classroom quest days already ask for these pictures by file name
+(`place` in `js/data/quest-days.js`): until a picture exists the game uses the zone backdrop (the shop sign and the
+guild storehouse use the town square `bg_plaza` meanwhile). Make these with Gemini, giving it the existing zone
+picture as the style reference (same zone = same reference).
+
+**Where to put them:** `assets/bg/` with the exact file name below, `.webp` (preferred) or `.png`.
+Nothing else to change: the next quest-day scene that needs it shows it. Tell the lead to push.
+
+**Make first (the first lesson days):** #3 `bg_guild_side`, #11 `bg_guild_store`, #2 `bg_farm_goo`, #1 `bg_farm_veg`.
 
 ## Rules for every picture (the game needs these to place characters)
 - **16:9**, same size as the current backgrounds in `assets/bg/` (for example 1920×1080). Save as `.webp` or `.png`.
@@ -25,6 +32,12 @@ Make these with Gemini, giving it the existing zone picture as the style referen
 | 8 | `bg_mine_rails` | `bg_orc` | Rocky track outside the orc fortress: mine rails along the ground ending in a broken buffer on the right. (mine cart quest) |
 | 9 | `bg_fort_hall` | `bg_orc` | Inside the orc fortress: dark stone pillars on both sides, an iron beam across the top (x 20–85%), torches. (fort traps, orc guards, Orc Warlord boss) |
 | 10 | `bg_lava_nest` | `bg_dragon` | Dragon's nest: a glowing lava pit in the middle of the ground, a rock arch over it (centre at x ≈ 66%). (egg carrier quest, Mother Dragon boss, ending) |
+| 11 | `bg_guild_store` | `bg_plaza` | Inside the guild storehouse: wooden walls and shelves of crates and barrels, a big double door on the left; on the right the floor turns into frosty ice by a cold-room door. (guild storehouse quest) |
+
+Quest days that use them: shop sign → 3 · storehouse → 11 · veg cart → 2 (its slime at the town gate uses
+`bg_depart_crane`) · slime swarm, Slime King → 1 · squirrel lift → 4 · stolen goods → 5 · supply sled → 6 ·
+Silver Sword trail (1st scene), snow wolves, Fenrir → 7 · mine cart → 8 · fort traps, orc guards, Orc Warlord → 9 ·
+hoard, egg carrier, Mother Dragon → 10. The rest keep their zone backdrop.
 
 ## Prompt to paste into Gemini (attach the reference picture; change the last line per row)
 ```
@@ -34,4 +47,3 @@ at about 73% from the top; the bottom quarter is plain ground with little detail
 Scene: <the "What must be in it" text of the row>
 ```
 
-When the pictures are ready, put them in `assets/bg/` with the file names above and tell the lead.

@@ -2,7 +2,10 @@
 // One in-game day = one quest = a short journey of scenes; the teacher picks how many days a lesson plays and
 // which quest each day is. Helpers live in js/core/quest-days.js.
 //   topic   one of the bank's topics (flat, rope, multi, incline, decompose); groups the quest in room setup
-//   bg      a monster id of js/data/stages.js: picks the background and the damage scale
+//   bg      a monster id of js/data/stages.js: the damage scale, and the background when there is no `place`
+//   place   (quest or scene) a background file in assets/bg/ without extension, e.g. "bg_guild_side". The server uses
+//           it once the file exists (.webp or .png), else `placeFallback[place]`, else the zone background.
+//           The list of pictures to make: docs/art/bg-requests.md
 //   who     the quest giver (js/data/npcs.js); `open` is their morning line, `win` / `fail` close the day
 //   scenes  in story order. kind "work" = no monster, `ob` is the object on stage (prop sprite id);
 //           kind "fight" = `mon` (a stage monster id), `mini` = a smaller minion (`look` recolours it), `boss` = full boss
@@ -20,20 +23,23 @@ window.DH.QUEST_DAYS = {
     { id: "decompose", label: "แตกแรง cos/sin" }
   ],
 
+  // a stand-in while a place's own picture isn't made yet (it must be an existing file)
+  placeFallback: { bg_guild_side: "bg_plaza", bg_guild_store: "bg_plaza" },
+
   quests: [
     // ------------------------------------------------------------ ทุ่งหญ้าริมหมู่บ้าน (slime)
-    { id: "d_veg_cart", topic: "flat", bg: "slime", who: "uncle_goat", icon: "🥬", title: "ส่งเกวียนผักเข้าเมือง",
+    { id: "d_veg_cart", topic: "flat", bg: "slime", place: "bg_farm_goo", who: "uncle_goat", icon: "🥬", title: "ส่งเกวียนผักเข้าเมือง",
       open: "ผักชุดนี้ต้องถึงตลาดในเมืองก่อนเที่ยง ช่วยข้าพาเกวียนไปส่งที ทางมันไม่ค่อยดีนะ",
       win: "เกวียนผักถึงตลาดทันเวลา ลุงแพะยิ้มจนหนวดกระดิก",
       fail: "เกวียนไปถึงช้าไปหน่อย แต่ผักส่วนใหญ่ยังสดอยู่",
       scenes: [
         { kind: "work", ob: "veg_cart", line: "ล้อเกวียนติดแอ่งเมือกตั้งแต่หน้าฟาร์ม ต้องเอาออกมาให้ได้", q: ["s1_cart_goo_pull"] },
         { kind: "work", ob: "veg_cart", line: "พ้นแอ่งเมือกแล้ว เข็นเกวียนต่อไปตามถนนดิน", q: ["s1_cart_dirt_push"] },
-        { kind: "fight", mon: "slime", mini: true, name: "ลูกสไลม์ขวางทาง", look: { size: 0.55, filter: "hue-rotate(-95deg) saturate(1.15)", hide: ["crown"] },
+        { place: "bg_depart_crane", kind: "fight", mon: "slime", mini: true, name: "ลูกสไลม์ขวางทาง", look: { size: 0.55, filter: "hue-rotate(-95deg) saturate(1.15)", hide: ["crown"] },
           line: "ลูกสไลม์กลิ้งออกมาขวางทางเข้าเมือง", q: ["s1_flat_rest", "s1_flat_slide_stop"] }
       ] },
 
-    { id: "d_shop_sign", topic: "rope", bg: "slime", who: "mew", icon: "🪧", title: "ป้ายร้านเบี้ยวหน้ากิลด์",
+    { id: "d_shop_sign", topic: "rope", bg: "slime", place: "bg_guild_side", who: "mew", icon: "🪧", title: "ป้ายร้านเบี้ยวหน้ากิลด์",
       open: "ป้ายร้านแถวกิลด์ห้อยเบี้ยวหลายร้านเลยจ้ะ ช่วยป้าแขวนให้เรียบร้อยก่อนลูกค้ามานะ",
       win: "ป้ายทุกร้านห้อยตรงเป๊ะ ป้ามิวแอบยัดขนมใส่กระเป๋าให้หนึ่งห่อ",
       fail: "ป้ายยังเอียงนิด ๆ แต่ป้ามิวบอกว่า \"เดี๋ยวป้าจัดการต่อเองจ้ะ\"",
@@ -43,7 +49,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "shop_sign", line: "ร้านสุดท้าย: ลูกสไลม์ตัวหนึ่งแอบมาห้อยเล่นแทนป้าย!", q: ["s1_hang_2_sym"] }
       ] },
 
-    { id: "d_slime_swarm", topic: "rope", bg: "slime", who: "uncle_goat", icon: "🟢", title: "ไล่ฝูงลูกสไลม์ออกจากแปลงผัก",
+    { id: "d_slime_swarm", topic: "rope", bg: "slime", place: "bg_farm_veg", who: "uncle_goat", icon: "🟢", title: "ไล่ฝูงลูกสไลม์ออกจากแปลงผัก",
       open: "ลูกสไลม์ฝูงใหญ่กำลังกินแปลงผักกาดของข้า! ไล่พวกมันออกไปที",
       win: "ลูกสไลม์แตกฝูงหนีเข้าทุ่ง แปลงผักรอดแล้ว",
       fail: "ลูกสไลม์กลิ้งหนีไปเอง แต่ก็กินผักไปเกือบครึ่งแปลง",
@@ -54,7 +60,7 @@ window.DH.QUEST_DAYS = {
           line: "ที่เหลือหนีขึ้นไปห้อยตัวอยู่บนกิ่งไม้ข้างแปลง", q: ["s1_hang_1", "s1_hang_2_horiz", "s1_hang_2_sym"] }
       ] },
 
-    { id: "d_boss_slime", topic: "flat", bg: "slime", who: "brun", icon: "👑", title: "ปราบราชาสไลม์",
+    { id: "d_boss_slime", topic: "flat", bg: "slime", place: "bg_farm_veg", who: "brun", icon: "👑", title: "ปราบราชาสไลม์",
       open: "ราชาสไลม์ออกมาจากบึงเองแล้ว! ถ้าเราไม่หยุดมัน ทุ่งทั้งทุ่งจะกลายเป็นแอ่งเมือก",
       win: "ราชาสไลม์ถอยกลับลงบึง ทุ่งหญ้ากลับมาสงบอีกครั้ง",
       fail: "ราชาสไลม์ไหลกลับบึงไปเอง แต่ทิ้งแอ่งเมือกไว้ทั่วทุ่ง",
@@ -64,7 +70,7 @@ window.DH.QUEST_DAYS = {
         { kind: "fight", mon: "slime", boss: true, line: "ราชาสไลม์โกรธจัด พ่นก้อนเมือกใส่ทุกคน!", q: ["s1_hang_pull_left", "s1_move_spit"] }
       ] },
 
-    { id: "d_guild_storehouse", topic: "flat", bg: "slime", who: "mew", icon: "📦", title: "จัดโกดังกิลด์",
+    { id: "d_guild_storehouse", topic: "flat", bg: "slime", place: "bg_guild_store", who: "mew", icon: "📦", title: "จัดโกดังกิลด์",
       open: "ของในโกดังกิลด์รกไปหมดแล้วจ้ะ วันนี้ช่วยป้าขนหีบกับเลื่อนไปเข้าที่ทีนะ",
       win: "โกดังเป็นระเบียบ ป้ามิวหาของเจอทุกชิ้นในครั้งเดียว",
       fail: "ขนได้เกือบหมด เหลือหีบอีกใบที่ป้ามิวบอกว่าพรุ่งนี้ค่อยว่ากัน",
@@ -75,7 +81,7 @@ window.DH.QUEST_DAYS = {
       ] },
 
     // ------------------------------------------------------------ ป่าสนยามอัสดง (goblin)
-    { id: "d_squirrel_lift", topic: "rope", bg: "goblin", who: "squirrel_chief", icon: "🐿️", title: "ซ่อมลิฟต์หมู่บ้านกระรอก",
+    { id: "d_squirrel_lift", topic: "rope", bg: "goblin", place: "bg_tree_village", who: "squirrel_chief", icon: "🐿️", title: "ซ่อมลิฟต์หมู่บ้านกระรอก",
       open: "ก๊อบลินตัดเชือกลิฟต์ของหมู่บ้านเรา ชาวบ้านลงจากต้นไม้ไม่ได้เลย ช่วยพวกเราด้วย",
       win: "ลิฟต์ลังผักขึ้นลงได้อีกครั้ง ลูกกระรอกกระโดดโลดเต้นรอบตัวคุณ",
       fail: "ลิฟต์ใช้ได้แต่ยังโคลงเคลง ชาวบ้านกระรอกค่อย ๆ ปีนลงมาเอง",
@@ -84,7 +90,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "cage_wood", line: "ข้างลิฟต์มีกรงที่ก๊อบลินขังลูกกระรอกไว้", q: ["s2_cage_2rope_60_30"] }
       ] },
 
-    { id: "d_stolen_goods", topic: "rope", bg: "goblin", who: "cheche", icon: "🎒", title: "ทวงของที่ก๊อบลินขโมย",
+    { id: "d_stolen_goods", topic: "rope", bg: "goblin", place: "bg_forest_branch", who: "cheche", icon: "🎒", title: "ทวงของที่ก๊อบลินขโมย",
       open: "ก๊อบลินฉกกระสอบเสบียงกับหีบของข้าไป! เอาคืนมาได้ ข้ามีของตอบแทน",
       win: "ของของเชเชกลับมาครบ เชเชนับแล้วนับอีกด้วยรอยยิ้ม",
       fail: "ได้ของคืนมาบางส่วน เชเชถอนหายใจแต่ก็ยังขอบคุณ",
@@ -114,7 +120,7 @@ window.DH.QUEST_DAYS = {
       ] },
 
     // ------------------------------------------------------------ เทือกเขาหิมะ (fenrir)
-    { id: "d_supply_sled", topic: "incline", bg: "fenrir", who: "cheche", icon: "🛷", title: "ส่งเสบียงขึ้นเขา",
+    { id: "d_supply_sled", topic: "incline", bg: "fenrir", place: "bg_snow_path", who: "cheche", icon: "🛷", title: "ส่งเสบียงขึ้นเขา",
       open: "เลื่อนเสบียงเลื่อนนี้ต้องถึงจุดพักบนเขาก่อนพายุมา ข้าจ่ายงามแน่ ช่วยลากขึ้นไปที",
       win: "เลื่อนเสบียงถึงจุดพักทันก่อนพายุ ไฟในกองไฟลุกโชน",
       fail: "เลื่อนไปถึงช้าไปหน่อย เสบียงบางส่วนเปียกหิมะ",
@@ -128,12 +134,12 @@ window.DH.QUEST_DAYS = {
       win: "เจอหีบเดินทางของปาร์ตี้ดาบเงิน และแขวนตะเกียงนำทางไว้ตลอดทาง",
       fail: "ตามรอยได้บางส่วน หิมะกลบรอยเท้าไปเกือบหมด",
       scenes: [
-        { kind: "work", ob: "trunk", line: "หีบเดินทางของปาร์ตี้ดาบเงินกำลังไถลอยู่บนทะเลสาบน้ำแข็ง", q: ["s3_trunk_ice_slide"] },
+        { place: "bg_ice_lake", kind: "work", ob: "trunk", line: "หีบเดินทางของปาร์ตี้ดาบเงินกำลังไถลอยู่บนทะเลสาบน้ำแข็ง", q: ["s3_trunk_ice_slide"] },
         { kind: "work", ob: "trunk", line: "อีกใบค้างอยู่บนลาดหินมีมอส", q: ["s3_trunk_rough_rest"] },
         { kind: "work", ob: "lantern", line: "แขวนตะเกียงไว้ให้คนที่ตามมาเห็นทาง", q: ["s3_lantern_hang"] }
       ] },
 
-    { id: "d_snow_wolves", topic: "incline", bg: "fenrir", who: "brun", icon: "🐺", title: "ฝูงหมาป่าหิมะ",
+    { id: "d_snow_wolves", topic: "incline", bg: "fenrir", place: "bg_ice_lake", who: "brun", icon: "🐺", title: "ฝูงหมาป่าหิมะ",
       open: "ฝูงหมาป่าหิมะลงมาป่วนเชิงเขา มันดูหวาดกลัวพอ ๆ กับดุร้าย ไล่มันไปแต่อย่าทำร้ายเกินจำเป็น",
       win: "ฝูงหมาป่าหิมะถอยหนีขึ้นเขา เหมือนกำลังหนีอะไรบางอย่าง",
       fail: "หมาป่าหิมะวิ่งหนีกระเจิงไปเอง ทิ้งรอยเท้าขึ้นไปทางยอดเขา",
@@ -153,7 +159,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "boulder", line: "กองสุดท้าย: ก้อนหิมะยักษ์สองก้อนค้างอยู่บนลาด", q: ["s3_ws_37_sw"] }
       ] },
 
-    { id: "d_boss_fenrir", topic: "multi", bg: "fenrir", who: "brun", icon: "❄️", title: "เผชิญหน้าหมาป่าเฟนริล",
+    { id: "d_boss_fenrir", topic: "multi", bg: "fenrir", place: "bg_ice_lake", who: "brun", icon: "❄️", title: "เผชิญหน้าหมาป่าเฟนริล",
       open: "เฟนริลขวางทางขึ้นยอดเขาอยู่ มันไม่ได้อยากสู้หรอก มันกำลังหนีอะไรบางอย่าง แต่เราต้องผ่านไปให้ได้",
       win: "เฟนริลยอมถอยให้ แล้วเหลียวมองไปทางเหนืออย่างหวาดกลัว",
       fail: "เฟนริลกระโจนหนีไปเอง ทิ้งพายุหิมะไว้ข้างหลัง",
@@ -173,7 +179,7 @@ window.DH.QUEST_DAYS = {
       ] },
 
     // ------------------------------------------------------------ ป้อมออร์ค (orc)
-    { id: "d_mine_cart", topic: "decompose", bg: "orc", who: "cheche", icon: "⛏️", title: "หยุดรถเหมืองขนอาวุธ",
+    { id: "d_mine_cart", topic: "decompose", bg: "orc", place: "bg_mine_rails", who: "cheche", icon: "⛏️", title: "หยุดรถเหมืองขนอาวุธ",
       open: "รถเหมืองของออร์คขนอาวุธเข้าป้อมทุกคืน ข้ารู้ทางลัดไปดัก ไปด้วยกันไหม",
       win: "รถเหมืองขนอาวุธพังขวางราง ออร์คส่งอาวุธเข้าป้อมไม่ได้แล้ว",
       fail: "หยุดได้แค่บางคัน อาวุธบางส่วนยังหลุดเข้าป้อมไป",
@@ -182,7 +188,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "wooden_beam", line: "ลากคานไม้มาขวางรางไว้กันคันต่อไป", q: ["s4_dec_beam_steel_pull_53"] }
       ] },
 
-    { id: "d_fort_traps", topic: "decompose", bg: "orc", who: "brun", icon: "🔔", title: "ปลดกับดักในป้อม",
+    { id: "d_fort_traps", topic: "decompose", bg: "orc", place: "bg_fort_hall", who: "brun", icon: "🔔", title: "ปลดกับดักในป้อม",
       open: "ในป้อมมีระฆังเตือนภัยกับลูกตุ้มกับดักเต็มไปหมด ปลดมันก่อน แล้วพวกเราจะบุกได้",
       win: "ระฆังเงียบ ลูกตุ้มถูกรั้งไว้ ทางในป้อมเปิดโล่ง",
       fail: "ปลดกับดักได้ไม่หมด ต้องเดินอ้อมกันวุ่นวาย",
@@ -192,7 +198,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "anvil", line: "ทั่งตีเหล็กวางขวางทางลาดขึ้นหอคอย", q: ["s4_dec_anvil_inc_30"] }
       ] },
 
-    { id: "d_orc_guard", topic: "decompose", bg: "orc", who: "brun", icon: "👹", title: "ทหารยามออร์ค",
+    { id: "d_orc_guard", topic: "decompose", bg: "orc", place: "bg_fort_hall", who: "brun", icon: "👹", title: "ทหารยามออร์ค",
       open: "ทหารยามออร์คเฝ้าลานเครื่องยิงหินอยู่ ผ่านพวกมันไปให้ได้ก่อนมืด!",
       win: "ทหารยามออร์คล้มลง ประตูห้องจอมทัพแง้มออก",
       fail: "ทหารยามออร์ควิ่งเข้าไปรายงาน แต่ทิ้งลานไว้ไม่มีคนเฝ้า",
@@ -213,7 +219,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "iron_ball", line: "รางเหล็กที่ซ้อนถังดินปืนไว้", q: ["s4_b3_cyl_box"] }
       ] },
 
-    { id: "d_boss_orc", topic: "multi", bg: "orc", who: "brun", icon: "⚔️", title: "ดวลจอมทัพออร์ค",
+    { id: "d_boss_orc", topic: "multi", bg: "orc", place: "bg_fort_hall", who: "brun", icon: "⚔️", title: "ดวลจอมทัพออร์ค",
       open: "จอมทัพออร์คอยู่ในลานศึกแล้ว มันคือคนที่ขโมยไข่มังกรไป วันนี้เราจะหยุดมัน",
       win: "จอมทัพออร์คล้มลง และยอมบอกว่าไข่มังกรอยู่ที่ไหน",
       fail: "จอมทัพออร์คหนีลงทางลับ ทิ้งร่องรอยไปทางภูเขาไฟ",
@@ -232,7 +238,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "lava_rock", line: "หินลาวาก้อนใหญ่ขวางทางลงรัง", q: ["s5_lava_rock_push_up"] }
       ] },
 
-    { id: "d_hoard", topic: "decompose", bg: "dragon", who: "cheche", icon: "💎", title: "ขนสมบัติออกจากรัง",
+    { id: "d_hoard", topic: "decompose", bg: "dragon", place: "bg_lava_nest", who: "cheche", icon: "💎", title: "ขนสมบัติออกจากรัง",
       open: "สมบัติกับคริสตัลพวกนี้ต้องออกไปก่อนลาวาจะกลืน… ข้าไม่ได้โลภนะ ข้าห่วงสมบัติ!",
       win: "สมบัติปลอดภัยพ้นลาวา เชเชสัญญาว่าจะคืนให้แม่มังกรครึ่งหนึ่ง",
       fail: "ขนออกมาได้บางส่วน ที่เหลือจมหายไปในลาวา",
@@ -241,7 +247,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "crystal_shard", line: "คริสตัลก้อนยักษ์ไถลลงมาจากลาดออบซิเดียน", q: ["s5_dec_crystal_obsidian_53"] }
       ] },
 
-    { id: "d_egg_carrier", topic: "decompose", bg: "dragon", who: "brun", icon: "🥚", title: "หยุดออร์คหอบไข่มังกร",
+    { id: "d_egg_carrier", topic: "decompose", bg: "dragon", place: "bg_lava_nest", who: "brun", icon: "🥚", title: "หยุดออร์คหอบไข่มังกร",
       open: "ลูกน้องจอมทัพออร์คหอบกรงไข่มังกรวิ่งลงไปทางบ่อลาวา หยุดมันก่อนแม่มังกรจะคลั่งไปมากกว่านี้!",
       win: "ออร์คล้มลง แต่กรงไข่กลิ้งตกลงไปค้างเหนือบ่อลาวาพอดี…",
       fail: "ออร์คโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้ววิ่งหนี",
@@ -251,7 +257,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "dragon_egg", line: "ไข่มังกรหลุดจากกรง ค้างอยู่บนลาดหินพรุน", q: ["s5_egg_obsidian_push_horiz"] }
       ] },
 
-    { id: "d_boss_dragon", topic: "decompose", bg: "dragon", who: "silver_fox", icon: "🐉", title: "ทำให้แม่มังกรสงบ",
+    { id: "d_boss_dragon", topic: "decompose", bg: "dragon", place: "bg_lava_nest", who: "silver_fox", icon: "🐉", title: "ทำให้แม่มังกรสงบ",
       open: "แม่มังกรตื่นเต็มตัวแล้ว เราไม่ได้มาฆ่ามัน เรามาคืนไข่ให้ แต่ต้องรอดจากไฟของมันให้ได้ก่อน",
       win: "แม่มังกรได้ไข่คืน ไฟในดวงตาของมันค่อย ๆ มอดลง ภูเขาไฟกลับมาเงียบสงบ",
       fail: "แม่มังกรยังไม่ไว้ใจ แต่ยอมถอยกลับเข้ารังพร้อมไข่",

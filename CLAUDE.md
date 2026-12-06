@@ -37,7 +37,7 @@ Then read only what the request needs: `ARCHITECTURE.md` "Where do I edit…?" m
   A deploy is live when `classroom/host.html` on the site has the new `?v=` stamp.
 - Teacher: `/classroom/host.html` → "สร้างห้อง & รับรหัส". Student: a 2nd tab `/classroom/` → code → name →
   "✅ พร้อมแล้ว". Start needs at least 1 student.
-- Drive the teacher page with JS: click buttons by text (`ข้ามเรื่องเล่า`, `ข้ามคัตซีน`, `เริ่มข้อที่`,
+- Drive the teacher page with JS: click buttons by text (`ข้ามเรื่องเล่า`, `ข้ามคัตซีน`, `เริ่มข้อที่`, `ไปลงมือทำงาน`,
   `หมดเวลา เฉลยเลย`, `ไปฉากต่อสู้`, `ถัดไป`). Wrap `DH.HostGame.show` to keep the last view.
 - To see one battle on demand, call the original `show()` with a copied view (`phase: "BATTLE"`, a made-up
   `battle` object). In the pane, CSS animations may not advance: pause them and set `currentTime`, then screenshot.

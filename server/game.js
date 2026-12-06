@@ -16,6 +16,9 @@
 const { DH } = require("./shared");
 const T = require("./tactics");
 const S = require("./selfpaced");
+const fs = require("fs");
+const path = require("path");
+const BG_DIR = path.join(__dirname, "..", "assets", "bg");
 
 const LENGTHS = { short: [1, 1, 1, 2, 3], medium: null, long: [3, 3, 3, 4, 5] };
 const PACE = { normal: 1, slow: 1.5, untimed: 0 };
@@ -152,6 +155,19 @@ function initStage(room) {
 
 function zoneOf(monId) { return DH.STAGES.filter((st) => st.monsterId === monId)[0] || DH.STAGES[0]; }
 
+// A quest scene's own background (js/data/quest-days.js `place`): the picture once it is in assets/bg/ (.webp or .png),
+// else its stand-in, else "" (the zone background). Checked at each scene, so a new picture shows without a restart.
+function placeBg(place, dir) {
+  if (!place) return "";
+  dir = dir || BG_DIR;
+  const file = (name) => [".webp", ".png"].map((ext) => name + ext).filter((f) => fs.existsSync(path.join(dir, f)))[0];
+  const own = file(place);
+  if (own) return "assets/bg/" + own;
+  const alt = (DH.QUEST_DAYS.placeFallback || {})[place];
+  const sub = alt && file(alt);
+  return sub ? "assets/bg/" + sub : "";
+}
+
 function questFightFactor(room) {
   const s = room.settings;
   const row = s.opts && s.opts.cards ? QUEST_FIGHT_HP.cards : QUEST_FIGHT_HP.plain;
@@ -174,7 +190,7 @@ function initStep(room) {
   const maxHp = step.kind === "work"
     ? Math.round(count * zone.baseDmg * WORK_NEED * g.n)
     : Math.round(count * zone.baseDmg * questFightFactor(room) * g.n);
-  const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: zone.bg };
+  const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: placeBg(step.place) || zone.bg };
   g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
     g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false }, base);
@@ -902,4 +918,4 @@ function csv(room) {
 module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
-  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP };
+  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };
