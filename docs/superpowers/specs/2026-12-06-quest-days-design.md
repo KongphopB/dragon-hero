@@ -141,6 +141,51 @@ DH.QUEST_DAYS = {
 - Single-player quest rewards (card / heart / draft) are not used in quest days. Classroom keeps its own rule:
   tactic-card drafts after a won fight scene, as after a monster today.
 
+### Work-scene retries and hints  *(owner decided 2026-12-06; replaces "partly done" for single answers)*
+In a **work** scene a student must keep trying until the answer is right:
+| Wrong try | Phone shows (after submit only) | Pay for this question |
+|---|---|---|
+| 1st | "ยังไม่ถูก ลองเช็คดูเองอีกที" (no hint: check it yourself first) | 75% |
+| 2nd | a hint: the `tip` of the first mistake code (`DH.MISTAKE_META`) | 50% |
+| 3rd | a clearer hint: that mistake's `label` | 25% |
+| 4th | let go: "ไปดูเฉลยพร้อมเพื่อนนะ" | 0 |
+- Hints come from what the grader found in **this submitted answer**, and never give the answer: no angle, no
+  direction value, no full force list.
+- Time up = let go as well. The class never waits for one student.
+- The scene can still end "partly done" (work points not full); the story goes on.
+- Mastery and the CSV export use the **first** try, plus the number of tries. *(my call: keeps "mastery vs fluke"
+  honest.)*
+
+### Fight scenes  *(owner: "same as now")*
+One answer per question, exactly today's classroom tactic rules (`server/tactics.js`):
+- A slow or wrong answer deals less damage, so the monster may survive the scene.
+- A student below half right is hit and loses heart(s), unless a shield, fortress or knight guards them.
+- Hearts never heal by themselves, only by a heal card or the priest's ultimate.
+- At 0 hearts a student is exhausted (half damage). There is no game over.
+- *(my calls)* Hearts carry across every day of one lesson. A new lesson starts with full hearts, because students may
+  change devices and an exhausted start feels bad. The owner may later want injuries to carry across lessons with
+  a "hospital" item in the shop.
+
+## Phase 2: quest pay, hint cards and the shop  *(owner decided 2026-12-06; after quest days ship)*
+- **Pay.** Each quest pays coins per question (*my call*: 10 coins a question, so a 3-question quest pays 30 at most).
+  - A work question pays 100 / 75 / 50 / 25 / 0% by the number of wrong tries (table above).
+  - A fight question pays 100% when fully right, 75% when half right or more, and 0 below half. *(my call)*
+  - Pay is shown at the reveal and summed on the `DAY_END` card ("ค่าจ้างวันนี้"), never before a submit.
+- **Wallet.** Kept on the student's own device (localStorage, like the character). It is credited once per room
+  and day, so a reconnect can't pay twice. Losing a device loses the coins; that's accepted, because coins only
+  buy cosmetics and hints.
+- **Hint cards.** Bought in the shop and usable **any time during a question, before submitting**. A hint card
+  costs no pay.
+  - Its hints come from the **question itself, never from the student's arrows**, so it can't tell right from
+    wrong before a submit.
+  - The hints get clearer with each card: 1st card "วัตถุนี้มีแรงทั้งหมด N แรง", 2nd card the force names
+    ("มีแรง W, N และ T"), 3rd card the topic's principle tip. A card never gives directions or angles.
+  - Hint cards work in work scenes and fight scenes alike. *(my call)*
+  - Price: below the pay a hint saves, but not so cheap that every question gets one; tune in play tests.
+- **Shop.** On the phone, before a game and on the summary: cosmetics (the avatar catalog with prices) and hint
+  cards. Achievement unlocks (`js/core/unlocks.js`) stay as they are. The look is a design task.
+- Phase 2 gets its own plan once quest days are live.
+
 ## Left to the builder (implementation plan decides)
 - Exact phase names and the view fields' shapes; how the step list is stored on `g`.
 - How party mode and tactic cards behave per scene (keep current rules per question; cards still drafted after

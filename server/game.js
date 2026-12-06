@@ -29,10 +29,15 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
 // ---------------------------------------------------------------- questions
 // The room's questions: the teacher's own pack if they brought one, else a built-in pack.
+// Draft questions (waiting for the owner's physics check) never reach a room.
 function packQuestions(room) {
-  if (room.customPack) return room.customPack.questions;
-  const p = (DH.PACKS || []).filter((x) => x.id === room.settings.pack)[0] || (DH.PACKS || [])[0];
-  return p ? p.questions : DH.QUESTIONS;
+  let list;
+  if (room.customPack) list = room.customPack.questions;
+  else {
+    const p = (DH.PACKS || []).filter((x) => x.id === room.settings.pack)[0] || (DH.PACKS || [])[0];
+    list = p ? p.questions : DH.QUESTIONS;
+  }
+  return list.filter((q) => !q.draft);
 }
 
 // What phones may see while answering: no answer key, no explanation.

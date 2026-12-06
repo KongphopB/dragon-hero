@@ -180,6 +180,7 @@ async function main() {
     await tacticsTest();
     await selfPacedTest();
     await packsTest();
+    await questDaysTest();
     await partyTest();
   } catch (e) {
     failures++;
@@ -604,6 +605,27 @@ async function packsTest() {
   const r2 = await h2.wait((m) => m.t === "room");
   ok(r2.settings.pack === "std_all", "a missing teacher pack falls back to the standard pack");
   h2.send({ t: "host:close" });
+}
+
+// Quest days (Task 2): the room keeps a clean day plan; drafts never reach a room.
+async function questDaysTest() {
+  console.log("Quest days");
+  const G = require("./game");
+  const mk = async (settings) => {
+    const h = client(); await h.ready;
+    h.send({ t: "host:create", settings });
+    const r = await h.wait((m) => m.t === "room");
+    h.send({ t: "host:close" });
+    return r.settings;
+  };
+  const a = await mk({ mode: "sync", days: ["d_shop_sign", "bogus", "d_shop_sign"], dayStart: 7 });
+  ok(JSON.stringify(a.days) === JSON.stringify(["d_shop_sign"]) && a.dayStart === 7, "a sync room keeps known quest days once each, and the day to start from");
+  const b = await mk({ mode: "self", days: ["d_shop_sign"] });
+  ok(Array.isArray(b.days) && b.days.length === 0, "a self-paced room has no quest days");
+  const c = await mk({ mode: "sync", dayStart: -3 });
+  ok(c.dayStart === 1 && c.days.length === 0, "a bad start day becomes day 1; no days means the classic run");
+  const fake = { settings: {}, customPack: { questions: [{ id: "x1", draft: true }, { id: "x2" }] } };
+  ok(G.packQuestions(fake).length === 1 && G.packQuestions(fake)[0].id === "x2", "draft questions never reach a room");
 }
 
 // Party mode + Lone Wolf rules (T4): lobby actions, job effects, downed/refill, avg ranking, 240-q balance sim.

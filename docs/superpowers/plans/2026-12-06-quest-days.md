@@ -10,7 +10,10 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-06-quest-days-design.md`
 
-**Out of this plan (follow-ups):** more quests with **new** `dq_` questions and the owner's draft-review preview (its own plan, needs the owner's physics check); quests can be added to `js/data/quest-days.js` at any time; the teacher quest editor; self-paced mode and single-player.
+**Spec changes 2026-12-06:** work-scene retries with hints, fight-scene rules stay as they are today, and Phase 2
+(pay / hint cards / shop) were added to the spec. Task 3 carries the retries.
+
+**Out of this plan (follow-ups):** Phase 2 of the spec (quest pay, wallet, hint cards, shop: its own plan once quest days are live); more quests with **new** `dq_` questions and the owner's draft-review preview (its own plan, needs the owner's physics check); quests can be added to `js/data/quest-days.js` at any time; the teacher quest editor; self-paced mode and single-player.
 
 ## Global Constraints
 - Single-player must still run from `file://`: data and helpers are classic scripts on `window.DH`; no `import`/`fetch` of local files.
@@ -108,6 +111,9 @@
   - `v.sceneResult` (`"done"` | `"partial"`) in `SCENE_DONE`.
   - `monsterView` adds `work`, `ob`, `mini` (and `look` when set). For work targets `id = "task"`, `sprite = ""` (clients resolve `DH.PROP_SPRITES[ob]`).
   - New phases: `DAY_START`, `DAY_END`, `SCENE_DONE`.
+  - Work-scene retries: each answer entry gets `tries` (wrong submits before the final one) and `first` (the first
+    try's `res`). The phone view during `QUESTION` carries `retry = { tries, text }` after a wrong submit in a work
+    scene. Phase 2 reads `tries` to compute pay.
 
 Behaviour (classic mode untouched — build `g.steps` from `DH.STAGES` there and keep every branch below behind `g.quest`):
 - `newGame`: `g.quest = days.length > 0`; `g.steps = DH.QuestDays.steps(days)`; `perStage = steps.map(s => s.qids.length)`; `g.dayResults = []` (per day: scenes cleared / total).
@@ -118,6 +124,20 @@ Behaviour (classic mode untouched — build `g.steps` from `DH.STAGES` there and
 - `next` from `MON_DEFEAT` / `SCENE_DONE` (quest mode): day's last scene → `DAY_END`, else next step + `encounter`. From `DAY_END`: more steps → next step + `DAY_START`, else `rank` + `FINAL`.
 - `DAY_END.result` = `"win"` if every scene of that day ended with `hp <= 0`, else `"partial"`.
 - `buildBattle`: when `g.monster.work`, `ults = []` and `meteor = 0`.
+- **Work-scene retries** (spec "Work-scene retries and hints"), in `answer()` before the answer is stored, next to the
+  existing `T.wantsRetry` branch. When `g.monster.work` and the answer is not fully right (`res.acc < 0.999`) and the
+  student has fewer than 3 earlier wrong tries on this question:
+  - count the try in `g.tries` (a per-question `Map` of player id to count) and keep the first `res`;
+  - don't store the answer; send the phone its view with `retry`:
+    - after the 1st wrong try: `"ยังไม่ถูก ลองเช็คดูเองอีกที"`;
+    - after the 2nd: `DH.MISTAKE_META[res.codes[0]].tip`;
+    - after the 3rd: `DH.MISTAKE_META[res.codes[0]].label`;
+    - when there's no code, fall back to the 1st-try text.
+  - The 4th wrong try is stored like any answer: the student is let go and waits for the reveal.
+  - Time up works as today.
+  - Fight scenes never retry (only the existing retry card).
+  - The stored answer gets `tries` and `first`. Mastery, the CSV and the class stats use `first`; damage and work
+    points use the final answer.
 
 - [ ] **Step 1: Write the failing test** `questDaysTest()` part 2: room `{ mode: "sync", length: "short", days: ["d_shop_sign", "d_veg_cart"], dayStart: 3, opts: { autoNext: false } }`, 3 bots at speed 0.05 plus one real student answering with the key (reuse `keyPlace` pattern from `gameTest`). Drive `host:next` until `SUMMARY` and assert:
   - first game phase is `DAY_START` with `day.n === 1`, `day.of === 2`, `day.no === 3`, `day.quest.id === "d_shop_sign"`, `monster.work === true`, `monster.ob === "shop_sign"`;
@@ -126,6 +146,10 @@ Behaviour (classic mode untouched — build `g.steps` from `DH.STAGES` there and
   - every `BATTLE` view during day 1 has `battle.ults.length === 0` and `!battle.meteor`;
   - every view from `DAY_START` to `FINAL` has `day` set and `day.scene.total === 3`;
   - a phone view in `DAY_START` also carries `day` and `monster.work`;
+  - retries: in a work scene the real student first sends an empty answer → a phone view with
+    `retry.text === "ยังไม่ถูก ลองเช็คดูเองอีกที"` and no `answered` message; a 2nd empty answer → `retry.text`
+    is a `MISTAKE_META` tip; then the key → `answered`, and the reveal's entry for that student has `tries === 2`;
+    in the fight scene a wrong answer is stored at once (no `retry`);
   - partial work scene: in a second short room with `days: ["d_shop_sign"]` where nobody answers, the phases after each `BATTLE` are `SCENE_DONE` (`sceneResult === "partial"`), then `DAY_END` with `day.result === "partial"`, then `FINAL`.
 - [ ] **Step 2: Run** `node server/test.js` — expected FAIL (first phase is `INTRO`).
 - [ ] **Step 3: Implement** the behaviour above in `server/game.js`.
@@ -149,6 +173,8 @@ Copy (Thai, fixed by this plan):
 - `SCENE_DONE`: done → "✅ ผ่านฉากนี้แล้ว!" ; partial → "😅 ทำได้บางส่วน ไปต่อกันเถอะ" + `day.scene.line` of the next scene is not shown (no spoilers).
 - `DAY_END`: "🌙 จบวันที่ {no}" + `win` or `fail` line + (more days) "พรุ่งนี้มีเควสใหม่รออยู่" / (last day) "จบคาบนี้แล้ว".
 - Work target HP label: "แต้มงาน" instead of "HP"; phone `rankCard` keeps "ดาเมจสะสม" (score is unchanged).
+- Phone `QUESTION` with `retry`: keep the student's arrows on the board, show `retry.text` in a box above the
+  send button ("💡" before a hint, none before the 1st-try text), and let them send again.
 
 - [ ] **Step 1: Write the failing tests** (string checks on file text, like the T59 checks): `days.js` registers `DH.HostGame.scene("DAY_START"`, `"DAY_END"`, `"SCENE_DONE"`; `play/game.js` has `DAY_START:`, `DAY_END:`, `SCENE_DONE:`; both `story.js` and `play/scene.js` contain `PROP_SPRITES[`; `host.html` loads `host/days.js`.
 - [ ] **Step 2: Run** `node tests/lab.test.js` — expected FAIL.
