@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T62 — Game profile picture / icon (logo polish) — DONE — 2026-12-06
+- Changed: `assets/brand/share-1200x630.png`, `handoff/UPDATES.md`
+- Tests: npm test → all passed (server + lab + mastery); stamp: 0 stamp changes, 2 pre-existing warnings (`js/*/quest-days.js`)
+- Checked: n/a in browser (verified zoomed fantasy logo closeup & `share-1200x630.png` composition in scratch preview)
+- Decisions: Upgraded `share-1200x630.png` title (`400×210` crisp `3×` pixel grid over the `5×` background) to ornate chiseled metallic-gold & fiery-crimson fantasy serif lettering with horned wing-flares + golden flanking filigree, replaced `O` in `DRAGON` with a fierce horned reptilian dragon skull (`#fde047`/`#ef4444` eyes, curved gold horns, fangs, dark center cavity), and framed `[ FBD QUEST ]` with 4-way colored FBD force arrows (`↑` green, `↓` blue, `←` gold, `→` red)
+- Questions for lead: none (waiting for owner review at STOP)
+- Commit: committed locally on wip/guild-update ("T62: Fantasy logo with dragon skull O and 4-way FBD arrows")
+
 ### T62 — Game profile picture / icon — DONE — 2026-12-06
 - Created: `assets/brand/icon-1024.png` (1024×1024 master), `assets/brand/icon-512.png` (512×512), `assets/brand/icon-180.png` (180×180 apple-touch-icon), `assets/brand/icon-32.png` (32×32 favicon), `assets/brand/share-1200x630.png` (1200×630 wide OG share card with `DRAGON HERO` + `FBD QUEST` pixel title)
 - Changed: `index.html`, `classroom/{index,host,play}.html` (`<head>` icon, apple-touch-icon, `og:title`, `og:image` relative tags only), `tests/lab.test.js`, `handoff/{TASKS,UPDATES}.md`
