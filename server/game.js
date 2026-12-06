@@ -24,6 +24,12 @@ const REVEAL_AUTO_MS = 10000;
 const BATTLE_MS = 8000;
 const HP_FACTOR = 1.50;           // class HP factor (T16/T30 real-bot tuning with crit)
 const FIGHTERS = 3;               // heroes on the battlefield in a fight (the rest of the class isn't drawn)
+// Quest days. A work scene counts who got the job right, in the zone's damage units: right at once = 1,
+// right after a retry = 0.7, never = 0; the job is done when the class averages WORK_NEED a head.
+const WORK_PTS = { first: 1, retry: 0.7 };
+const WORK_NEED = 0.6;
+// A quest fight's HP factor by room setting (cards on/off x timed/untimed): a typical class wins ~3 in 4.
+const QUEST_FIGHT_HP = { cards: { timed: 1.5, untimed: 1.4 }, plain: { timed: 1.25, untimed: 1.15 } };
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -146,6 +152,18 @@ function initStage(room) {
 
 function zoneOf(monId) { return DH.STAGES.filter((st) => st.monsterId === monId)[0] || DH.STAGES[0]; }
 
+function questFightFactor(room) {
+  const s = room.settings;
+  const row = s.opts && s.opts.cards ? QUEST_FIGHT_HP.cards : QUEST_FIGHT_HP.plain;
+  return s.pace === "untimed" ? row.untimed : row.timed;
+}
+
+// One student's work points (a work scene): right is what counts, not speed, cards or the clock.
+function workPoints(m, a) {
+  if (a.res.acc < 0.999) return 0;
+  return Math.round(m.baseDmg * (a.tries ? WORK_PTS.retry : WORK_PTS.first));
+}
+
 // Quest days: one scene of one day. The quest's zone sets the background and the damage scale.
 function initStep(room) {
   const g = room.game;
@@ -153,8 +171,9 @@ function initStep(room) {
   const qd = DH.QuestDays.quest(step.questId);
   const zone = zoneOf(step.bg);
   const count = step.qids.length;
-  const paceAdj = room.settings.pace === "untimed" ? 0.92 : 1;
-  const maxHp = Math.round(count * zone.baseDmg * HP_FACTOR * paceAdj * g.n);
+  const maxHp = step.kind === "work"
+    ? Math.round(count * zone.baseDmg * WORK_NEED * g.n)
+    : Math.round(count * zone.baseDmg * questFightFactor(room) * g.n);
   const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: zone.bg };
   g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
@@ -374,6 +393,7 @@ function reveal(room) {
       return;
     }
     a.dmg = tac ? a.dmg + (a.meteor || 0) : scoreAnswer(g, p, a);
+    if (m.work) { a.dmg = workPoints(m, a); a.crit = false; a.meteor = 0; }
     p.lastStreakBroken = tac ? ((p.tac && p.tac.streakBroken) || 0) : (a.streakBroken || 0);
   });
   ready.forEach((p) => {
@@ -882,4 +902,4 @@ function csv(room) {
 module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
-  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR };
+  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP };

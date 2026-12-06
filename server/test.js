@@ -181,6 +181,7 @@ async function main() {
     await selfPacedTest();
     await packsTest();
     await questDaysTest();
+    questBalanceTest();
     await soloRulesTest();
   } catch (e) {
     failures++;
@@ -736,6 +737,86 @@ async function questDaysTest() {
     "unfinished work scenes are partly done, the day ends partly done, then the final board (" + seen2.join(" ") + ")");
   h2.send({ t: "host:close" });
 }
+
+// Quest-day balance: a work scene counts who got it right (not speed, cards or the clock); quest fights are
+// winnable for a typical class whatever the room settings.
+function questBalanceTest() {
+  console.log("Quest balance");
+  const G = require("./game");
+  const T = require("./tactics");
+  const mkRoom = (n, settings) => {
+    const players = new Map(); const jobs = ["warrior", "archer", "mage", "knight", "priest"];
+    for (let i = 0; i < n; i++) players.set("b" + i, { id: "b" + i, name: "B" + i, job: jobs[i % 5], look: {}, ready: true, bot: true, sock: null, skill: 0.35 + Math.random() * 0.6 });
+    return { settings: Object.assign({ cls: "sim", mode: "sync", length: "short", pace: "normal", opts: { cards: false, hideWrong: true, autoNext: false } }, settings),
+      phase: "LOBBY", players, botSpeed: 1, broadcastGame() {}, pushProgress() {}, pushDraft() {} };
+  };
+  const toQuestion = (r) => { for (let i = 0; i < 6 && r.phase !== "QUESTION"; i++) G.next(r); r.game.botTimers.forEach(clearTimeout); r.game.botTimers = []; };
+  const wrongPlace = { all: {} };
+
+  // --- work points: right at once = baseDmg, right after a retry = 70%, never right = 0; the scene needs 60% a head
+  [false, true].forEach((cards) => {
+    const r = mkRoom(3, { days: ["d_shop_sign"], opts: { cards, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const g = r.game, m = g.monster, [p0, p1, p2] = [...r.players.values()];
+    ok(m.work && m.maxHp === Math.round(3 * 0.6 * m.baseDmg), "a work scene needs 60% of a right answer per student (cards " + cards + ")");
+    G.answer(r, p0, { qn: g.qNum, place: G.botPlace(g.q, 1) });
+    G.answer(r, p1, { qn: g.qNum, place: wrongPlace });
+    G.answer(r, p1, { qn: g.qNum, place: G.botPlace(g.q, 1) });
+    g.botTimers.forEach(clearTimeout); g.botTimers = [];
+    g.answers.get(p0.id).remRatio = 0;          // slow but right: speed must not matter
+    G.next(r);                                   // -> REVEAL (p2 never answered)
+    const d0 = g.answers.get(p0.id).dmg, d1 = g.answers.get(p1.id).dmg;
+    ok(d0 === m.baseDmg && d1 === Math.round(0.7 * m.baseDmg) && !g.answers.get(p0.id).crit,
+      "work points: right at once " + d0 + ", right after a retry " + d1 + " (cards " + cards + ")");
+    ok(g.battle.total === d0 + d1, "the work bar moves by the work points only");
+    G.stop(r);
+  });
+
+  // --- the class sim: every quest, 20 students of mixed skill, every room setting
+  const sim = (pace, cards, games) => {
+    const all = DH_Q().map((q) => q.id);
+    let wd = 0, wn = 0, fd = 0, fn = 0;
+    for (let gm = 0; gm < games; gm++) {
+      for (let ch = 0; ch < all.length; ch += 5) {
+        const r = mkRoom(20, { pace, days: all.slice(ch, ch + 5), opts: { cards, hideWrong: true, autoNext: false } });
+        G.start(r);
+        for (let safety = 0; r.phase !== "SUMMARY" && safety < 600; safety++) {
+          const g = r.game;
+          if (r.phase === "QUESTION") {
+            g.botTimers.forEach(clearTimeout); g.botTimers = [];
+            const limit = g.timeTotal ? g.timeTotal * 1000 : 60000;
+            r.players.forEach((p) => {
+              if (g.tactics) T.botTurn(r, p);
+              let delay = (0.15 + Math.random() * 0.6) * limit;
+              for (let t = 0; t < 5 && !g.answers.has(p.id); t++) {
+                G.answer(r, p, { qn: g.qNum, place: G.botPlace(g.q, Math.min(1, p.skill + t * 0.15)) });
+                g.botTimers.forEach(clearTimeout); g.botTimers = [];
+                delay += 0.08 * limit;
+              }
+              const a = g.answers.get(p.id);
+              if (a) { a.remRatio = g.timeTotal ? Math.max(0, 1 - delay / limit) : 0.4; a.secs = delay / 1000; }
+            });
+          }
+          if (r.phase === "MON_DEFEAT") r.players.forEach((p) => { if (p.draft) T.pickDraft(r, p, p.draft[0]); });
+          G.next(r);
+        }
+        r.game.steps.forEach((st, i) => {
+          const done = r.game.sceneResults[i] === "done";
+          if (st.kind === "work") { wn++; wd += done; } else { fn++; fd += done; }
+        });
+        G.stop(r);
+      }
+    }
+    return { work: Math.round(100 * wd / wn), fight: Math.round(100 * fd / fn) };
+  };
+  [["normal", false], ["normal", true], ["untimed", false], ["untimed", true]].forEach(([pace, cards]) => {
+    const s = sim(pace, cards, 4);
+    console.log(`    quest sim (${pace}, cards ${cards ? "on" : "off"}, 20 bots): work done ${s.work}%, fights won ${s.fight}%`);
+    ok(s.work >= 85, `a typical class finishes its work scenes (${s.work}%, ${pace}, cards ${cards})`);
+    ok(s.fight >= 60 && s.fight <= 90, `a typical class wins most quest fights, not all (${s.fight}%, ${pace}, cards ${cards})`);
+  });
+}
+function DH_Q() { return require("./shared").DH.QUEST_DAYS.quests; }
 
 // Solo rules: names, telemetry, monster sweeps, no lastStand, half answers, crits, real-bot balance.
 async function soloRulesTest() {
