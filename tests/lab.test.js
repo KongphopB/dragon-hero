@@ -1171,5 +1171,43 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T60: classroom/css/host-game.css overrides .magic-circle, .magic-burst, and .flash under #hgRoot .impact-fx for teacher screen only");
   });
 
+// ------------------------------------------------------------------ Quest days (plan 2026-12-06, Task 1)
+suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/data/stages.js", "js/data/quest-days.js", "js/core/quest-days.js"], (DH) => {
+  const QD = DH.QuestDays, data = DH.QUEST_DAYS;
+  const qids = new Set(DH.QUESTIONS.map((q) => q.id));
+  const topicIds = data.topics.map((t) => t.id);
+  const stageMons = DH.STAGES.map((s) => s.monsterId);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const bad = data.quests.filter((q) => !(topicIds.indexOf(q.topic) >= 0 && stageMons.indexOf(q.bg) >= 0 && q.scenes.length >= 1
+    && q.scenes.every((s) => s.q.length >= 1 && s.q.every((id) => qids.has(id)) && typeof s.line === "string" && s.line.length > 0
+      && (s.kind === "work" ? !!s.ob : s.kind === "fight" && !!s.mon))));
+  ok(bad.length === 0, "every quest has a known topic and bg, and every scene has a line, known questions and an object or monster" + (bad.length ? " (bad: " + bad.map((q) => q.id).join(", ") + ")" : ""));
+  ok(same(topicIds.slice().sort(), ["decompose", "flat", "incline", "multi", "rope"]), "the 5 topics are the bank's own topic ids");
+  ok(data.quests.length >= 20, "the first library has at least 20 quests (" + data.quests.length + ")");
+  ok(new Set(data.quests.map((q) => q.id)).size === data.quests.length, "no quest id repeats");
+  const perTopic = topicIds.map((t) => data.quests.filter((q) => q.topic === t).length);
+  ok(perTopic.every((n) => n >= 3), "every topic has at least 3 quests (" + topicIds.map((t, i) => t + " " + perTopic[i]).join(", ") + ")");
+  ok(data.quests.filter((q) => q.scenes.every((s) => s.kind === "work")).length >= 5, "at least 5 quests have no monster at all");
+  ok(QD.quest("d_shop_sign").scenes.every((s) => s.kind === "work") && QD.quest("nope") === null, "d_shop_sign is a day with no monster; unknown ids give null");
+
+  ok(same(QD.cleanDays(["d_veg_cart", "nope", "d_veg_cart", "d_shop_sign"], DH.QUESTIONS), ["d_veg_cart", "d_shop_sign"]), "cleanDays drops unknown and repeated ids, keeps order");
+  ok(QD.cleanDays(data.quests.slice(0, 7).map((q) => q.id), DH.QUESTIONS).length === 5, "cleanDays keeps at most 5 days");
+  data.quests.push(Object.assign({}, QD.quest("d_shop_sign"), { id: "d_draft_test", draft: true }));
+  data.quests.push(Object.assign({}, QD.quest("d_shop_sign"), { id: "d_draft_q_test", scenes: [{ kind: "work", ob: "shop_sign", line: "x", q: ["no_such_q"] }] }));
+  ok(same(QD.cleanDays(["d_draft_test", "d_draft_q_test", "d_shop_sign"], DH.QUESTIONS), ["d_shop_sign"]), "cleanDays drops draft quests and quests with a missing question");
+  ok(same(QD.cleanDays(["d_shop_sign"], DH.QUESTIONS.map((q) => q.id === "s1_sign_1rope" ? Object.assign({}, q, { draft: true }) : q)), []), "cleanDays drops a quest that uses a draft question");
+  data.quests.splice(-2, 2);
+
+  const st = QD.steps(["d_veg_cart", "d_shop_sign"]);
+  ok(st.length === 6 && st[0].day === 1 && st[3].day === 2 && st[3].sceneIdx === 0 && st[3].sceneTotal === 3 && st[2].kind === "fight",
+    "steps flattens days into scenes with day, scene index and kind");
+  ok(same(st[0].qids, QD.quest("d_veg_cart").scenes[0].q) && st[0].questId === "d_veg_cart" && st[0].ob === "veg_cart" && st[0].bg === "slime",
+    "a step carries its questions, quest id, object and background");
+
+  ok(same(QD.recordProgress(null, ["a", "b"]), { day: 2, done: ["a", "b"] }), "recordProgress starts from day 0");
+  ok(same(QD.recordProgress({ day: 2, done: ["a"] }, ["a", "c"]), { day: 4, done: ["a", "c"] }), "recordProgress adds days and keeps done ids unique, first-seen order");
+  ok(QD.estimateSecs(["d_shop_sign"], 30) === 3 * 30 + 3 * 25 + 20, "estimateSecs = questions x secs + 25 s a scene + 20 s a day");
+});
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

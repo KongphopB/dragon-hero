@@ -14,6 +14,8 @@ const FILES = [
   "js/data/mistakes.js",
   "js/data/stages.js",
   "js/data/questions.js",
+  "js/data/quest-days.js",         // quest days: the quest library
+  "js/core/quest-days.js",
   "js/core/grading.js",
   "js/core/adaptive.js",
   "js/core/mastery.js",
