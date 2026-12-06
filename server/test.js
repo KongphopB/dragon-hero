@@ -626,6 +626,103 @@ async function questDaysTest() {
   ok(c.dayStart === 1 && c.days.length === 0, "a bad start day becomes day 1; no days means the classic run");
   const fake = { settings: {}, customPack: { questions: [{ id: "x1", draft: true }, { id: "x2" }] } };
   ok(G.packQuestions(fake).length === 1 && G.packQuestions(fake)[0].id === "x2", "draft questions never reach a room");
+
+  // --- part 2: the server plays two days (Task 3)
+  const { DH } = require("./shared");
+  const keyPlace = (qid) => {
+    const q = DH.QUESTIONS.find((x) => x.id === qid);
+    const mk = (list) => list.reduce((o, e) => { const a2 = Array.isArray(e[1]) ? e[1][0] : e[1]; o[e[0]] = o[e[0]] === undefined ? a2 : [].concat(o[e[0]], a2); return o; }, {});
+    return Array.isArray(q.ex) ? { all: mk(q.ex) } : Object.keys(q.ex).reduce((o, v) => { o[v] = mk(q.ex[v]); return o; }, {});
+  };
+  const host = client(); await host.ready;
+  host.send({ t: "host:create", settings: { cls: "days", mode: "sync", length: "short", pace: "untimed", days: ["d_shop_sign", "d_veg_cart"], dayStart: 3, opts: { autoNext: false } } });
+  const room = await host.wait((m) => m.t === "room");
+  const kid = client(); await kid.ready;
+  kid.send({ t: "join", code: room.code });
+  await kid.wait((m) => m.t === "joined");
+  kid.send({ t: "char", name: "ทดสอบวัน", job: "mage", look: LOOK });
+  await host.wait((m) => m.t === "lobby" && m.players.length === 1);
+  host.send({ t: "host:bots", n: 3 });
+  await host.next((m) => m.t === "lobby" && m.players.length === 4);
+  host.send({ t: "host:botspeed", speed: 0.05 });
+  host.send({ t: "host:start" });
+  const first = await host.wait((m) => m.t === "game", 5000);
+  ok(first.phase === "DAY_START" && first.day && first.day.n === 1 && first.day.of === 2 && first.day.no === 3 && first.day.quest.id === "d_shop_sign" &&
+    first.monster.work === true && first.monster.ob === "shop_sign", "a quest-day game opens on the morning of day 3 with the shop sign (no monster)");
+  const kd = await kid.wait((m) => m.t === "game" && m.phase === "DAY_START");
+  ok(!!kd.day && kd.monster.work === true, "the phone gets the day and the work target too");
+
+  const phases = [first.phase], qids = [];
+  let phase = first.phase, dayOk = true, ultsOk = true, retryOk = false, fightNoRetry = false, sawFightQ = false;
+  for (let step = 0; step < 80 && phase !== "SUMMARY"; step++) {
+    host.send({ t: "host:next" });
+    const v = await host.next((m) => m.t === "game" && m.phase !== phase, 15000);
+    phase = v.phase; phases.push(phase);
+    if (phase !== "FINAL" && phase !== "SUMMARY" && !(v.day && v.day.scene && v.day.scene.total === 3)) dayOk = false;
+    if (phase === "BATTLE" && v.day.n === 1 && (v.battle.ults.length || v.battle.meteor)) ultsOk = false;
+    if (phase === "QUESTION") {
+      qids.push(v.q.id);
+      if (qids.length === 1) {
+        kid.msgs = [];
+        kid.send({ t: "answer", qn: v.qNum, place: { all: {} } });
+        const r1 = await kid.wait((m) => m.t === "game" && m.phase === "QUESTION" && m.retry && m.retry.tries === 1);
+        kid.send({ t: "answer", qn: v.qNum, place: { all: {} } });
+        const r2 = await kid.wait((m) => m.t === "game" && m.phase === "QUESTION" && m.retry && m.retry.tries === 2);
+        const noAnswered = !kid.msgs.some((m) => m.t === "answered");
+        kid.send({ t: "answer", qn: v.qNum, place: keyPlace(v.q.id) });
+        await kid.wait((m) => m.t === "answered");
+        const rv = await kid.wait((m) => m.t === "game" && m.phase === "REVEAL", 10000);
+        retryOk = r1.retry.text === "ยังไม่ถูก ลองเช็คดูเองอีกที" && Object.keys(DH.MISTAKE_META).some((c) => DH.MISTAKE_META[c].tip === r2.retry.text) &&
+          noAnswered && rv.mine && rv.mine.tries === 2;
+      } else if (v.monster && !v.monster.work && !sawFightQ) {
+        sawFightQ = true;
+        kid.msgs = [];
+        kid.send({ t: "answer", qn: v.qNum, place: { all: {} } });
+        await kid.wait((m) => m.t === "answered");
+        fightNoRetry = !kid.msgs.some((m) => m.retry);
+      } else {
+        kid.send({ t: "answer", qn: v.qNum, place: keyPlace(v.q.id) });
+      }
+      await host.wait((m) => m.t === "game" && m.phase === "REVEAL" && m.qNum === v.qNum, 15000);
+      phase = "REVEAL"; phases.push(phase);
+    }
+  }
+  ok(retryOk, "a wrong work answer comes back to retry: no hint first, a mistake tip on the 2nd try, tries counted");
+  ok(fightNoRetry, "a wrong fight answer is stored at once (no retry)");
+  ok(qids.join() === "s1_sign_1rope,s1_sign_2rope_sym,s1_hang_2_sym,s1_cart_goo_pull,s1_cart_dirt_push,s1_flat_rest,s1_flat_slide_stop",
+    "questions come in the quests' own order (" + qids.join() + ")");
+  ok(!phases.some((p) => ["INTRO", "MON_ESCAPE", "DEFEAT", "VICTORY"].indexOf(p) >= 0), "quest days never show the prologue, an escape, defeat or victory");
+  ok(phases.filter((p) => p === "DAY_END").length === 2, "each day ends with an end-of-day card");
+  const md = phases.indexOf("MON_DEFEAT");
+  ok(md < 0 || phases[md + 1] === "DAY_END", "a won last fight goes to the end of the day");
+  ok(dayOk, "every view from morning to the last day carries the day and scene");
+  ok(ultsOk, "no ultimate or meteor in a work scene");
+  ok(phase === "SUMMARY", "the quest-day game reaches the summary");
+  host.send({ t: "host:close" });
+
+  // --- a work scene nobody answers: partly done, the story goes on
+  const h2 = client(); await h2.ready;
+  h2.send({ t: "host:create", settings: { cls: "days2", mode: "sync", pace: "untimed", days: ["d_shop_sign"], opts: { autoNext: false } } });
+  const room2 = await h2.wait((m) => m.t === "room");
+  const k2 = client(); await k2.ready;
+  k2.send({ t: "join", code: room2.code });
+  await k2.wait((m) => m.t === "joined");
+  k2.send({ t: "char", name: "เงียบ", job: "knight", look: LOOK });
+  await h2.wait((m) => m.t === "lobby" && m.players.length === 1);
+  h2.send({ t: "host:start" });
+  let ph2 = (await h2.wait((m) => m.t === "game")).phase;
+  const seen2 = [];
+  let partialOk = true, dayEnd = null;
+  for (let step = 0; step < 40 && ph2 !== "FINAL"; step++) {
+    h2.send({ t: "host:next" });
+    const v = await h2.next((m) => m.t === "game" && m.phase !== ph2, 15000);
+    ph2 = v.phase; seen2.push(ph2);
+    if (ph2 === "SCENE_DONE" && v.sceneResult !== "partial") partialOk = false;
+    if (ph2 === "DAY_END") dayEnd = v.day;
+  }
+  ok(partialOk && seen2.filter((p) => p === "SCENE_DONE").length === 2 && dayEnd && dayEnd.result === "partial" && ph2 === "FINAL",
+    "unfinished work scenes are partly done, the day ends partly done, then the final board (" + seen2.join(" ") + ")");
+  h2.send({ t: "host:close" });
 }
 
 // Party mode + Lone Wolf rules (T4): lobby actions, job effects, downed/refill, avg ranking, 240-q balance sim.

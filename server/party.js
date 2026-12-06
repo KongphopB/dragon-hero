@@ -284,8 +284,9 @@ function apply(room, ready, prevStreaks) {
   if (!ps) return null;
 
   const events = [];
-  const sweep = isSweep(g.qInStage || 0, g.monster && g.monster.count);
-  const stageDmg = stageDmgFor(g.stageIdx || 0);
+  const noMonster = !!(g.monster && g.monster.work);   // quest days: a work scene has no monster to hit back
+  const sweep = !noMonster && isSweep(g.qInStage || 0, g.monster && g.monster.count);
+  const stageDmg = noMonster ? 0 : stageDmgFor(g.stageIdx || 0);
 
   // 1. Evaluate each party's active members & Team Rush combo first so combo scales this question's damage.
   const partyMeta = new Map();

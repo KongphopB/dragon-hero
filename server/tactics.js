@@ -150,6 +150,7 @@ function xrayHint(q) {
 function useUltimate(room, p, msg) {
   const t = turnOf(room, p);
   if (!t || msg.qn !== t.qn || t.answered || p.ultArmed || p.ult < DH.ULT_MAX) return false;
+  if (!room.game.self && room.game.monster && room.game.monster.work) return false;   // quest days: ultimates only in fights
   p.ultArmed = true;
   p.ult = 0;
   if (p.job === "priest") {
@@ -177,7 +178,7 @@ function resolveRound(room, ready) {
   const m = g.monster;
   const intent = g.intent;
   const partyMode = PT.isActive(room);
-  const sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+  const sweep = !m.work && PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   const baseMiss = PT.stageDmgFor(g.stageIdx || 0);
   const out = { sweep, effect: null, heartsLost: 0, stolen: 0, cards: {}, ults: [], meteor: 0 };
 
@@ -206,7 +207,7 @@ function resolveRound(room, ready) {
     const acc = a ? a.res.acc : 0;
     const full = acc >= 0.999, half = acc >= 0.5;
     let protectedBy = null, lost = 0;
-    if (!half) {
+    if (!half && !m.work) {                          // a work scene (quest days) has no monster to hit back
       if (p.armed === "shield") protectedBy = "shield";
       else if (p.fortress > 0) { p.fortress--; protectedBy = "fortress"; }
       else if (!partyMode && p.job === "knight" && !p.knightUsed) { p.knightUsed = true; protectedBy = "knight"; }
@@ -224,7 +225,7 @@ function resolveRound(room, ready) {
     if (full) p.streak = prevStreak + 1;
     else if (!protectedBy) p.streak = 0;
     const streakBroken = prevStreak >= 2 && p.streak === 0 ? prevStreak : 0;
-    if (intent === "steal" && !half && !protectedBy && p.cards.length) {
+    if (intent === "steal" && !half && !protectedBy && !m.work && p.cards.length) {
       p.tac.stolen = p.cards.splice(Math.floor(Math.random() * p.cards.length), 1)[0];
       out.stolen++;
     }

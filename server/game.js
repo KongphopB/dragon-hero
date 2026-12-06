@@ -3,6 +3,9 @@
 //   INTRO -> ENCOUNTER -> QUESTION -> REVEAL -> BATTLE -> BOARD -> QUESTION ...
 //                                                       \-> MON_DEFEAT / MON_ESCAPE -> ENCOUNTER (next stage)
 //   boss stage ends in VICTORY / DEFEAT -> FINAL (podium) -> SUMMARY (class mistakes, CSV)
+// Quest days (room setting "days", sync only) walk the teacher's quests scene by scene instead:
+//   DAY_START -> ENCOUNTER -> QUESTION ... -> SCENE_DONE / MON_DEFEAT -> next scene ... -> DAY_END -> next day ... -> FINAL
+// A work scene has no monster (a progress bar of work points) and lets a wrong answer try again with hints.
 // Room setting mode "self" runs selfpaced.js instead (each student plays their own whole run at their own pace).
 // With tactics on (room setting "cards"), tactics.js adds monster intents, cards, hearts,
 // ultimates, the class shield and the card reward after each monster.
@@ -81,7 +84,9 @@ function cleanMeta(msg) {
 // ---------------------------------------------------------------- game object
 function newGame(room) {
   const s = room.settings;
-  const per = LENGTHS[s.length] || DH.STAGES.map((st) => st.count);
+  const days = s.mode === "sync" && Array.isArray(s.days) ? s.days : [];
+  const steps = days.length ? DH.QuestDays.steps(days) : null;
+  const per = steps ? steps.map((st) => st.qids.length) : (LENGTHS[s.length] || DH.STAGES.map((st) => st.count));
   const players = [...room.players.values()].filter((p) => p.ready);
   players.forEach((p) => {
     p.score = 0; p.streak = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
@@ -110,7 +115,17 @@ function newGame(room) {
     result: null,
     defeatFate: Math.random() < 0.5 ? "burn" : "eat",
     battle: null,
-    reveal: null
+    reveal: null,
+    // quest days
+    quest: !!steps,
+    steps: steps || [],
+    stepIdx: 0,
+    dayStart: s.dayStart || 1,
+    sceneResults: [],       // per step: "done" | "partial"
+    sceneResult: null,
+    dayResult: null,
+    tries: new Map(),       // work scenes: player id -> wrong tries on this question
+    firstRes: new Map()     // player id -> the first try's grade
   };
 }
 
@@ -126,6 +141,34 @@ function initStage(room) {
     id: st.monsterId, name: st.name, subtitle: st.subtitle, bg: st.bg, sprite: st.sprite,
     hp: maxHp, maxHp, isBoss: !!st.isBoss, phase: 1, count, baseDmg: st.baseDmg, stage: st.stage
   };
+  g.qInStage = 0;
+  if (g.tactics) T.newStage(room);
+  if (g.partyState) PT.newStage(room);
+}
+
+function zoneOf(monId) { return DH.STAGES.filter((st) => st.monsterId === monId)[0] || DH.STAGES[0]; }
+
+// Quest days: one scene of one day. The quest's zone sets the background and the damage scale.
+function initStep(room) {
+  const g = room.game;
+  const step = g.steps[g.stepIdx];
+  const qd = DH.QuestDays.quest(step.questId);
+  const zone = zoneOf(step.bg);
+  const count = step.qids.length;
+  const mult = g.partyState ? PARTY_HP_FACTOR : 1;
+  const paceAdj = room.settings.pace === "untimed" ? 0.92 : 1;
+  const maxHp = Math.round(count * zone.baseDmg * HP_FACTOR * mult * paceAdj * g.n);
+  const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: zone.bg };
+  g.stageIdx = zone.stage - 1;              // tactics and party scale their hits by the zone
+  if (step.kind === "work") {
+    g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false }, base);
+  } else {
+    const mon = zoneOf(step.mon);
+    g.monster = Object.assign({
+      id: mon.monsterId, name: step.name || mon.name, subtitle: step.boss ? mon.subtitle : step.line, sprite: mon.sprite,
+      mini: !step.boss, look: step.look || null, isBoss: !!step.boss
+    }, base);
+  }
   g.qInStage = 0;
   if (g.tactics) T.newStage(room);
   if (g.partyState) PT.newStage(room);
@@ -159,6 +202,7 @@ function start(room) {
   room.game = newGame(room);
   if (room.settings.mode === "self") return S.start(room);
   if (PT.isActive(room)) PT.setupGame(room);
+  if (room.game.quest) { initStep(room); return setPhase(room, "DAY_START"); }
   initStage(room);
   setPhase(room, "INTRO", INTRO_MS, () => encounter(room));
 }
@@ -169,27 +213,37 @@ function encounter(room) {
 
 function startQuestion(room) {
   const g = room.game;
-  const st = DH.STAGES[g.stageIdx];
-  const all = packQuestions(room);
-  let pool = all.filter((q) => q.stage === st.stage);
-  if (!pool.length) {
-    // pack has nothing for this stage: take the nearest stage it does have
-    const stages = [...new Set(all.map((q) => q.stage))].sort((a, b) => Math.abs(a - st.stage) - Math.abs(b - st.stage));
-    pool = all.filter((q) => q.stage === stages[0]);
+  if (g.quest) {
+    // quest days: the scene's own questions, in the author's order
+    const qid = g.steps[g.stepIdx].qids[g.qInStage];
+    g.q = DH.QUESTIONS.filter((q) => q.id === qid)[0];
+    g.focus = null;
+  } else {
+    const st = DH.STAGES[g.stageIdx];
+    const all = packQuestions(room);
+    let pool = all.filter((q) => q.stage === st.stage);
+    if (!pool.length) {
+      // pack has nothing for this stage: take the nearest stage it does have
+      const stages = [...new Set(all.map((q) => q.stage))].sort((a, b) => Math.abs(a - st.stage) - Math.abs(b - st.stage));
+      pool = all.filter((q) => q.stage === stages[0]);
+    }
+    const nextQ = g.qInStage + 1;
+    const sweepNext = PT.isSweep(nextQ, g.monster && g.monster.count);
+    const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
+    const picked = DH.Adaptive.pick(pool, g.usedQids, g.classMistakes, { tier });
+    g.q = picked.q;
+    g.focus = picked.focusCode;
   }
-  const nextQ = g.qInStage + 1;
-  const sweepNext = PT.isSweep(nextQ, g.monster && g.monster.count);
-  const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
-  const picked = DH.Adaptive.pick(pool, g.usedQids, g.classMistakes, { tier });
-  g.q = picked.q;
-  g.focus = picked.focusCode;
   g.usedQids.push(g.q.id);
   g.qInStage++;
   g.qNum++;
   g.answers = new Map();
+  g.tries = new Map();
+  g.firstRes = new Map();
+  room.players.forEach((p) => { p.workRetry = null; });
   if (g.tactics) {
     room.players.forEach((p) => { if (p.ready) T.resetTurn(p); });
-    g.intent = T.rollIntent(g, room);
+    g.intent = g.monster.work ? null : T.rollIntent(g, room);   // no monster, no monster move
   }
   const mult = PACE[room.settings.pace];
   g.timeTotal = mult ? Math.round((g.q.tm || 25) * mult) : 0;
@@ -207,18 +261,49 @@ function answer(room, p, msg) {
   const place = cleanPlace(msg.place);
   const t = now();
   const res = DH.Grading.gradeAnswer(g.q, place);
-  if (g.tactics && T.wantsRetry(g, p, res)) {
+  if (g.monster.work && res.acc < 0.999) {
+    // work scene: try again until right; no hint after the 1st miss, mistake hints after that, let go after the 4th
+    if (!g.firstRes.has(p.id)) g.firstRes.set(p.id, res);
+    const n = g.tries.get(p.id) || 0;
+    if (n < WORK_TRIES - 1) {
+      g.tries.set(p.id, n + 1);
+      p.workRetry = { tries: n + 1, text: retryText(n + 1, res) };
+      if (p.bot) {
+        const qn = g.qNum;
+        g.botTimers.push(setTimeout(() => {
+          if (room.phase === "QUESTION" && g.qNum === qn) answer(room, p, { qn, place: botPlace(g.q, p.skill) });
+        }, (300 + Math.random() * 900) * (room.botSpeed || 1)));
+      }
+      if (p.sock) p.sock.sendJson(playerView(room, p));
+      return;
+    }
+    p.workRetry = { tries: n, text: "ไปดูเฉลยพร้อมเพื่อนนะ", letGo: true };
+  }
+  if (g.tactics && !g.monster.work && T.wantsRetry(g, p, res)) {
     if (p.sock) p.sock.sendJson(playerView(room, p));
     return;
   }
   const remRatio = g.timeTotal ? Math.max(0, Math.min(1, (g.endsAt - t) / (g.timeTotal * 1000))) : 0.4;
   const meta = cleanMeta(msg);
-  g.answers.set(p.id, { place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs });
+  g.answers.set(p.id, {
+    place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs,
+    tries: (g.tries && g.tries.get(p.id)) || 0, first: (g.firstRes && g.firstRes.get(p.id)) || null
+  });
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
   // Everyone who is here has answered: no need to wait for the clock.
   const waiting = [...room.players.values()].filter((x) => x.ready && (x.bot || x.sock) && !g.answers.has(x.id));
   if (!waiting.length) setTimeout(() => { if (room.phase === "QUESTION" && g.qNum === msg.qn) reveal(room); }, 600);
+}
+
+// A work scene's message after wrong try n (n = 1..3): check it yourself first, then the mistake's tip, then its name.
+const WORK_TRIES = 4;
+const FIRST_MISS = "ยังไม่ถูก ลองเช็คดูเองอีกที";
+function retryText(n, res) {
+  const meta = DH.MISTAKE_META[(res.codes || [])[0]];
+  if (n === 2 && meta && meta.tip) return meta.tip;
+  if (n === 3 && meta && meta.label) return meta.label;
+  return FIRST_MISS;
 }
 
 function scoreAnswer(g, p, a) {
@@ -307,32 +392,35 @@ function reveal(room) {
       return;
     }
     const dmg = a.dmg;
+    // mastery and class stats use the first try (a work scene may retry); damage uses the final answer
+    const r0 = a.first || a.res;
     p.lastDmg = dmg;
     p.lastRes = a;
     p.score += dmg;
     p.answered++;
-    p.accSum += a.res.acc;
-    if (a.res.acc >= 0.999) { p.correct++; full++; } else if (a.res.acc >= 0.5) part++; else wrong++;
+    p.accSum += r0.acc;
+    if (r0.acc >= 0.999) { p.correct++; full++; } else if (r0.acc >= 0.5) part++; else wrong++;
     if (a.crit) { p.crits = (p.crits || 0) + 1; crits++; }
-    accSum += a.res.acc;
+    accSum += r0.acc;
     total += dmg;
-    a.res.codes.forEach((c) => {
+    r0.codes.forEach((c) => {
       p.mistakes[c] = (p.mistakes[c] || 0) + 1;
       g.classMistakes[c] = (g.classMistakes[c] || 0) + 1;
       codeCount[c] = (codeCount[c] || 0) + 1;
     });
     const ts = g.topicStats[g.q.topic] = g.topicStats[g.q.topic] || { ok: 0, total: 0 };
     ts.total++;
-    if (a.res.acc >= 0.999) ts.ok++;
+    if (r0.acc >= 0.999) ts.ok++;
     p.log = p.log || [];
     p.log.push({
       n: p.log.length + 1,
       qid: g.q.id,
       stage: m.stage,
       topic: g.q.topic || "general",
-      codes: a.res.codes.slice(),
-      acc: a.res.acc,
-      ok: a.res.acc >= 0.5,
+      codes: r0.codes.slice(),
+      acc: r0.acc,
+      ok: r0.acc >= 0.5,
+      tries: a.tries || 0,
       crit: !!a.crit,
       ms: Math.max(0, Math.round((a.secs || 0) * 1000)),
       firstMs: a.firstMs != null ? a.firstMs : null,
@@ -389,7 +477,7 @@ function buildBattle(room, total, tac) {
   const out = {
     attackers: hitters.map((r) => card(r, true)).concat(missers.map((r) => card(r, false))), total,
     effect: tac ? tac.effect : null, intent: room.game.intent,
-    ults: tac ? tac.ults : [], meteor: tac ? tac.meteor : 0
+    ults: tac && !g.monster.work ? tac.ults : [], meteor: tac && !g.monster.work ? tac.meteor : 0   // no ultimates on a work target
   };
   if (ps) out.teamWaves = PT.buildTeamWaves(room);
   return out;
@@ -420,6 +508,7 @@ function battle(room) {
 function afterBattle(room) {
   const g = room.game;
   const m = g.monster;
+  if (g.quest) return afterScene(room);
   if (m.hp <= 0) {
     if (m.isBoss) { g.result = "win"; return setPhase(room, "VICTORY"); }
     if (g.tactics) {
@@ -435,6 +524,43 @@ function afterBattle(room) {
     return setPhase(room, "MON_ESCAPE");
   }
   setPhase(room, "BOARD");
+}
+
+// Quest days: a scene ends when its target is done or its questions are used up. Never an escape or a defeat.
+function afterScene(room) {
+  const g = room.game;
+  const m = g.monster;
+  if (m.hp > 0 && g.qInStage < m.count) return setPhase(room, "BOARD");
+  g.sceneResults[g.stepIdx] = m.hp <= 0 ? "done" : "partial";
+  if (m.hp <= 0 && !m.work) {
+    // hearts don't heal by themselves in quest days (no stage-clear heal): only cards do
+    if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
+    return setPhase(room, "MON_DEFEAT");
+  }
+  if (lastOfDay(g)) return endDay(room);
+  g.sceneResult = g.sceneResults[g.stepIdx];
+  setPhase(room, "SCENE_DONE");
+}
+
+function lastOfDay(g) { const st = g.steps[g.stepIdx]; return st.sceneIdx === st.sceneTotal - 1; }
+
+function endDay(room) {
+  const g = room.game;
+  if (g.tactics) T.closeDrafts(room);
+  const day = g.steps[g.stepIdx].day;
+  g.dayResult = g.steps.every((st, i) => st.day !== day || g.sceneResults[i] === "done") ? "win" : "partial";
+  setPhase(room, "DAY_END");
+}
+
+function nextStep(room, phase) {
+  const g = room.game;
+  if (g.tactics) T.closeDrafts(room);
+  g.stepIdx++;
+  g.sceneResult = null;
+  g.dayResult = null;
+  initStep(room);
+  if (phase === "DAY_START") setPhase(room, "DAY_START");
+  else encounter(room);
 }
 
 function nextStage(room) {
@@ -458,6 +584,18 @@ function rank(room) {
 function next(room) {
   const ph = room.phase;
   if (ph === "SELF") return S.endNow(room);
+  const g = room.game;
+  if (g && g.quest) {
+    if (ph === "DAY_START") return encounter(room);
+    if (ph === "MON_DEFEAT") return lastOfDay(g) ? endDay(room) : nextStep(room);
+    if (ph === "SCENE_DONE") return nextStep(room);
+    if (ph === "DAY_END") {
+      if (g.stepIdx + 1 < g.steps.length) return nextStep(room, "DAY_START");
+      g.result = "days";
+      rank(room);
+      return setPhase(room, "FINAL");
+    }
+  }
   if (ph === "INTRO") return encounter(room);
   if (ph === "ENCOUNTER" || ph === "BOARD") return startQuestion(room);
   if (ph === "QUESTION") return reveal(room);
@@ -541,7 +679,26 @@ function act(room, p, msg) {
 
 // ---------------------------------------------------------------- views
 function monsterView(m) {
-  return m && { id: m.id, stage: m.stage, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
+  if (!m) return m;
+  const v = { id: m.id, stage: m.stage, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
+  if (m.work) { v.work = true; v.ob = m.ob; }      // quest days: an object to work on (clients draw DH.PROP_SPRITES[ob])
+  if (m.mini) v.mini = true;
+  if (m.look) v.look = m.look;
+  return v;
+}
+
+// Quest days: where the class is in the day plan.
+function dayView(room) {
+  const g = room.game;
+  const st = g.steps[g.stepIdx];
+  const qd = DH.QuestDays.quest(st.questId);
+  const v = {
+    n: st.day, of: g.steps[g.steps.length - 1].day, no: g.dayStart + st.day - 1,
+    quest: { id: qd.id, icon: qd.icon, title: qd.title, who: qd.who, open: qd.open, win: qd.win, fail: qd.fail },
+    scene: { idx: st.sceneIdx, total: st.sceneTotal, kind: st.kind, line: st.line }
+  };
+  if (room.phase === "DAY_END") v.result = g.dayResult;
+  return v;
 }
 
 // Current standings without re-ranking (rank() runs once per battle so the up/down arrows survive).
@@ -598,7 +755,7 @@ function hostView(room) {
     v.intent = T.intentInfo(g);
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (g.tactics && ph === "MON_DEFEAT") v.drafts = T.draftProgress(room);
   if (ph === "QUESTION" || ph === "REVEAL") {
@@ -618,6 +775,7 @@ function hostView(room) {
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
   if (ph === "SUMMARY") v.summary = summary(room);
+  if (g.quest) { v.day = dayView(room); if (ph === "SCENE_DONE") v.sceneResult = g.sceneResult; }
   return v;
 }
 
@@ -663,7 +821,7 @@ function playerView(room, p) {
     if (ph === "MON_DEFEAT") { v.draft = p.draft; v.draftPicked = p.draftPicked; }
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (ph === "QUESTION") {
     v.q = publicQuestion(g.q);
@@ -671,13 +829,14 @@ function playerView(room, p) {
     v.endsAt = g.endsAt;
     v.answered = g.answers.has(p.id);
     v.count = g.answers.size;
+    if (p.workRetry) v.retry = p.workRetry;
   }
   if (ph === "REVEAL") {
     const a = g.answers.get(p.id);
     v.q = g.q;
     v.mine = a ? {
       place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0,
-      crit: !!a.crit, secs: Math.round(a.secs * 10) / 10
+      crit: !!a.crit, secs: Math.round(a.secs * 10) / 10, tries: a.tries || 0
     } : null;
     v.classAcc = g.reveal.avgAcc;
   }
@@ -692,6 +851,7 @@ function playerView(room, p) {
     v.healed = g.battle.healed;
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
+  if (g.quest) { v.day = dayView(room); if (ph === "SCENE_DONE") v.sceneResult = g.sceneResult; }
   if (ph === "BATTLE" || ph === "BOARD") {
     v.lastDmg = p.lastDmg || 0;
     v.inBattle = ph === "BATTLE" && g.battle.attackers.some((x) => x.id === p.id);
