@@ -101,7 +101,35 @@
 
   // Front-view layers, bottom to top (look already normalised). Shared by the DOM avatar and the
   // battle stage (js/stage/hero.js). walk: has walk frames; blink: the blink overlay; weapon: swings.
+  // v4 heroes use the new hand-held weapon (hero_weapon_<job>_<id>, tools/heroes) when its picture exists.
+  function heroWeaponKey(look, job) {
+    var k = "hero_" + weaponKey(look, job);
+    return DH.AvatarColor.has(k) ? k : "";
+  }
+
+  // Where a v4 hero's weapon swings from: the hand point of the new bodies (DH.HEROES.hand, 64x64 grid).
+  function heroGrip(job) {
+    var h = (DH.HEROES && DH.HEROES.hand) || [43.5, 43];
+    return (h[0] / 64 * 100).toFixed(2) + "% " + (h[1] / 64 * 100).toFixed(2) + "%";
+  }
+
+  // v4 heroes (head + body pieces): shadow, [old weapon back], body, head, weapon. No walk frames or blink yet.
+  function heroLayers(look, job) {
+    var hw = heroWeaponKey(look, job), wKey = hw || weaponKey(look, job), L = [];
+    function add(name, cls, extra) {
+      if (!name || !DH.AvatarColor.has(name)) return;
+      L.push(Object.assign({ name: name, cls: cls }, extra || {}));
+    }
+    add("hero_shadow", "lyr-shadow");
+    if (!hw) add(wKey + "_back", "px-bob lyr-torso");
+    add("hero_body_" + look.body, "px-bob lyr-torso");
+    add("hero_head_" + look.head, "px-bob lyr-head");
+    add(wKey, "px-bob lyr-weapon", { weapon: true });
+    return L;
+  }
+
   function frontLayers(look, job) {
+    if (look.v === 4) return heroLayers(look, job);
     var wKey = weaponKey(look, job), L = [];
     var isAnimalHead = !!(look.head && look.head !== "human");
     var isFrog = look.head === "frog", isOwl = look.head === "owl";
@@ -162,8 +190,9 @@
     var wTier = (DH.Combat && opts.streak != null) ? (" wt-" + DH.Combat.weaponTier(opts.streak)) : "";
     var wCrack = opts.streakBroken ? " is-wt-crack" : "";
     var cls = "avatar-stack race-" + race + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
-    var grip = "transform-origin:" + (GRIP[job] || "60% 70%");
-    var wKey = weaponKey(look, job);
+    var hw = look.v === 4 ? heroWeaponKey(look, job) : "";
+    var grip = "transform-origin:" + (hw ? heroGrip(job) : (GRIP[job] || "60% 70%"));
+    var wKey = hw || weaponKey(look, job);
 
     function walkLayer(base, p, c, role) {
       if (!opts.walking || !DH.AvatarColor.has(base + "_s1")) return img(base, p, c, "", role);
@@ -173,7 +202,11 @@
     }
 
     var html = '<div class="' + cls + '"><div class="av-scale">';
-    if (opts.backView) {
+    if (opts.backView && look.v === 4) {
+      // No back pictures yet: the front pieces, weapon behind (spec: back view uses the front picture).
+      if (!opts.noWeapon) html += img(wKey, pal, "px-bob lyr-weapon", grip);
+      heroLayers(look, job).forEach(function (l) { if (!l.weapon && l.name !== wKey + "_back") html += img(l.name, pal, l.cls, ""); });
+    } else if (opts.backView) {
       var isPointBack = look.coat === "point";
       var ptRole = isPointBack ? "coat2skin" : undefined;
       var overOutfitBack = look.markings === "belly" || look.markings === "socks" || look.markings === "chest_v";

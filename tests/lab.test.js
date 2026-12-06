@@ -1369,5 +1369,42 @@ suite("Game profile icon & share card (T62)", [], () => {
   }), "T62: index.html and classroom/{index,host,play}.html link assets/brand/icon-32.png, icon-180.png, and og tags with relative paths");
 });
 
+// ------------------------------------------------------------------ Hero redesign spike: v4 look (head + body)
+suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js"], (DH) => {
+  const A = DH.AVATAR;
+  const v3look = { v: 3, hair: "ponytail", outfit: "knight", hat: "1", acc: "cape", ears: "elf" };
+  const v3before = ["acc_cape", "weapon_warrior_sword_back", "hair_ponytail_behind", "body", "outfit_knight", "eyes_normal", "eyes_normal_blink", "mouth_smile", "blush", "acc_cape_front", "hair_ponytail", "ears_elf", "hat_1", "weapon_warrior_sword"];
+  const savedHeroes = DH.HEROES, savedHas = DH.AvatarColor.has;
+  DH.HEROES = { heads: ["a", "b"], bodies: [{ id: "a", job: "warrior" }, { id: "b", job: "archer" }] };
+  DH.AvatarColor.has = (n) => /^hero_/.test(n) || savedHas(n);
+  try {
+    const k = A.normalize({ v: 4, head: "b", body: "a" }, "warrior");
+    const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
+    ok(k.v === 4 && k.head === "b" && k.body === "a" && [k.skin, k.hairColor, k.main, k.trim].every(isHex),
+      "Heroes v4: normalize keeps v4 head/body and fills colours with hex strings");
+    const z = A.normalize({ v: 4, head: "zzz", body: "zzz" }, "warrior");
+    ok(z.head === "a" && z.body === "a", "Heroes v4: unknown head/body falls back to the first one");
+    const names = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior").map((l) => l.name);
+    ok(names[0] === "hero_shadow" && names.indexOf("hero_body_a") > 0 && names.indexOf("hero_body_a") < names.indexOf("hero_head_b")
+      && names[names.length - 1] === "hero_weapon_warrior_sword" && !names.some((n) => /_back$/.test(n)),
+      "Heroes v4: layers = shadow, body, head, then the new hand-held weapon on top, no old back piece (" + names.join(",") + ")");
+    DH.HEROES.hand = [43.5, 43];
+    ok(DH.Avatar.render({ v: 4, head: "b", body: "a" }, "warrior", {}).includes("transform-origin:67.97% 67.19%"),
+      "Heroes v4: the new weapon swings from the hand (DH.HEROES.hand)");
+    DH.AvatarColor.has = (n) => (/^hero_/.test(n) && !/^hero_weapon_/.test(n)) || savedHas(n);
+    const old = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior").map((l) => l.name);
+    ok(old[old.length - 1] === "weapon_warrior_sword", "Heroes v4: with no new weapon picture yet, the old weapon is used");
+    ok(JSON.stringify(DH.Avatar.layers(v3look, "warrior").map((l) => l.name)) === JSON.stringify(v3before),
+      "Heroes v4: a v3 look still gives exactly the same layers");
+  } finally {
+    DH.HEROES = savedHeroes; DH.AvatarColor.has = savedHas;
+  }
+  ok(["index.html", "preview.html", "stage-lab.html"].every((pg) => {
+    const h = fs.readFileSync(path.join(ROOT, pg), "utf8");
+    const a = h.indexOf("js/data/avatar-sprites.js"), b = h.indexOf("js/data/hero-sprites.js"), c = h.indexOf("js/ui/avatar-color.js");
+    return a >= 0 && b > a && c > b;
+  }), "Heroes v4: index/preview/stage-lab load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
+});
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

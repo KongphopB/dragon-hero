@@ -312,6 +312,23 @@ window.DH.AVATAR.normalize = function (look, job) {
   var cleanSlot = function (v, dflt) { return v === "none" ? "" : (v == null ? dflt : String(v)); };
 
   look = look || {};
+  if (look.v === 4) {
+    // Hero redesign: one head + one body piece from js/data/hero-sprites.js (DH.HEROES).
+    var H = window.DH.HEROES || { heads: [], bodies: [] };
+    var heads = H.heads || [], bodies = (H.bodies || []).map(function (b) { return b.id; });
+    var pick = function (v, list) { return list.indexOf(v) >= 0 ? v : (list[0] || String(v || "")); };
+    return {
+      v: 4,
+      head: pick(look.head, heads),
+      body: pick(look.body, bodies),
+      skin: A.cleanHex(look.skin, dSkin, P.skin),
+      hairColor: A.cleanHex(look.hairColor, dHair, P.hair),
+      eyeColor: A.cleanHex(look.eyeColor, dEye, P.eye),
+      main: A.cleanHex(look.main, dMain, P.cloth),
+      trim: A.cleanHex(look.trim, dTrim, P.cloth),
+      weapons: (look.weapons && typeof look.weapons === "object") ? Object.assign({}, look.weapons) : {}
+    };
+  }
   if (look.v === 3) {
     var main3 = A.cleanHex(look.main, dMain, P.cloth);
     var trim3 = A.cleanHex(look.trim, dTrim, P.cloth);
