@@ -17,9 +17,10 @@
 
   // The monster rig from single-player; its image paths are relative to the game root.
   // A work target (quest days) is a prop: its picture is a data URL in DH.PROP_SPRITES.
-  function monster(m, anim) {
+  // inner: markup inside a work target's slot (the work crew); extraStyle: the slot's style.
+  function monster(m, anim, extraStyle, inner) {
     var src = m.work ? ((DH.PROP_SPRITES && DH.PROP_SPRITES[m.ob]) || "") : "../" + m.sprite;
-    var html = DH.Screens.monsterHtml(Object.assign({}, m, { sprite: src }), anim || "anim-mon-idle");
+    var html = DH.Screens.monsterHtml(Object.assign({}, m, { sprite: src }), anim || "anim-mon-idle", extraStyle, inner);
     return html.replace(/src="assets\//g, 'src="../assets/');
   }
 
@@ -50,10 +51,10 @@
       (o.impact || "") + (o.fx || "") +
       '<div class="actors-row">' +
         (o.projectile ? '<span class="proj proj-' + esc(me.job) + ' wt-' + wTier + '"></span>' : '') +
-        '<div class="actor-unit ' + (o.heroAnim || "") + '">' + (o.pop || "") +
+        '<div class="actor-unit ' + (o.heroAnim || "") + '"' + (o.crew ? ' style="visibility:hidden"' : '') + '>' + (o.pop || "") +
           DH.Avatar.render(me.look, me.job, { walking: !!o.walking, streak: streak, streakBroken: !!o.streakBroken }) +
           '<div class="actor-tag">' + esc(me.name) + stBadge + '</div></div>' +
-        monster(m, o.monAnim) +
+        monster(m, o.monAnim, o.crew && o.crew.side === "R" ? "margin-right:54px" : "", o.crew ? o.crewHtml : "") +
       '</div>' +
     '</div>';
   }
@@ -64,20 +65,26 @@
     var style = DH.Avatar.attackStyle(me.job);
     var hit = v.lastDmg > 0;
     var isCrit = hit && !!my.crit;
-    var ptLast = v.myParty && v.myParty.last;
-    var ptSaved = !!(ptLast && (ptLast.savedBy || ptLast.shielded));
-    var blocked = !hit && (!!my.protectedBy || ptSaved);
-    var inParty = v.team === "party";
+    var blocked = !hit && !!my.protectedBy;
     var o = { streakBroken: !!my.streakBroken };
     if (m.work) {
-      // work scene: no monster, nobody gets hit; a miss just didn't help this time
-      o.heroAnim = hit ? "anim-atk atk-" + style : "";
-      o.monAnim = hit ? (m.hp <= 0 ? "anim-mon-idle work-done" : "anim-mon-hurt") : "anim-mon-idle";
-      o.impact = hit ? impactOnMonster(style) : "";
-      o.pop = hit ? '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' 🛠️</div>' : '<div class="actor-dmg">😅</div>';
+      // work scene: no monster, nobody strikes or gets hit. The fastest full answers (v.crewMe = my spot)
+      // do the job at the prop (pull / push / lift); everyone else helps with points where they stand.
+      var cm = v.crewMe;
+      o.monAnim = hit ? "anim-mon-idle work-done" : "anim-mon-idle";
+      o.impact = "";
+      if (cm) {
+        o.crew = cm;
+        o.crewHtml = DH.Screens.kit.workCrewHtml([{ id: "me", name: me.name, job: me.job, look: me.look, pose: cm.pose, side: cm.side, flip: cm.flip }])
+          .replace('class="work-crew ', 'class="work-crew is-working ')
+          .replace('<div class="actor-tag">', '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' 🛠️</div><div class="actor-tag">');
+      } else {
+        o.pop = hit ? '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' 🛠️</div>' : '<div class="actor-dmg">😅</div>';
+      }
       return {
         scene: html(v, me, o),
-        text: hit ? '🛠️ <b>ช่วยงานได้!</b> +' + v.lastDmg.toLocaleString() + ' แต้มงาน' : (my.answered ? '😅 <b>ข้อนี้ยังช่วยงานไม่ได้</b> ข้อหน้าเอาใหม่!' : '⏱ <b>ไม่ได้ส่งคำตอบ</b>'),
+        text: cm ? '💪 <b>คุณได้ลงมือทำงาน!</b> ตอบถูกครบไวสุด +' + v.lastDmg.toLocaleString() + ' แต้มงาน'
+          : (hit ? '🛠️ <b>ช่วยงานได้!</b> +' + v.lastDmg.toLocaleString() + ' แต้มงาน' : (my.answered ? '😅 <b>ข้อนี้ยังช่วยงานไม่ได้</b> ข้อหน้าเอาใหม่!' : '⏱ <b>ไม่ได้ส่งคำตอบ</b>')),
         good: hit
       };
     }
@@ -97,15 +104,15 @@
       o.monAnim = "anim-mon-lunge";
       o.impact = impactOnHero(m, blocked);
       o.shake = blocked ? "" : "shake-hit";
-      o.pop = blocked ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ' + (ptLast && ptLast.shielded ? "เกราะฉายเดี่ยว!" : "ป้องกัน!") + '</div>'
-                      : '<div class="actor-dmg bad">💥' + (!inParty && my.lost ? ' -' + my.lost + ' ❤️' : '') + (my.streakBroken ? ' <span class="streak-crack-pop">💔 🔥' + my.streakBroken + '</span>' : '') + '</div>';
+      o.pop = blocked ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ป้องกัน!</div>'
+                      : '<div class="actor-dmg bad">💥' + (my.lost ? ' -' + my.lost + ' ❤️' : '') + (my.streakBroken ? ' <span class="streak-crack-pop">💔 🔥' + my.streakBroken + '</span>' : '') + '</div>';
     }
     var monHealed = v.healed != null ? v.healed : (v.effect && v.effect.type === "heal" ? v.effect.amount : 0);
     if (v.effect && v.effect.type === "heal" && m.hp > 0 && monHealed > 0) o.fx = (o.fx || "") + '<div class="mon-heal-pop">+' + monHealed.toLocaleString() + ' 💧</div>';
     var text = hit
       ? (isCrit ? '⚡ <b>คริติคอล ×1.3!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : (my.answered && my.acc >= 0.999 ? '⚔️ <b>โจมตีเต็มแรง!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ' : '⚔️ <b>โจมตีโดน!</b> คุณสร้าง ' + v.lastDmg.toLocaleString() + ' ดาเมจ'))
-      : (blocked ? '🛡️ <b>ป้องกันไว้ได้!</b> ' + (inParty ? 'ไม่เสีย HP' : 'ไม่เสียหัวใจ')
-                 : (my.answered ? '💥 <b>โดนมอนสวนกลับ!</b>' : '⏱ <b>ไม่ได้ส่งคำตอบ</b> มอนสวนกลับ!') + (!inParty && my.lost ? ' เสีย ' + my.lost + ' หัวใจ' : ''));
+      : (blocked ? '🛡️ <b>ป้องกันไว้ได้!</b> ไม่เสียหัวใจ'
+                 : (my.answered ? '💥 <b>โดนมอนสวนกลับ!</b>' : '⏱ <b>ไม่ได้ส่งคำตอบ</b> มอนสวนกลับ!') + (my.lost ? ' เสีย ' + my.lost + ' หัวใจ' : ''));
     return { scene: html(v, me, o), text: text, good: hit || blocked };
   }
 

@@ -27,10 +27,12 @@
       fit: "เหมาะกับฝึกท้ายคาบ ห้องที่เร็วช้าต่างกัน"
     }
   };
-  var TEAMS = {
-    solo:  { name: "⚔️ แข่งเดี่ยว", note: "ทุกคนลุยเดี่ยววัดคะแนน 1v1" },
-    party: { name: "🛡️ ปาร์ตี้", note: "จัดทีม 2–5 คน หรือ 🐺 ฉายเดี่ยว" }
+  // How the lesson is built: the whole zone run (classic), or a few quest days (js/data/quest-days.js).
+  var PLANS = {
+    zones: { name: "🗺️ ไล่ครบทุกเขต", note: "5 ด่าน จบที่บอสมังกร" },
+    days:  { name: "📅 เควสรายวัน", note: "1–5 วัน วันละ 1 เควสตามบทเรียน" }
   };
+  var DAY_COUNTS = { 1: { name: "1 วัน" }, 2: { name: "2 วัน" }, 3: { name: "3 วัน" }, 4: { name: "4 วัน" }, 5: { name: "5 วัน" } };
   var TOGGLES = [
     { id: "cards", name: "การ์ดกลยุทธ์ & ท่าไม้ตาย", note: "นักเรียนใช้การ์ดบนมือถือ มอนประกาศท่าก่อนทุกข้อ" },
     { id: "hideWrong", name: "ซ่อนชื่อคนที่ตอบผิด", note: "ฉากตีมอนบนจอครูไม่โชว์ชื่อคนที่ตอบผิด" },
@@ -45,25 +47,111 @@
     cls: saved.cls || "",
     pack: DH.allPacks().some(function (p) { return p.id === saved.pack; }) ? saved.pack : DH.PACKS[0].id,
     mode: MODES[saved.mode] ? saved.mode : "sync",
-    team: TEAMS[saved.team] ? saved.team : "solo",
     length: LENGTHS[saved.length] ? saved.length : "medium",
     pace: PACES[saved.pace] ? saved.pace : "normal",
     opts: Object.assign({ cards: true, hideWrong: true, showCounts: false, autoNext: false, sound: true }, saved.opts || {}),
+    plan: PLANS[saved.plan] ? saved.plan : "zones",
+    ndays: DAY_COUNTS[saved.ndays] ? String(saved.ndays) : "1",      // days in this lesson (a string, like the other choices)
+    // one quest id per day ("" = not picked yet); only quests that can still be played are kept
+    dayPlan: (Array.isArray(saved.dayPlan) ? saved.dayPlan : []).map(function (id) { return playable(id) ? id : ""; }),
     advOpen: false
   };
 
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ cls: st.cls, pack: st.pack, mode: st.mode, team: st.team, length: st.length, pace: st.pace, opts: st.opts })); } catch (e) { /* ignore */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        cls: st.cls, pack: st.pack, mode: st.mode, length: st.length, pace: st.pace, opts: st.opts,
+        plan: st.plan, ndays: st.ndays, dayPlan: st.dayPlan
+      }));
+    } catch (e) { /* ignore */ }
   }
+
+  // ---------- quest days ----------
+  function playable(id) { return !!id && DH.QuestDays && DH.QuestDays.cleanDays([id], DH.QUESTIONS).length === 1; }
+  function questList() { return ((DH.QUEST_DAYS && DH.QUEST_DAYS.quests) || []).filter(function (q) { return playable(q.id); }); }
+  function topicLabel(id) {
+    var t = ((DH.QUEST_DAYS && DH.QUEST_DAYS.topics) || []).filter(function (x) { return x.id === id; })[0];
+    return t ? t.label : id;
+  }
+  function days() { var out = []; for (var i = 0; i < Number(st.ndays); i++) out.push(st.dayPlan[i] || ""); return out; }
+  function pickedDays() { return days().filter(Boolean); }
+  function daysReady() { return days().every(Boolean); }
+  function progress() { return DH.ClassProgress ? DH.ClassProgress.get(st.cls) : null; }
+  function dayStart() { var p = progress(); return (p ? p.day : 0) + 1; }
+  function hasFight(q) { return q.scenes.some(function (s) { return s.kind === "fight"; }); }
+  function questCount(ids) {
+    return ids.reduce(function (n, id) { var q = DH.QuestDays.quest(id); return n + (q ? q.scenes.reduce(function (a, s) { return a + s.q.length; }, 0) : 0); }, 0);
+  }
+  function questChips(q, doneIds) {
+    return '<span class="su-chip">' + esc(topicLabel(q.topic)) + '</span>' +
+      '<span class="su-chip">' + q.scenes.length + ' ฉาก</span>' +
+      '<span class="su-chip">' + (hasFight(q) ? '⚔️ มีมอน' : '🛠️ ไม่มีมอน') + '</span>' +
+      (doneIds.indexOf(q.id) >= 0 ? '<span class="su-chip">✓ เล่นแล้ว</span>' : '');
+  }
+
+  // The day slots, the class's progress line and the day count (redrawn when the class name changes).
+  function daysHtml() {
+    var p = progress(), start = dayStart(), done = p ? p.done : [];
+    var progLine = !st.cls.trim()
+      ? '<div class="su-note">💡 ใส่ชื่อห้องด้านบน เกมจะจำว่าห้องนี้เล่นถึงวันไหนแล้ว</div>'
+      : (p ? '<div class="su-note">📅 ห้อง ' + esc(st.cls.trim()) + ' เล่นไปแล้ว ' + p.day + ' วัน · คาบนี้เริ่มที่วันที่ ' + start +
+            ' <button type="button" class="su-peek" id="suReset">เริ่มนับวันใหม่</button></div>'
+         : '<div class="su-note">📅 ห้อง ' + esc(st.cls.trim()) + ' ยังไม่เคยเล่นเควสรายวัน · เริ่มที่วันที่ 1</div>');
+    return progLine +
+      '<div class="su-row"><label>จำนวนวันในคาบนี้</label>' + seg("ndays", DAY_COUNTS, function (k, d) { return d.name; }) + '</div>' +
+      '<div class="su-opts packs" aria-label="เควสแต่ละวัน">' + days().map(function (id, i) {
+        var q = id ? DH.QuestDays.quest(id) : null;
+        return '<div class="su-opt' + (q ? " on" : "") + '" role="button" tabindex="0" data-slot="' + i + '">' +
+          '<span class="su-rec">วันที่ ' + (start + i) + '</span>' +
+          (q ? '<b class="su-name">' + esc(q.icon) + ' ' + esc(q.title) + '</b><div class="su-meta">' + questChips(q, done) + '</div>' +
+               '<span class="su-desc">แตะเพื่อเปลี่ยนเควส</span>'
+             : '<b class="su-name">＋ เลือกเควส</b><span class="su-desc">แตะเพื่อเลือกเควสของวันนี้</span>') +
+        '</div>';
+      }).join("") + '</div>';
+  }
+
+  // Quest library sheet for one day slot, grouped by topic.
+  var sheetSlot = -1;
+  function openSheet(i) {
+    sheetSlot = i;
+    var p = progress(), done = p ? p.done : [], plan = days();
+    var el = document.getElementById("qSheet");
+    if (!el) {
+      document.body.insertAdjacentHTML("beforeend", '<div class="su-modal" id="qSheet" hidden role="dialog" aria-modal="true" aria-label="เลือกเควส"><div class="rpg-card" id="qSheetCard"></div></div>');
+      el = document.getElementById("qSheet");
+    }
+    var list = questList();
+    document.getElementById("qSheetCard").innerHTML =
+      '<div class="su-modal-head"><b>📋 เควสของวันที่ ' + (dayStart() + i) + '</b><button type="button" class="btn-sec" data-qclose style="padding:6px 12px">✕ ปิด</button></div>' +
+      DH.QUEST_DAYS.topics.map(function (t) {
+        var qs = list.filter(function (q) { return q.topic === t.id; });
+        if (!qs.length) return "";
+        return '<h3 style="margin:12px 0 6px">' + esc(t.label) + '</h3><div class="su-opts packs">' + qs.map(function (q) {
+          var other = plan.indexOf(q.id);
+          var used = other >= 0 && other !== i;
+          return '<div class="su-opt' + (plan[i] === q.id ? " on" : "") + (used ? " is-off" : "") + '" role="button" tabindex="0"' +
+            (used ? ' aria-disabled="true" style="opacity:.45"' : ' data-quest="' + esc(q.id) + '"') + '>' +
+            '<b class="su-name">' + esc(q.icon) + ' ' + esc(q.title) + '</b>' +
+            '<div class="su-meta">' + questChips(q, done) + (used ? '<span class="su-chip">อยู่ในวันที่ ' + (dayStart() + other) + ' แล้ว</span>' : '') + '</div>' +
+          '</div>';
+        }).join("") + '</div>';
+      }).join("");
+    el.hidden = false;
+  }
+  function closeSheet() { var el = document.getElementById("qSheet"); if (el) el.hidden = true; sheetSlot = -1; }
   function pack() { return DH.allPacks().filter(function (p) { return p.id === st.pack; })[0] || DH.PACKS[0]; }
   function total(len) { return LENGTHS[len].perStage.reduce(function (a, b) { return a + b; }, 0); }
 
   // Rough lesson length: answer time + answer key + battle per question, plus stage transitions and the ending.
+  // Quest days use the same time per question (the whole bank's average, played together).
   function minutes() {
-    var p = pack(), n = total(st.length), pace = PACES[st.pace];
-    var answer = p.avgTime * pace.mult * (st.mode === "sync" ? 0.85 : 0.7);
-    var reveal = st.mode === "sync" ? (st.opts.autoNext ? 10 : 20) : 6;
+    var isDays = st.plan === "days";
+    var p = isDays ? DH.PACKS[0] : pack(), n = total(st.length), pace = PACES[st.pace];
+    var sync = isDays || st.mode === "sync";
+    var answer = p.avgTime * pace.mult * (sync ? 0.85 : 0.7);
+    var reveal = sync ? (st.opts.autoNext ? 10 : 20) : 6;
     var perQ = answer + reveal + 7;
+    if (isDays) return Math.max(1, Math.round((DH.QuestDays.estimateSecs(pickedDays(), perQ) + 90) / 60));
     var secs = 10 + n * perQ + 5 * 13 + 90;
     return Math.max(5, Math.round(secs / 60));
   }
@@ -136,7 +224,10 @@
 
   function render() {
     var p = pack(), n = total(st.length);
-    var short = p.count < n;
+    var isDays = st.plan === "days";
+    var short = !isDays && p.count < n;
+    var mode = isDays ? "sync" : st.mode;      // quest days are played together
+    var dN = pickedDays().length;
     var paceNote = function (k, d) {
       var note = k === "untimed" ? (st.mode === "sync" ? "ครูกดหมดเวลาเอง" : "ทำจนเสร็จทีละข้อ") : d.note;
       return d.name + '<small>' + note + '</small>';
@@ -149,31 +240,31 @@
       '<div class="su-grid">' +
         '<div class="su-main">' +
           '<section class="rpg-card su-sec">' +
-            '<div class="su-sec-head"><span class="su-num">1</span><h2>ชุดโจทย์</h2><span>เลือก 1 ชุด</span></div>' +
+            '<div class="su-sec-head"><span class="su-num">1</span><h2>' + (isDays ? 'เควสรายวัน' : 'ชุดโจทย์') + '</h2><span>' + (isDays ? 'เลือกเควสให้ตรงบทเรียน' : 'เลือก 1 ชุด') + '</span></div>' +
             '<div class="su-field"><label for="clsName">ชื่อห้อง / ชั้นเรียน <span style="color:var(--mute);font-weight:400">(ไม่บังคับ · ขึ้นบนจอและไฟล์ผลคะแนน)</span></label>' +
               '<input id="clsName" maxlength="30" placeholder="เช่น ม.4/2 คาบ 3" value="' + esc(st.cls) + '"></div>' +
-            '<div class="su-opts packs" role="radiogroup" aria-label="ชุดโจทย์">' + DH.allPacks().map(packCard).join("") +
-              '<a class="su-opt su-new" href="editor.html#new"><span class="su-plus">＋</span><b>แต่งชุดโจทย์ของครู</b><span class="su-desc">ใส่โจทย์จากคลัง หรือแต่งเองบนกระดาน FBD แล้วกลับมาเลือกที่นี่</span></a>' +
-            '</div>' +
+            '<div class="su-row"><label>รูปแบบบทเรียน</label>' + seg("plan", PLANS, function (k, d) { return d.name + '<small>' + d.note + '</small>'; }) + '</div>' +
+            (isDays
+              ? '<div id="suDays">' + daysHtml() + '</div>'
+              : '<div class="su-opts packs" role="radiogroup" aria-label="ชุดโจทย์">' + DH.allPacks().map(packCard).join("") +
+                  '<a class="su-opt su-new" href="editor.html#new"><span class="su-plus">＋</span><b>แต่งชุดโจทย์ของครู</b><span class="su-desc">ใส่โจทย์จากคลัง หรือแต่งเองบนกระดาน FBD แล้วกลับมาเลือกที่นี่</span></a>' +
+                '</div>') +
           '</section>' +
           '<section class="rpg-card su-sec">' +
             '<div class="su-sec-head"><span class="su-num">2</span><h2>โหมดการเล่น</h2></div>' +
-            '<div class="su-opts modes" role="radiogroup" aria-label="โหมดการเล่น">' + modeCard("sync") + modeCard("self") + '</div>' +
-            (st.mode === "sync"
-              ? '<div class="su-row su-team-row"><label>รูปแบบทีม</label>' +
-                  seg("team", TEAMS, function (k, d) { return d.name + '<small>' + d.note + '</small>'; }) +
-                '</div>'
-              : '') +
+            (isDays
+              ? '<div class="su-note">📅 เควสรายวันเล่นแบบทั้งห้องโจทย์เดียวกัน (โจทย์ขึ้นจอครู ทุกคนตอบพร้อมกัน)</div>'
+              : '<div class="su-opts modes" role="radiogroup" aria-label="โหมดการเล่น">' + modeCard("sync") + modeCard("self") + '</div>') +
           '</section>' +
           '<section class="rpg-card su-sec">' +
-            '<div class="su-sec-head"><span class="su-num">3</span><h2>ความยาวเกม</h2><span>5 ด่าน จบที่บอสมังกร</span></div>' +
-            '<div class="su-row"><label>จำนวนโจทย์</label>' + seg("length", LENGTHS, function (k, d) { return d.name + '<small>' + total(k) + ' ข้อ</small>'; }) + '</div>' +
+            '<div class="su-sec-head"><span class="su-num">3</span><h2>' + (isDays ? 'เวลา & ตัวเลือก' : 'ความยาวเกม') + '</h2><span>' + (isDays ? 'จำนวนข้อตามเควสที่เลือก' : '5 ด่าน จบที่บอสมังกร') + '</span></div>' +
+            (isDays ? '' : '<div class="su-row"><label>จำนวนโจทย์</label>' + seg("length", LENGTHS, function (k, d) { return d.name + '<small>' + total(k) + ' ข้อ</small>'; }) + '</div>') +
             (short ? '<div class="su-warn">⚠️ ชุดนี้มี ' + p.count + ' ข้อ น้อยกว่า ' + n + ' ข้อ บางข้อจะวนมาซ้ำ</div>' : '') +
             '<div class="su-row"><label>เวลาต่อข้อ</label>' + seg("pace", PACES, paceNote) + '</div>' +
             '<details class="su-adv"' + (st.advOpen ? " open" : "") + '>' +
               '<summary>⚙️ ตั้งค่าเพิ่มเติม <span style="color:var(--mute);font-weight:400;font-size:0.82rem">ค่าเริ่มต้นใช้ได้เลย</span><span class="su-caret">▾</span></summary>' +
               '<div class="su-toggles">' + TOGGLES.map(function (t) {
-                var off = t.syncOnly && st.mode !== "sync";
+                var off = t.syncOnly && mode !== "sync";
                 return '<label class="su-tog' + (off ? " is-off" : "") + '"><span class="su-tog-txt"><b>' + t.name + '</b><span>' + (off ? "ใช้เฉพาะโหมดทั้งห้องโจทย์เดียวกัน" : t.note) + '</span></span>' +
                   '<input type="checkbox" data-opt="' + t.id + '"' + (st.opts[t.id] ? " checked" : "") + (off ? " disabled" : "") + '><span class="su-switch"></span></label>';
               }).join("") + '</div>' +
@@ -185,18 +276,19 @@
             '<h3>สรุปห้องนี้</h3>' +
             '<dl>' +
               '<dt>ห้อง</dt><dd>' + (st.cls ? esc(st.cls) : '<span style="color:var(--mute);font-weight:400">ไม่ได้ตั้งชื่อ</span>') + '</dd>' +
-              '<dt>ชุดโจทย์</dt><dd>' + esc(p.name) + '</dd>' +
-              '<dt>โหมด</dt><dd>' + MODES[st.mode].name + '</dd>' +
-              (st.mode === "sync" ? '<dt>รูปแบบ</dt><dd>' + TEAMS[st.team].name + '</dd>' : '') +
-              '<dt>โจทย์</dt><dd>' + n + ' ข้อ · ' + LENGTHS[st.length].name + '</dd>' +
+              (isDays
+                ? '<dt>เควส</dt><dd>' + st.ndays + ' วัน · เลือกแล้ว ' + dN + '/' + st.ndays + '</dd>'
+                : '<dt>ชุดโจทย์</dt><dd>' + esc(p.name) + '</dd>') +
+              '<dt>โหมด</dt><dd>' + MODES[mode].name + '</dd>' +
+              '<dt>โจทย์</dt><dd>' + (isDays ? questCount(pickedDays()) + ' ข้อ' : n + ' ข้อ · ' + LENGTHS[st.length].name) + '</dd>' +
               '<dt>เวลาต่อข้อ</dt><dd>' + PACES[st.pace].name + '</dd>' +
               '<dt>การ์ดกลยุทธ์</dt><dd>' + (st.opts.cards ? "เปิด" : "ปิด") + '</dd>' +
             '</dl>' +
             '<div class="su-sum-row">' +
               '<div class="su-time"><b>≈ ' + minutes() + ' นาที</b><span>เวลาเล่นโดยประมาณ</span></div>' +
-              '<button type="button" class="btn-pri" id="btnCreate">สร้างห้อง &amp; รับรหัส ▶</button>' +
+              '<button type="button" class="btn-pri" id="btnCreate"' + (isDays && !daysReady() ? ' disabled' : '') + '>สร้างห้อง &amp; รับรหัส ▶</button>' +
             '</div>' +
-            '<div class="su-note">ยังแก้การตั้งค่าได้ในหน้ารอนักเรียน</div>' +
+            '<div class="su-note">' + (isDays && !daysReady() ? 'เลือกเควสให้ครบทุกวันก่อนสร้างห้อง' : 'ยังแก้การตั้งค่าได้ในหน้ารอนักเรียน') + '</div>' +
           '</div>' +
         '</aside>' +
       '</div>';
@@ -205,17 +297,39 @@
   function set(field, val) { st[field] = val; save(); render(); }
 
   document.addEventListener("click", function (e) {
-    var el = e.target.closest("[data-peek],[data-pack],[data-mode],[data-team],[data-length],[data-pace],#btnCreate,[data-close],#peekPrev,#peekNext");
+    var el = e.target.closest("[data-peek],[data-pack],[data-mode],[data-length],[data-pace],[data-plan],[data-ndays],[data-slot],[data-quest],[data-qclose],#suReset,#btnCreate,[data-close],#peekPrev,#peekNext");
     if (!el) return;
+    if (el.dataset.plan) return set("plan", el.dataset.plan);
+    if (el.dataset.ndays) return set("ndays", el.dataset.ndays);
+    if (el.dataset.slot) return openSheet(Number(el.dataset.slot));
+    if (el.dataset.quest) {
+      var plan = days();
+      plan[sheetSlot] = el.dataset.quest;
+      st.dayPlan = plan.concat(st.dayPlan.slice(plan.length));
+      closeSheet();
+      save();
+      return render();
+    }
+    if (el.hasAttribute("data-qclose")) return closeSheet();
+    if (el.id === "suReset") {
+      if (confirm("เริ่มนับวันของห้อง " + st.cls.trim() + " ใหม่ตั้งแต่วันที่ 1? (เครื่องหมาย ✓ เควสที่เล่นแล้วจะหายด้วย)")) { DH.ClassProgress.reset(st.cls); render(); }
+      return;
+    }
     if (el.dataset.peek) { e.stopPropagation(); openPeek(el.dataset.peek); return; }
     if (el.dataset.pack) return set("pack", el.dataset.pack);
     if (el.dataset.mode) return set("mode", el.dataset.mode);
-    if (el.dataset.team) return set("team", el.dataset.team);
     if (el.dataset.length) return set("length", el.dataset.length);
     if (el.dataset.pace) return set("pace", el.dataset.pace);
     if (el.id === "btnCreate") {
       save();
-      var settings = { cls: st.cls, pack: st.pack, mode: st.mode, team: st.mode === "sync" ? st.team : "solo", length: st.length, pace: st.pace, opts: st.opts };
+      if (st.plan === "days") {
+        if (!daysReady()) return;
+        return DH.Lobby.open({
+          cls: st.cls, pack: DH.PACKS[0].id, mode: "sync", length: st.length, pace: st.pace, opts: st.opts,
+          days: days(), dayStart: dayStart()
+        });
+      }
+      var settings = { cls: st.cls, pack: st.pack, mode: st.mode, length: st.length, pace: st.pace, opts: st.opts };
       // a teacher pack lives in this browser, so it travels to the server with the new room
       if (/^my:/.test(st.pack)) { var mine = DH.PackStore.get(st.pack); if (mine) settings.customPack = { name: mine.name, items: mine.items }; }
       return DH.Lobby.open(settings);
@@ -225,8 +339,8 @@
     if (el.id === "peekNext") return showPeek(1);
   });
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closePeek();
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".su-opt[role=radio]")) { e.preventDefault(); e.target.click(); }
+    if (e.key === "Escape") { closePeek(); closeSheet(); }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".su-opt[role=radio], .su-opt[role=button]")) { e.preventDefault(); e.target.click(); }
   });
   document.addEventListener("change", function (e) {
     if (e.target.dataset.opt) { st.opts[e.target.dataset.opt] = e.target.checked; save(); render(); }
@@ -237,6 +351,9 @@
       save();
       var dd = document.querySelector(".su-sum dd");
       if (dd) dd.innerHTML = st.cls ? esc(st.cls) : '<span style="color:var(--mute);font-weight:400">ไม่ได้ตั้งชื่อ</span>';
+      // the day numbers and ✓ marks follow the class name (redrawn without touching the input being typed in)
+      var dz = document.getElementById("suDays");
+      if (dz) dz.innerHTML = daysHtml();
     }
   });
   document.addEventListener("toggle", function (e) {

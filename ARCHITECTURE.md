@@ -51,7 +51,7 @@
 | Teacher lobby: plaza, code bar, kick (หน้าล็อบบี้ครู) | `classroom/js/lobby.js` | — |
 | Student phone: join, character, waiting (หน้ามือถือนักเรียน) | `classroom/js/play.js` | — |
 | Room rules on the server: join, names, kick, bots (กติกาห้อง) | `server/rooms.js` | `npm test` |
-| Class game rules: monster HP per class size, damage, who attacks, boss, order of phases (กติกาเกมทั้งห้อง) | `server/game.js` | `npm test` |
+| Class game rules: monster HP per class size, damage, who is on stage (`FIGHTERS` = 3 in a fight, the work crew in a quest day), boss, order of phases (กติกาเกมทั้งห้อง) | `server/game.js` | `npm test` |
 | Cards / intents / hearts / ultimates / class shield in class mode (การ์ดในห้องเรียน) | `server/tactics.js` (rules), `classroom/js/play/tactics.js` (phone UI) | `npm test` |
 | Self-paced mode: each student's own run and when the game ends (โหมดต่างคนต่างทำ) | `server/selfpaced.js`, teacher ranking `classroom/js/host/selfpaced.js` | `npm test` |
 | Phone battlefield scene (ฉากบนมือถือ) | `classroom/js/play/scene.js` | — |

@@ -166,3 +166,34 @@ Override for the teacher screen only, in `classroom/css/host-game.css` (rules st
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks the priest and mage hits on the live site.
+
+## T61 [ ] (design) Quest days look: day cards, work crew poses, planner polish (size M)
+Quest days (classroom, "📅 เควสรายวัน" in room setup) now work end to end; this task is only how they look and move.
+Read first: `docs/superpowers/specs/2026-12-06-quest-days-design.md` (what a quest day is).
+
+1. **Teacher day cards** (`classroom/js/host/days.js`, phases `DAY_START` / `SCENE_DONE` / `DAY_END`). Today they use
+   the shared caption card. Make the morning card (☀️ day number, quest icon + title, the giver's portrait and line)
+   and the evening card (🌙, win/fail line) big and readable from the back of a classroom. Style in
+   `classroom/css/host-game.css`. Never animate `transform` on `#hgWorld` / `.scene-stage`: use `translate` / `scale`.
+2. **Work crew poses** (the owner's idea: the best 1–2 answerers do the job together, e.g. one pulls the cart from
+   the front, one pushes from behind). The logic is done: `K.workCrewHtml(crew)` in `js/ui/screens/common.js` puts
+   each crew hero in the prop's `.work-slot` as `.work-crew.side-L|side-R.pose-pull|push|lift|rope|check`
+   (`.is-flip` = faces left, `.is-outer` = the 2nd hero on the same side, `.is-working` = the moment they work).
+   Placeholder CSS is the "Classroom work crew" block in `css/scenes.css`. Make the poses read:
+   - `pull`: leaning away from the prop, holding the `.crew-rope` (draw a proper rope from hands to the prop).
+   - `push`: leaning into the prop, hands on it.
+   - `lift`: both heroes under the prop, arms up; the prop rises a little while `.is-working`.
+   - `rope`: (hanging/raising jobs) hero hauling a rope that goes up to the prop.
+   - `check`: standing next to the prop, a small 🔍/✔ gesture (no effort motion).
+   While `.work-slot.work-done` the prop should slide a little in the pull direction (not bounce like a hit).
+   No slash, sparks or impact on a prop, ever. Teacher screen is `classroom/js/host/battle.js` `workRound()`;
+   the phone (`classroom/js/play/scene.js`) shows the student's own hero at their crew spot with the same classes.
+3. **Setup planner polish** (`classroom/js/setup.js` `#suDays` and the quest sheet `#qSheet`, CSS in
+   `classroom/css/`): day rows, quest chips, ✓ on played quests, the sheet as a tidy card grid.
+4. **Phone day cards** (`classroom/js/play/game.js` day screens): same feel as the teacher cards, phone sized.
+- Don't change logic, server files, `js/data/questions.js` or class names the tests check.
+- Test: a string check in `tests/lab.test.js` that `css/scenes.css` styles `.work-crew.pose-push` and
+  `.work-crew.pose-lift`, and `host-game.css` has a rule for the day cards.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the lead pushes (with the owner's OK) and checks a quest-day room on the live site.

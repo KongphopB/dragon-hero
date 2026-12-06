@@ -12,7 +12,7 @@
   function cardDesc(cid) { return CLASS_DESC[cid] || DH.CARDS[cid].desc; }
 
   function hearts(t) {
-    if (t.noHearts || !t.maxHearts) {
+    if (!t.maxHearts) {
       return t.fortress ? '<span class="pt-hearts"><span title="ป้อมปราการ">🏰' + t.fortress + '</span></span>' : "";
     }
     var s = "";
@@ -95,17 +95,17 @@
     if (R && R.effect && R.effect.type === "heal") {
       lines.push('💧 ' + esc(R.effect.why) + '! มอนฟื้นเลือด +' + R.effect.amount.toLocaleString());
     }
-    if (!t.noHearts && L.lost) lines.push('💥 <b>เสีย ' + L.lost + ' หัวใจ</b>' + (L.nowExhausted ? ' · 😵 หมดแรงแล้ว ดาเมจเหลือครึ่งจนกว่าจะใช้การ์ดฟื้นฟู' : ''));
+    if (L.lost) lines.push('💥 <b>เสีย ' + L.lost + ' หัวใจ</b>' + (L.nowExhausted ? ' · 😵 หมดแรงแล้ว ดาเมจเหลือครึ่งจนกว่าจะใช้การ์ดฟื้นฟู' : ''));
     else if (L.protectedBy) {
       var prot = {
-        shield: t.noHearts ? "🛡️ การ์ดโล่ป้องกันไว้" : "🛡️ โล่ป้องกันไว้ ไม่เสียหัวใจ",
+        shield: "🛡️ โล่ป้องกันไว้ ไม่เสียหัวใจ",
         fortress: "🏰 ป้อมปราการรับไว้",
         knight: "🛡️ พลังอัศวินกันข้อแรกที่ผิดไว้"
       }[L.protectedBy];
       if (prot) lines.push(prot);
     }
     if (L.stolen) lines.push('🫳 มอนขโมยการ์ด ' + DH.CARDS[L.stolen].icon + ' ' + DH.CARDS[L.stolen].name + ' ไป!');
-    if (!t.noHearts && L.exhausted && L.dmg > 0) lines.push('😵 หมดแรงอยู่ ดาเมจข้อนี้เหลือครึ่ง');
+    if (L.exhausted && L.dmg > 0) lines.push('😵 หมดแรงอยู่ ดาเมจข้อนี้เหลือครึ่ง');
     void job;
     if (!lines.length) return "";
     return '<ul class="tactic-log">' + lines.map(function (l) { return '<li>' + l + '</li>'; }).join("") + '</ul>';

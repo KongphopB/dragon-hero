@@ -13,7 +13,6 @@
 "use strict";
 const { DH } = require("./shared");
 const T = require("./tactics");
-const PT = require("./party");
 
 const BOSS = DH.STAGES.length - 1;
 const BATTLE_MS = 3600;
@@ -96,7 +95,7 @@ function startQuestion(room, p) {
     pool = all.filter((q) => q.stage === stages[0]);
   }
   const nextQ = r.qInStage + 1;
-  const sweepNext = PT.isSweep(nextQ, r.monster && r.monster.count);
+  const sweepNext = T.isSweep(nextQ, r.monster && r.monster.count);
   const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
   const picked = DH.Adaptive.pick(pool, r.usedQids, p.mistakes, { transfer: true, log: p.log, tier });   // this student's own weak spots + transfer
   r.q = picked.q;
@@ -291,7 +290,7 @@ function playerView(room, p) {
     v.myAcc = true;
   }
   if (r.phase === "QUESTION" || r.phase === "REVEAL" || r.phase === "BATTLE") {
-    v.sweep = PT.isSweep(r.qInStage || 0, r.monster && r.monster.count);
+    v.sweep = T.isSweep(r.qInStage || 0, r.monster && r.monster.count);
   }
   if (r.phase === "BATTLE") {
     const a = r.answer, t = p.tac || {};

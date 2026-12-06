@@ -180,7 +180,7 @@
     var parts = [];
     if (t.effect && t.effect.type === "heal") parts.push('<div class="ht-line is-bad">💧 ' + K.esc(t.effect.why) + '! มอนจะฟื้นเลือด +' + t.effect.amount.toLocaleString() + '</div>');
     if (t.effect && t.effect.type === "blocked") parts.push('<div class="ht-line is-good">✨ ' + K.esc(t.effect.why) + '</div>');
-    if (v.team !== "party" && t.heartsLost) {
+    if (t.heartsLost) {
       var reason = v.sweep ? ' (ท่าใหญ่)' : (v.intent && v.intent.id === "heavy" ? ' (โจมตีหนัก −2)' : '');
       parts.push('<div class="ht-line is-bad">💥 ' + t.heartsLost + ' คนเสียหัวใจ' + reason + '</div>');
     }
@@ -190,16 +190,6 @@
     if (ults) parts.push('<div class="ht-chips"><small>ท่าไม้ตาย</small>' + ults + '</div>');
     if (!parts.length) return "";
     return '<div class="ht-box">' + parts.join("") + '</div>';
-  }
-
-  function partyEventsHtml(v) {
-    if (v.team !== "party" || !v.partyEvents || !v.partyEvents.length) return "";
-    return '<div class="hp-events">' +
-      '<div class="hp-ev-h">🛡️ สกิลปาร์ตี้รอบนี้</div>' +
-      '<div class="hp-ev-list">' + v.partyEvents.map(function (e) {
-        return '<span class="hp-ev is-' + K.esc(e.type || "info") + '">' + K.esc(e.text) + '</span>';
-      }).join("") + '</div>' +
-    '</div>';
   }
 
   function drawRevealBoard(v) {
@@ -225,7 +215,7 @@
           '<div class="hq-body">' +
             '<div class="hq-text">' +
               (storyOutcome ? '<div class="rev-story ' + (classWin ? "is-win" : "is-lose") + '">📖 ' + K.esc(storyOutcome) + '</div>' : '') +
-              statsHtml(v) + tacticsHtml(v) + partyEventsHtml(v) +
+              statsHtml(v) + tacticsHtml(v) +
               '<div class="hr-why">' + K.esc(v.q.why).replace(/\n/g, "<br>") + '</div>' +
             '</div>' +
             '<div class="hq-board-wrap">' +

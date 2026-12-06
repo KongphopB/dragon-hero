@@ -14,27 +14,7 @@
   }
 
   function nameWithBadge(r) {
-    return (r.loneWolf ? '<span class="hp-wolf-badge" title="ฉายเดี่ยว">🐺</span> ' : '') + K.esc(r.name);
-  }
-
-  function partyBoardHtml(v) {
-    var pb = v.partyBoard || [];
-    if (v.team !== "party" || !pb.length) return "";
-    var top = (pb[0] && pb[0].avgScore) || 1;
-    return '<div class="hb-card hb-party-card">' +
-      '<div class="hb-title">🛡️ อันดับปาร์ตี้ <span>คะแนนเฉลี่ยต่อคน</span></div>' +
-      '<ol class="hb-list">' + pb.map(function (pt, i) {
-        var medal = pt.rank === 1 ? "🥇" : (pt.rank === 2 ? "🥈" : (pt.rank === 3 ? "🥉" : pt.rank));
-        return '<li class="hb-row hb-pt-row' + (i < 3 ? " r" + (i + 1) : "") + (pt.downed ? " is-down" : "") + '" style="animation-delay:' + (i * 0.08) + 's">' +
-          '<span class="hb-rank">' + medal + '</span>' +
-          '<span class="hb-name"><b>' + K.esc(pt.name) + '</b><small>' + pt.size + ' คน · ❤️ ' + pt.hp + '/' + pt.maxHp + (pt.downed ? ' 💥×0.5' : '') + (pt.mageBuff ? ' 🔮×1.15' : '') + '</small></span>' +
-          '<span class="hb-track"><i style="width:' + Math.round(100 * pt.avgScore / top) + '%"></i></span>' +
-          '<span class="hb-score">' + pt.avgScore.toLocaleString() + '<small>เฉลี่ย/คน</small></span>' +
-          move(pt) +
-        '</li>';
-      }).join("") + '</ol>' +
-      '<div class="hb-pt-note">🐺 ผู้เล่นฉายเดี่ยวจัดอันดับในตารางเดี่ยว 1v1</div>' +
-    '</div>';
+    return K.esc(r.name);
   }
 
   DH.HostGame.scene("BOARD", {
@@ -48,15 +28,14 @@
           '<ol class="hb-list">' + v.board.map(function (r, i) {
             return '<li class="hb-row' + (i < 3 ? " r" + (i + 1) : "") + '" style="animation-delay:' + (i * 0.06) + 's">' +
               '<span class="hb-rank">' + r.rank + '</span>' + head(r.look, r.job) +
-              '<span class="hb-name">' + nameWithBadge(r) + (r.partyName ? '<small class="hb-pt-sub">' + K.esc(r.partyName) + '</small>' : '') + '</span>' +
+              '<span class="hb-name">' + nameWithBadge(r) + '</span>' +
               '<span class="hb-track"><i style="width:' + Math.round(100 * r.score / top) + '%"></i></span>' +
               '<span class="hb-score">' + r.score.toLocaleString() + (r.lastDmg ? '<small>+' + r.lastDmg.toLocaleString() + '</small>' : '') + '</span>' +
               move(r) +
             '</li>';
           }).join("") + '</ol>' +
         '</div>';
-      var pb = partyBoardHtml(v);
-      L.innerHTML = pb ? '<div class="hb-split">' + indiv + pb + '</div>' : indiv;
+      L.innerHTML = indiv;
       K.setButtons("▶ ข้อถัดไป (" + (v.qNum + 1) + "/" + v.qTotal + ")");
     }
   });
@@ -68,7 +47,6 @@
       var b = v.board;
       var podium = [b[3], b[1], b[0], b[2], b[4]];         // 4 2 1 3 5 from left to right
       var places = [4, 2, 1, 3, 5];
-      var pb = v.team === "party" && v.partyBoard && v.partyBoard.length ? v.partyBoard : null;
       L.innerHTML =
         '<div class="hf-wrap">' +
           '<div class="hf-title">' + (v.self
@@ -85,10 +63,6 @@
               '<div class="hf-block"><span>' + (place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : place) + '</span></div>' +
             '</div>';
           }).join("") + '</div>' +
-          (pb ? '<div class="hf-parties"><div class="hf-pt-title">🛡️ อันดับปาร์ตี้ (คะแนนเฉลี่ยต่อคน)</div><div class="hf-pt-row">' + pb.map(function (pt) {
-            var m = pt.rank === 1 ? "🥇" : (pt.rank === 2 ? "🥈" : (pt.rank === 3 ? "🥉" : "#" + pt.rank));
-            return '<div class="hf-pt-card r' + Math.min(pt.rank, 4) + '"><b>' + m + ' ' + K.esc(pt.name) + '</b><span>' + pt.size + ' คน · เฉลี่ย ⚔️ ' + pt.avgScore.toLocaleString() + '</span></div>';
-          }).join("") + '</div></div>' : '') +
           (b.length > 5 ? '<div class="hf-rest">' + b.slice(5).map(function (r) {
             return '<span><b>' + r.rank + '</b> ' + nameWithBadge(r) + ' · ' + r.score.toLocaleString() + '</span>';
           }).join("") + '</div>' : '') +

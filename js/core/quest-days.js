@@ -64,5 +64,60 @@
     return { day: (p.day || 0) + (dayIds || []).length, done: done };
   }
 
-  DH.QuestDays = { MAX_DAYS: MAX_DAYS, quest: quest, cleanDays: cleanDays, steps: steps, estimateSecs: estimateSecs, recordProgress: recordProgress };
+  // ---- work crews: who does the job on a work target, read from the question's own forces ----
+  // A key row is [name, angle]; a split force comes as "F cos30°" + "F sin30°", so parts of one force are added back up.
+  function forceVectors(ex, pick) {
+    var groups = {}, order = [];
+    ex.forEach(function (e) {
+      if (!Array.isArray(e)) return;
+      var name = String(e[0]), base = name.split(" ")[0];
+      if (!pick(base)) return;
+      var m = name.match(/(cos|sin)\s*(\d+(?:\.\d+)?)/), w = 1;
+      if (m) { var r = Number(m[2]) * Math.PI / 180; w = m[1] === "cos" ? Math.cos(r) : Math.sin(r); }
+      var a = Number(e[1]) * Math.PI / 180;
+      if (!groups[base]) { groups[base] = { x: 0, y: 0 }; order.push(base); }
+      groups[base].x += w * Math.cos(a);
+      groups[base].y += w * Math.sin(a);
+    });
+    return order.map(function (k) { return groups[k]; });
+  }
+
+  // The crew (1 or 2 people, best answers first) for one question, so the picture never adds a force the answer doesn't have:
+  //   F along the ground  -> one pulls in front, one pushes behind (front = where F points; "ดึง/ลาก" puts the puller first)
+  //   F mostly upward     -> two lift, one on each side
+  //   a rope and a surface -> one person hauls the rope (no extra push)
+  //   ropes, no surface   -> one person on each rope, on the rope's side
+  //   nothing applied, or several objects pressing on each other -> one person checks it, hands off
+  // Each member: { pose: "pull"|"push"|"lift"|"rope"|"check", side: "L"|"R" of the prop, flip: true = faces left }.
+  function crewFor(q) {
+    var check = [{ pose: "check", side: "L", flip: false }];
+    var ex = q && q.ex;
+    if (!Array.isArray(ex)) return check;
+    var hasN = ex.some(function (e) { return Array.isArray(e) && e[0] === "N"; });
+    var F = forceVectors(ex, function (b) { return b === "F"; });
+    var ropes = forceVectors(ex, function (b) { return /^[TU]/.test(b); });
+    function along(v, pullFirst) {
+      var fwd = v.x >= 0 ? "R" : "L", flip = v.x < 0;
+      var pull = { pose: "pull", side: fwd, flip: flip }, push = { pose: "push", side: fwd === "R" ? "L" : "R", flip: flip };
+      return pullFirst ? [pull, push] : [push, pull];
+    }
+    if (F.length) {
+      var f = F[0];
+      if (Math.abs(f.x) < 0.3 * Math.sqrt(f.x * f.x + f.y * f.y)) return [{ pose: "lift", side: "L", flip: false }, { pose: "lift", side: "R", flip: true }];
+      return along(f, /ดึง|ลาก/.test([q.st, q.tg, q.t].join(" ")));
+    }
+    if (ropes.length && hasN) return [along(ropes[0], true)[0]];
+    if (ropes.length) {
+      var used = {};
+      return ropes.slice(0, 2).map(function (v) {
+        var side = v.x > 0.05 ? "R" : (v.x < -0.05 ? "L" : (used.L ? "R" : "L"));
+        if (used[side]) side = side === "L" ? "R" : "L";
+        used[side] = true;
+        return { pose: "rope", side: side, flip: side === "R" };
+      });
+    }
+    return check;
+  }
+
+  DH.QuestDays = { MAX_DAYS: MAX_DAYS, quest: quest, cleanDays: cleanDays, steps: steps, estimateSecs: estimateSecs, recordProgress: recordProgress, crewFor: crewFor };
 })(typeof window !== "undefined" ? window : globalThis);

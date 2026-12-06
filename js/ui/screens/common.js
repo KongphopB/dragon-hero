@@ -12,10 +12,12 @@
   };
 
   // Monster = action wrapper (enter / lunge / hurt / dead) > rig with its own idle loop > overlapping layered parts.
-  K.monsterHtml = function (m, animClass, extraStyle) {
+  // workInner: extra markup inside a work target's slot (the classroom's work crew, K.workCrewHtml).
+  K.monsterHtml = function (m, animClass, extraStyle, workInner) {
     if (m.work) {
       return '<div class="monster-slot work-slot ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
         '<img class="work-prop" src="' + DH.esc(m.sprite) + '" alt="' + DH.esc(m.name) + '">' +
+        (workInner || "") +
         '<div class="monster-shadow"></div></div>';
     }
     var rig = (DH.MONSTER_RIGS && DH.MONSTER_RIGS[m.id]) || { parts: [], fx: [] };
@@ -48,6 +50,22 @@
       '</div>' +
       '<div class="monster-shadow shadow-' + DH.esc(m.id) + '"' + (mini ? ' style="scale:' + (Number(mini.size) || 0.6) + ';transform-origin:50% 50%"' : '') + '></div>' +
     '</div>';
+  };
+
+  // Classroom quest days: the people doing the job around a work target, each at the spot and in the pose
+  // the question's forces call for (DH.QuestDays.crewFor). Goes inside the work slot (K.monsterHtml's workInner).
+  //   crew: [{ id, name, job, look, pose, side: "L"|"R", flip }]
+  K.workCrewHtml = function (crew) {
+    var count = {};
+    return (crew || []).map(function (c) {
+      var n = count[c.side] = (count[c.side] || 0) + 1;
+      return '<div class="work-crew side-' + DH.esc(c.side) + ' pose-' + DH.esc(c.pose) + (c.flip ? ' is-flip' : '') + (n > 1 ? ' is-outer' : '') +
+        '" data-id="' + DH.esc(c.id || "") + '">' +
+        (c.pose === "pull" ? '<i class="crew-rope"></i>' : '') +
+        DH.Avatar.render(c.look, c.job, {}) +
+        (c.name ? '<div class="actor-tag">' + DH.esc(c.name) + '</div>' : '') +
+      '</div>';
+    }).join("");
   };
 
   // Top strip on every in-run screen: hero, hearts, stage / timer text, score, mute.

@@ -11,55 +11,8 @@
   function app() { return $("app"); }
   function left(ts) { return Math.max(0, (ts - (Date.now() + skew)) / 1000); }
 
-  function partyBar() {
-    var mp = v.myParty;
-    if (!mp) return "";
-    var pct = Math.max(0, Math.min(100, Math.round(100 * mp.hp / Math.max(1, mp.maxHp))));
-    var cls = "pg-pt-bar" + (mp.loneWolf ? " is-wolf" : "") + (mp.downed ? " is-down" : (pct <= 34 ? " is-low" : ""));
-    var title = mp.loneWolf
-      ? "🐺 ฉายเดี่ยว"
-      : "🛡️ " + esc(mp.name) + (mp.rank ? " <small>#" + mp.rank + "</small>" : "");
-    var badge = "";
-    if (mp.downed) badge = '<span class="pg-pt-tag is-down">💥 ล้ม ×0.5</span>';
-    else if (mp.loneWolf) badge = '<span class="pg-pt-tag' + (mp.shieldUsed ? " is-used" : " is-ok") + '">' + (mp.shieldUsed ? "🛡️ ใช้เกราะแล้ว" : "🛡️ เกราะพร้อม") + '</span>';
-    else if (mp.mageBuff) badge = '<span class="pg-pt-tag is-mage">🔮 ×1.15</span>';
-    return '<div class="' + cls + '">' +
-      '<span class="pg-pt-nm">' + title + '</span>' +
-      '<span class="pg-pt-track"><i style="width:' + pct + '%"></i></span>' +
-      '<span class="pg-pt-hp">❤️ ' + mp.hp + '/' + mp.maxHp + '</span>' +
-      badge +
-    '</div>';
-  }
-
-  function partyRevealBox() {
-    var mp = v.myParty;
-    if (!mp) return "";
-    var last = mp.last || {};
-    var rows = [];
-    if (!mp.loneWolf && last.comboFired) {
-      rows.push('<div class="pg-pt-ev is-combo">⚡ <b>ปาร์ตี้ติดคอมโบ!</b> ดาเมจทั้งทีม <b>×' + last.comboMult + '</b></div>');
-    } else if (!mp.loneWolf && last.comboShort > 0) {
-      rows.push('<div class="pg-pt-ev is-combo-miss">⚡ ขาดอีก <b>' + last.comboShort + '</b> คนจะติดคอมโบ!</div>');
-    }
-    if (last.sweep) {
-      if (!mp.loneWolf) {
-        if (last.sweepLoss > 0) rows.push('<div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: ปาร์ตี้ −' + last.sweepLoss + ' HP</div>');
-        else rows.push('<div class="pg-pt-ev is-knight">🛡️ ท่าใหญ่: อัศวินกันให้ปาร์ตี้ครบ!</div>');
-      } else if (last.sweepLoss > 0) {
-        rows.push('<div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: คุณ −' + last.sweepLoss + ' HP</div>');
-      }
-    }
-    if (last.savedBy && !last.shielded) rows.push('<div class="pg-pt-ev is-knight">🛡️ <b>' + esc(last.savedBy) + '</b> ใช้โล่อัศวินกันให้คุณ! (ไม่เสีย HP ปาร์ตี้ · สตรีคไม่หลุด)</div>');
-    if (last.shielded) rows.push('<div class="pg-pt-ev is-wolf">🐺 <b>เกราะฉายเดี่ยว</b>กันพลาดให้คุณ! (ไม่เสีย HP · สตรีคไม่หลุด)</div>');
-    if (last.mageBuffUsed) rows.push('<div class="pg-pt-ev is-mage">🔮 ได้รับคอมโบนักเวทปาร์ตี้ <b>×1.15</b> ในข้อนี้!</div>');
-    if (last.downedUsed) rows.push('<div class="pg-pt-ev is-down">💥 กำลังล้ม (ดาเมจ ×0.5 จนถึงด่านถัดไป)</div>');
-    if (!mp.loneWolf && mp.mageBuff) rows.push('<div class="pg-pt-ev is-mage">🔮 นักเวทในปาร์ตี้ปลุกคอมโบ! ข้อหน้าปาร์ตี้ดาเมจ ×1.15</div>');
-    if (!rows.length) return "";
-    return '<div class="pg-pt-rev">' + rows.join("") + '</div>';
-  }
-
   function soloSweepReveal(passed) {
-    if (v.myParty || !v.sweep || !v.tac || !v.tac.last) return "";
+    if (!v.sweep || !v.tac || !v.tac.last) return "";
     if (v.tac.last.lost) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: เสีย −' + v.tac.last.lost + ' หัวใจ</div></div>';
     if (passed) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-knight">🛡️ ท่าใหญ่: วาด FBD ถูก กันไว้ได้!</div></div>';
     return "";
@@ -74,7 +27,7 @@
       (v.day ? '<span class="pg-stagechip">วันที่ ' + v.day.no + ' · ฉาก ' + (v.day.scene.idx + 1) + '/' + v.day.scene.total + '</span>' : '') +
       '<span class="pg-score">⚔️ ' + (v.score || 0).toLocaleString() + '</span>' +
       (v.rank ? '<span class="pg-rank">#' + v.rank + '<small>/' + v.players + '</small></span>' : '') +
-    '</div>' + partyBar();
+    '</div>';
   }
 
   function monsterMini() {
@@ -270,7 +223,6 @@
         (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%</div>' : '') +
         (v.tac ? PT.revealLog(v.tac, ctx.me().job) : '') +
         soloSweepReveal(passed) +
-        partyRevealBox() +
         '<div id="pgRevBoard"></div>' +
         (mine ? '<ul class="fb-list">' + mine.rows.map(function (row) {
           if (row.header) return '<li style="color:var(--accent);font-weight:800">' + esc(row.header) + '</li>';
@@ -307,9 +259,6 @@
           : (v.result === "win" ? "🎉 ห้องเราปราบมังกรสำเร็จ!" : "🐉 มังกรยังไม่ล้ม ครั้งหน้าเอาใหม่!")) + '</div>' +
         hero({ large: true }) +
         '<b class="pg-bigrank">' + medal + ' อันดับ ' + place + '<small>/' + v.players + '</small></b>' +
-        (v.myParty ? (v.myParty.loneWolf
-          ? '<div class="pg-final-pt is-wolf">🐺 ฉายเดี่ยว (จัดอันดับในตารางเดี่ยว 1v1)</div>'
-          : '<div class="pg-final-pt">🛡️ ปาร์ตี้ <b>' + esc(v.myParty.name) + '</b> · อันดับ #' + (v.myParty.rank || '-') + ' (เฉลี่ย ⚔️ ' + (v.myParty.avgScore || 0).toLocaleString() + '/คน)</div>') : '') +
         '<div class="pg-stats"><span>⚔️ ' + (v.score || 0).toLocaleString() + '<small>ดาเมจรวม</small></span>' +
           '<span>' + (me.correct || 0) + '/' + (me.answered || 0) + '<small>ถูกครบ</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +

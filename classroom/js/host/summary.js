@@ -34,6 +34,9 @@
   DH.HostGame.scene("SUMMARY", {
     enter: function (v) {
       var s = v.summary, c = K.ctx();
+      // quest days: this class has played these days (counted once per game, even if the page reloads here)
+      var rs = c.room && c.room.settings;
+      if (rs && rs.days && rs.days.length && DH.ClassProgress) DH.ClassProgress.save(rs.cls, rs.days, c.room.code + ":" + (v.gameId || ""));
       var L = K.layer();
       L.className = "hg-layer is-dim is-scroll";
       var csvUrl = "/api/room/" + c.room.code + "/results.csv?key=" + encodeURIComponent(c.room.hostToken);
@@ -59,14 +62,6 @@
               }).join("") +
             '</section>' +
           '</div>' +
-          (v.team === "party" && v.partyBoard && v.partyBoard.length
-            ? '<div class="hs-parties"><h3>🛡️ อันดับปาร์ตี้ (คะแนนเฉลี่ยต่อคน)</h3><div class="hf-pt-row">' +
-                v.partyBoard.map(function (pt) {
-                  var m = pt.rank === 1 ? "🥇" : (pt.rank === 2 ? "🥈" : (pt.rank === 3 ? "🥉" : "#" + pt.rank));
-                  return '<div class="hf-pt-card r' + Math.min(pt.rank, 4) + '"><b>' + m + ' ' + K.esc(pt.name) + '</b><span>' + pt.size + ' คน · เฉลี่ย ⚔️ ' + pt.avgScore.toLocaleString() + '</span></div>';
-                }).join("") +
-              '</div></div>'
-            : '') +
           '<div class="hs-actions">' +
             '<a class="btn-pri" href="' + csvUrl + '" download>📥 ดาวน์โหลดผลทั้งห้อง (CSV)</a>' +
             '<button type="button" class="btn-sec" id="hsAgain">🔁 เล่นอีกรอบ (ห้องเดิม)</button>' +

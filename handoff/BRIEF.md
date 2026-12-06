@@ -64,6 +64,8 @@ be animals (players later become two-legged animals in outfits — postponed).
 - **Final direction (2026-11-28, overrides the two lines above):** T2 was rejected too. Back to `main`'s fast
   FBD-only rounds + classroom party mode with 🐺 Lone Wolf + storyboard/in-world questions + learning-curve
   mastery. Full text: `docs/design/game-direction.md`; build plan: `handoff/TASKS.md` T3–T10.
+- **2026-12-06: classroom party mode (and 🐺 Lone Wolf) was removed** (owner). Every room is solo. The stage shows
+  only the heroes a scene needs: up to 3 in a fight, the 1–2 crew in a quest-day work scene. Don't bring parties back.
 
 ## The old `?lab` attempt (retired — see READ FIRST)
 `index.html?lab=1` (stage 1 only): 4 "beats" alternating ⚔️ attack / 🛡️ defend. Each beat: a 320×180 canvas scene

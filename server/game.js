@@ -16,7 +16,6 @@
 const { DH } = require("./shared");
 const T = require("./tactics");
 const S = require("./selfpaced");
-const PT = require("./party");
 
 const LENGTHS = { short: [1, 1, 1, 2, 3], medium: null, long: [3, 3, 3, 4, 5] };
 const PACE = { normal: 1, slow: 1.5, untimed: 0 };
@@ -24,7 +23,7 @@ const INTRO_MS = 0;          // no auto-advance: the teacher pages through the s
 const REVEAL_AUTO_MS = 10000;
 const BATTLE_MS = 8000;
 const HP_FACTOR = 1.50;           // class HP factor (T16/T30 real-bot tuning with crit)
-const PARTY_HP_FACTOR = 1.44;     // extra HP multiplier in party mode (covers combo / lone wolf / mage bonus)
+const FIGHTERS = 3;               // heroes on the battlefield in a fight (the rest of the class isn't drawn)
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -93,6 +92,7 @@ function newGame(room) {
     if (s.opts.cards) T.setupPlayer(p);
   });
   return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),   // one game (a room can play again)
     tactics: !!s.opts.cards,
     intent: null,
     n: Math.max(1, players.length),
@@ -133,9 +133,8 @@ function initStage(room) {
   const g = room.game;
   const st = DH.STAGES[g.stageIdx];
   const count = g.perStage[g.stageIdx];
-  const mult = g.partyState ? PARTY_HP_FACTOR : 1;
   const paceAdj = room.settings.pace === "untimed" ? 0.92 : 1; // untimed has no crits, so keep T16 untimed HP
-  let maxHp = Math.round(count * st.baseDmg * HP_FACTOR * mult * paceAdj * g.n);
+  let maxHp = Math.round(count * st.baseDmg * HP_FACTOR * paceAdj * g.n);
   if (st.isBoss) maxHp += g.bossBonusHp;
   g.monster = {
     id: st.monsterId, name: st.name, subtitle: st.subtitle, bg: st.bg, sprite: st.sprite,
@@ -143,7 +142,6 @@ function initStage(room) {
   };
   g.qInStage = 0;
   if (g.tactics) T.newStage(room);
-  if (g.partyState) PT.newStage(room);
 }
 
 function zoneOf(monId) { return DH.STAGES.filter((st) => st.monsterId === monId)[0] || DH.STAGES[0]; }
@@ -155,11 +153,10 @@ function initStep(room) {
   const qd = DH.QuestDays.quest(step.questId);
   const zone = zoneOf(step.bg);
   const count = step.qids.length;
-  const mult = g.partyState ? PARTY_HP_FACTOR : 1;
   const paceAdj = room.settings.pace === "untimed" ? 0.92 : 1;
-  const maxHp = Math.round(count * zone.baseDmg * HP_FACTOR * mult * paceAdj * g.n);
+  const maxHp = Math.round(count * zone.baseDmg * HP_FACTOR * paceAdj * g.n);
   const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: zone.bg };
-  g.stageIdx = zone.stage - 1;              // tactics and party scale their hits by the zone
+  g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
     g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false }, base);
   } else {
@@ -171,7 +168,6 @@ function initStep(room) {
   }
   g.qInStage = 0;
   if (g.tactics) T.newStage(room);
-  if (g.partyState) PT.newStage(room);
 }
 
 function bossPhase(m) {
@@ -201,7 +197,6 @@ function setPhase(room, phase, autoMs, next) {
 function start(room) {
   room.game = newGame(room);
   if (room.settings.mode === "self") return S.start(room);
-  if (PT.isActive(room)) PT.setupGame(room);
   if (room.game.quest) { initStep(room); return setPhase(room, "DAY_START"); }
   initStage(room);
   setPhase(room, "INTRO", INTRO_MS, () => encounter(room));
@@ -228,7 +223,7 @@ function startQuestion(room) {
       pool = all.filter((q) => q.stage === stages[0]);
     }
     const nextQ = g.qInStage + 1;
-    const sweepNext = PT.isSweep(nextQ, g.monster && g.monster.count);
+    const sweepNext = T.isSweep(nextQ, g.monster && g.monster.count);
     const tier = nextQ === 1 ? 1 : (sweepNext ? 3 : null);
     const picked = DH.Adaptive.pick(pool, g.usedQids, g.classMistakes, { tier });
     g.q = picked.q;
@@ -381,7 +376,6 @@ function reveal(room) {
     a.dmg = tac ? a.dmg + (a.meteor || 0) : scoreAnswer(g, p, a);
     p.lastStreakBroken = tac ? ((p.tac && p.tac.streakBroken) || 0) : (a.streakBroken || 0);
   });
-  const partyOut = g.partyState ? PT.apply(room, ready, prevStreaks) : null;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
     if (!a) {
@@ -436,16 +430,15 @@ function reveal(room) {
       code: c, count: codeCount[c], label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || ""
     })),
     arrows: classArrows(g),
-    tactics: tac,
-    party: partyOut
+    tactics: tac
   };
   g.history.push({ qNum: g.qNum, id: g.q.id, t: g.q.t, tg: g.q.tg, topic: g.q.topic, stage: m.stage, full, part, wrong, noAnswer: ready.length - n, avgAcc: g.reveal.avgAcc });
   g.battle = buildBattle(room, Math.max(0, total), tac);
   setPhase(room, "REVEAL", room.settings.opts.autoNext ? REVEAL_AUTO_MS : 0, () => battle(room));
 }
 
-// Who walks up to the monster: the 3 fastest full-marks answers and 2 wrong ones
-// (topped up with more correct answers when fewer than 2 got it wrong).
+// Who walks up to the monster: only the heroes a fight needs (FIGHTERS). The fastest full-marks answers
+// first, then the biggest other hits; a seat nobody earned goes to a wrong answer (the monster hits back).
 function buildBattle(room, total, tac) {
   const g = room.game;
   const rows = [];
@@ -453,33 +446,32 @@ function buildBattle(room, total, tac) {
   const fast = rows.filter((r) => r.a.res.acc >= 0.999).sort((x, y) => x.a.at - y.a.at);
   const wrongs = rows.filter((r) => r.a.res.acc < 0.5);
   for (let i = wrongs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]]; }
-  const hitters = fast.slice(0, 3);
-  const missers = wrongs.slice(0, 2);
-  const used = new Set(hitters.concat(missers).map((r) => r.p.id));
+  const hitters = fast.slice(0, FIGHTERS);
+  const used = new Set(hitters.map((r) => r.p.id));
   const extra = rows.filter((r) => !used.has(r.p.id) && r.a.dmg > 0).sort((x, y) => y.a.dmg - x.a.dmg || x.a.at - y.a.at);
-  while (hitters.length + missers.length < 5 && extra.length) hitters.push(extra.shift());
+  while (hitters.length < FIGHTERS && extra.length) hitters.push(extra.shift());
+  const missers = wrongs.slice(0, FIGHTERS - hitters.length);
   const hide = room.settings.opts.hideWrong;
-  const ps = room.game.partyState;
   const card = (r, hit) => {
-    const c = {
+    return {
       id: r.p.id, name: hit || !hide ? r.p.name : "???", job: r.p.job, look: r.p.look,
       hit, dmg: r.a.dmg || 0, crit: !!r.a.crit, streak: r.p.streak || 0, streakBroken: r.p.lastStreakBroken || 0,
       secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
       card: r.p.tac ? r.p.tac.card : null, ult: r.p.tac ? r.p.tac.ult : null, meteor: r.a.meteor || 0
     };
-    if (ps) {
-      const pt = r.p.partyId ? ps.parties.get(r.p.partyId) : null;
-      c.loneWolf = !pt;
-      c.partyName = pt ? pt.name : null;
-    }
-    return c;
   };
   const out = {
     attackers: hitters.map((r) => card(r, true)).concat(missers.map((r) => card(r, false))), total,
     effect: tac ? tac.effect : null, intent: room.game.intent,
     ults: tac && !g.monster.work ? tac.ults : [], meteor: tac && !g.monster.work ? tac.meteor : 0   // no ultimates on a work target
   };
-  if (ps) out.teamWaves = PT.buildTeamWaves(room);
+  if (g.monster.work) {
+    // a work target: the fastest full-marks answers do the job, one per spot the question's forces call for
+    const spots = DH.QuestDays.crewFor(g.q);
+    out.crew = fast.slice(0, spots.length).map((r, i) => Object.assign({
+      id: r.p.id, name: r.p.name, job: r.p.job, look: r.p.look, dmg: r.a.dmg || 0, secs: Math.round(r.a.secs * 10) / 10
+    }, spots[i]));
+  }
   return out;
 }
 
@@ -512,7 +504,7 @@ function afterBattle(room) {
   if (m.hp <= 0) {
     if (m.isBoss) { g.result = "win"; return setPhase(room, "VICTORY"); }
     if (g.tactics) {
-      if (!g.partyState) T.stageClearHeal(room);
+      T.stageClearHeal(room);
       T.offerDrafts(room);
       botsPickDrafts(room);
     }
@@ -576,7 +568,6 @@ function rank(room) {
   list.forEach((p) => { p.prevRank = p.rank || 0; });
   list.sort((a, b) => b.score - a.score || b.correct - a.correct || a.name.localeCompare(b.name));
   list.forEach((p, i) => { p.rank = i + 1; });
-  if (room.game && room.game.partyState) PT.rankParties(room);
   return list;
 }
 
@@ -707,16 +698,10 @@ function standings(room) {
 }
 
 function leaderboard(room, n) {
-  const ps = room.game && room.game.partyState;
-  return standings(room).slice(0, n).map((p) => {
-    const pt = ps && p.partyId ? ps.parties.get(p.partyId) : null;
-    const row = {
-      id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
-      lastDmg: p.lastDmg, correct: p.correct, answered: p.answered
-    };
-    if (ps) { row.partyId = pt ? pt.id : null; row.partyName = pt ? pt.name : null; row.loneWolf = !pt; }
-    return row;
-  });
+  return standings(room).slice(0, n).map((p) => ({
+    id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
+    lastDmg: p.lastDmg, correct: p.correct, answered: p.answered
+  }));
 }
 
 // Teacher screen: everything about the class, plus the answer key once it is time to show it.
@@ -726,14 +711,13 @@ function hostView(room) {
   const ph = room.phase;
   const v = {
     t: "game", phase: ph, now: now(), autoAt: g.autoAt, stageIdx: g.stageIdx, stages: DH.STAGES.length,
-    qNum: g.qNum, qTotal: g.qTotal, qInStage: g.qInStage, monster: monsterView(g.monster), bossBonusHp: g.bossBonusHp,
+    gameId: g.id, qNum: g.qNum, qTotal: g.qTotal, qInStage: g.qInStage, monster: monsterView(g.monster), bossBonusHp: g.bossBonusHp,
     players: [...room.players.values()].filter((p) => p.ready).length,
-    // who stands on the battlefield between battles: the current top 5
-    party: standings(room).slice(0, 5).map((p) => {
-      const o = { id: p.id, name: p.name, job: p.job, look: p.look, streak: p.streak || 0 };
-      if (g.partyState) o.loneWolf = !(p.partyId && g.partyState.parties.has(p.partyId));
-      return o;
-    }),
+    // who stands on the battlefield between battles: only as many as the scene needs. A fight: the top
+    // FIGHTERS of the class. A work scene: nobody yet (the crew walks in when the job is done).
+    party: g.monster && g.monster.work ? [] : standings(room).slice(0, FIGHTERS).map((p) => (
+      { id: p.id, name: p.name, job: p.job, look: p.look, streak: p.streak || 0 }
+    )),
     topStreaks: [...room.players.values()].filter((p) => p.ready && (p.streak || 0) >= 2)
       .sort((a, b) => (b.streak || 0) - (a.streak || 0) || b.score - a.score)
       .slice(0, 4).map((p) => ({ name: p.name, streak: p.streak }))
@@ -745,17 +729,11 @@ function hostView(room) {
   }
   v.tactics = g.tactics;
   v.showCounts = !!(room.settings && room.settings.opts && room.settings.opts.showCounts);
-  if (g.partyState) {
-    v.team = "party";
-    v.parties = PT.partiesView(room);
-    if (ph === "REVEAL" || ph === "BATTLE") v.partyEvents = g.partyState.lastEvents;
-    if (ph === "BOARD" || ph === "BATTLE" || ph === "FINAL" || ph === "SUMMARY") v.partyBoard = g.partyState.board;
-  }
   if (g.tactics && (ph === "QUESTION" || ph === "REVEAL")) {
     v.intent = T.intentInfo(g);
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = !g.monster.work && PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (g.tactics && ph === "MON_DEFEAT") v.drafts = T.draftProgress(room);
   if (ph === "QUESTION" || ph === "REVEAL") {
@@ -811,17 +789,13 @@ function playerView(room, p) {
     t: "game", phase: ph, now: now(), autoAt: g.autoAt, qNum: g.qNum, qTotal: g.qTotal, monster: monsterView(g.monster),
     score: p.score || 0, rank: p.rank || 0, players: [...room.players.values()].filter((x) => x.ready).length, streak: p.streak || 0
   };
-  if (g.partyState) {
-    v.team = "party";
-    v.myParty = PT.playerPartyView(room, p);
-  }
   if (g.tactics) {
     v.tac = T.playerTactics(room, p);
     if (ph === "REVEAL") { v.tac.last = p.tac; v.tac.round = g.reveal && g.reveal.tactics ? { effect: g.reveal.tactics.effect } : null; }
     if (ph === "MON_DEFEAT") { v.draft = p.draft; v.draftPicked = p.draftPicked; }
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = !g.monster.work && PT.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (ph === "QUESTION") {
     v.q = publicQuestion(g.q);
@@ -849,6 +823,9 @@ function playerView(room, p) {
     };
     v.effect = g.battle.effect;
     v.healed = g.battle.healed;
+    // work scene: if this student is in the crew, their spot and pose around the prop
+    const me = (g.battle.crew || []).filter((c) => c.id === p.id)[0];
+    if (me) v.crewMe = { pose: me.pose, side: me.side, flip: me.flip };
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
   if (g.quest) { v.day = dayView(room); if (ph === "SCENE_DONE") v.sceneResult = g.sceneResult; }
@@ -877,22 +854,16 @@ function playerView(room, p) {
 // Results for the teacher's spreadsheet.
 function csv(room) {
   const list = standings(room);
-  const ps = room.game && room.game.partyState;
   const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
   const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
-  const head = (ps
-    ? ["อันดับ", "ชื่อ", "อาชีพ", "ปาร์ตี้", "ฉายเดี่ยว", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
-    : ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"]
-  ).concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
+  const head = ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
-    const pt = ps && p.partyId ? ps.parties.get(p.partyId) : null;
     const pLog = p.log || [];
     const lv = DH.Mastery.levels(pLog).topics;
     const tel = DH.Mastery.telemetrySummary(pLog);
     const base = [
       p.rank, p.name, (DH.JOBS[p.job] || {}).name || p.job
     ];
-    if (ps) base.push(pt ? pt.name : "", pt ? "ไม่" : "ใช่");
     base.push(
       p.score, p.correct, p.crits || 0, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
       p.answered ? Math.round(100 * p.accSum / p.answered) : 0,
@@ -911,4 +882,4 @@ function csv(room) {
 module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
-  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, PARTY_HP_FACTOR };
+  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR };

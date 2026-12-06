@@ -822,5 +822,19 @@ body.danger-edge::after {
 .work-slot.work-fail .work-prop { filter: grayscale(.6) brightness(.8); }
 @keyframes work-done { 0% { transform: translateY(0); } 40% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
 .work-fill { background: linear-gradient(90deg, #22c55e, #86efac) !important; }
+/* Classroom work crew (quest days): the best answers do the job around the prop (left / right of it).
+   Plain placeholder poses; the real pull / push / rope / lift poses are a design task. */
+.work-slot { position: relative; transition: margin-right .3s ease; }
+.work-slot.has-crew-R { margin-right: 54px; }
+.work-crew { position: absolute; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.work-crew.side-L { right: calc(100% - 22px); }
+.work-crew.side-R { left: calc(100% - 22px); }
+.work-crew.side-L.is-outer { right: calc(100% + 26px); }
+.work-crew.side-R.is-outer { left: calc(100% + 26px); }
+.work-crew.is-flip .avatar-stack { scale: -1 1; }
+.work-crew.is-working:not(.pose-check) .avatar-stack { animation: walkBob 0.5s ease-in-out infinite; }
+.work-crew .crew-rope { position: absolute; top: 46%; height: 2px; width: 30px; background: #a16207; border-radius: 1px; }
+.work-crew.side-R .crew-rope { right: 70%; }
+.work-crew.side-L .crew-rope { left: 70%; }
 .quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
 .quest-reward.is-none { color: #94a3b8; font-weight: 600; }

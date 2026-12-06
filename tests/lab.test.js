@@ -1144,10 +1144,10 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       "T55: playUltFx handles warrior/archer/knight/priest battlefield FX and removes .hg-ult-fx on a timer");
     ok(clearFn.includes(".meteor-fx") && clearFn.includes(".hg-ult-fx") && clearFn.includes(".ult-fx-warrior")
       && clearFn.includes(".ult-fx-archer") && clearFn.includes(".ult-fx-knight") && clearFn.includes(".ult-fx-priest")
-      && clearFn.includes(".impact-fx") && clearFn.includes(".hg-combo-wrap")
+      && clearFn.includes(".impact-fx")
       && clearFn.includes(".phase-up-flash") && clearFn.includes(".phase-up-banner")
       && leaveFn.includes("clearFx()"),
-      "T55: leave() clears .meteor-fx, all ult fx classes, .impact-fx, .hg-combo-wrap, and phase-up elements");
+      "T55: leave() clears .meteor-fx, all ult fx classes, .impact-fx, and phase-up elements");
     ok(hostCss.includes(".hg-fx .meteor-shadow") && hostCss.includes(".hg-fx .meteor-canvas")
       && hostCss.includes(".hg-fx .war-x-blade") && hostCss.includes(".hg-fx .arch-rain-arrow")
       && hostCss.includes(".kni-dome") && hostCss.includes(".hg-fx .pri-halo")
@@ -1207,6 +1207,22 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(same(QD.recordProgress(null, ["a", "b"]), { day: 2, done: ["a", "b"] }), "recordProgress starts from day 0");
   ok(same(QD.recordProgress({ day: 2, done: ["a"] }, ["a", "c"]), { day: 4, done: ["a", "c"] }), "recordProgress adds days and keeps done ids unique, first-seen order");
   ok(QD.estimateSecs(["d_shop_sign"], 30) === 3 * 30 + 3 * 25 + 20, "estimateSecs = questions x secs + 25 s a scene + 20 s a day");
+
+  // Work crews: who does the job, read from the question's own forces (never a force the answer doesn't have)
+  const Q = {}; DH.QUESTIONS.forEach((q) => { Q[q.id] = q; });
+  const crew = (id) => QD.crewFor(Q[id]).map((c) => c.pose + ":" + c.side + (c.flip ? "<" : ">")).join(" ");
+  ok(crew("s1_cart_goo_pull") === "pull:R> push:L>", "pulled to the right: one pulls in front (right), one pushes behind");
+  ok(crew("s1_cart_dirt_push") === "push:R< pull:L<", "pushed to the left: the pusher leads, behind on the right, both facing left");
+  ok(crew("s2_flat_angled_pull") === "pull:R> push:L>" && crew("s5_lava_rock_push_up") === "push:L> pull:R>", "an angled or uphill F still sets front and back");
+  ok(crew("s4_dec_cart_push_down_30").split(" ").length === 2 && crew("s4_dec_cart_push_down_30").startsWith("push:L>"), "a split F (cos / sin parts) is added back up");
+  ok(crew("s1_sign_1rope") === "rope:L>" && crew("s1_sign_2rope_sym") === "rope:R< rope:L>", "a hanging thing: one person per rope, on the rope's side");
+  ok(crew("s4_dec_bell_chain_53_37") === "rope:R< rope:L>", "split rope forces (T1, T2) give one person per rope");
+  ok(crew("s2_cart_ramp_oil_rope") === "pull:R>", "a rope along a slope: one person hauls it, nobody adds a push");
+  ok(crew("s3_trunk_ice_slide") === "check:L>" && crew("s3_trunk_rough_rest") === "check:L>", "no applied force (sliding, at rest): one person checks it, hands off");
+  ok(crew("s3_ws_30_vert") === "check:L>" && crew("s4_b2_spheres") === "check:L>", "objects pressing on each other: hands off");
+  ok(QD.crewFor(null).length === 1 && QD.crewFor({}).length === 1, "no question: one checker");
+  ok(DH.QUEST_DAYS.quests.every((qd) => qd.scenes.every((s) => s.kind !== "work" || s.q.every((id) => QD.crewFor(Q[id]).length >= 1 && QD.crewFor(Q[id]).length <= 2))),
+    "every work question gets a crew of 1 or 2");
 });
 
 // Quest days on the teacher screen and the phones (plan Task 4). The host scenes run against a stub kit.
@@ -1227,6 +1243,18 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(playJs.includes("v.retry") && playJs.includes("💡") && playJs.includes("pgRetry"), "the phone shows the retry box and lets the student send again");
   ok(storyJs.includes("v.day") && storyJs.includes("แต้มงาน"), "ENCOUNTER uses the scene line and work wording in quest mode");
   ok(battleJs.includes("m.work"), "the battle scene knows a work target (no lunge at heroes)");
+  const workFn = (battleJs.match(/function workRound\([\s\S]*?\n  }\n/) || [""])[0];
+  const phoneWork = (sceneJs.match(/if \(m\.work\) \{[\s\S]*?return \{/) || [""])[0];
+  ok(workFn && !/anim-atk|impact\(|critPunch|shakeCritWorld|flashMonster|anim-mon-lunge/.test(workFn) && battleJs.includes("if (m.work) return workRound(v)"),
+    "teacher screen: a work round is the crew at work, not an attack (no dash, slash, crit, flash or lunge)");
+  ok(workFn.includes("workCrewHtml(") && read("js/ui/screens/common.js").includes("K.workCrewHtml = function"), "the crew stands at its spots around the prop");
+  ok(phoneWork && !/anim-atk|impactOnMonster/.test(phoneWork) && phoneWork.includes("v.crewMe"), "phone: in a work scene your hero joins the crew at your spot, no attack");
+  ok(workFn.includes('K.$("hgParty").innerHTML = ""'), "teacher screen: a work round draws only the crew, nobody stands by");
+  // party mode was removed (owner, 2026-12-06): no team choice, no party lobby, no party waves or boards
+  const partyFiles = ["classroom/js/setup.js", "classroom/js/lobby.js", "classroom/js/play.js", "classroom/js/host/game.js", "classroom/js/host/battle.js",
+    "classroom/js/host/board.js", "classroom/js/host/question.js", "classroom/js/host/summary.js", "classroom/js/play/game.js", "classroom/js/play/scene.js"];
+  const partyLeft = partyFiles.filter((f) => /team === "party"|teamWaves|partyLobby|myParty|partyBoard|partyEvents|loneWolf|party:create|host:party_/.test(read(f)));
+  ok(!partyLeft.length && !fs.existsSync(path.join(ROOT, "server/party.js")), "party mode is gone from the classroom (left in: " + partyLeft.join(", ") + ")");
   ok(read("classroom/js/host/board.js").includes('v.result === "days"') && read("classroom/js/host/summary.js").includes('v.result === "days"') && playJs.includes('v.result === "days"'),
     "the final ranking talks about the quest days, not the dragon");
 
@@ -1263,6 +1291,46 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
     sc.DAY_END.enter({ phase: "DAY_END", day: day({ n: 2, result: "partial" }), monster: mon, party: [] });
     ok(out.cap.includes("เกือบแล้ว") && out.cap.includes("จบคาบนี้แล้ว"), "DAY_END partial on the last day");
   } else ok(false, "DAY_END scene exists");
+})();
+
+// Class progress (plan Task 5): each class's day count and played quests, kept in this browser.
+(function classProgress() {
+  console.log("Class progress");
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const has = (f) => fs.existsSync(path.join(ROOT, f));
+  const store = {};
+  const pctx = { console, Math, JSON, Object, Array, String, Number };
+  pctx.window = pctx;
+  pctx.localStorage = {
+    getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; }
+  };
+  vm.createContext(pctx);
+  try {
+    ["js/data/quest-days.js", "js/core/quest-days.js", "classroom/js/progress.js"].forEach((f) => vm.runInContext(read(f), pctx, { filename: f }));
+  } catch (e) { ok(false, "progress.js loads: " + e.message); return; }
+  const CP = pctx.DH.ClassProgress;
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  ok(CP.get("ม.4/2") === null, "a class with no record has no progress");
+  ok(same(CP.save("ม.4/2", ["d_veg_cart"]), { day: 1, done: ["d_veg_cart"] }) && same(CP.get("ม.4/2"), { day: 1, done: ["d_veg_cart"] }),
+    "save then get: day 1, the quest is done (Thai class name as the key)");
+  ok(CP.save("ม.4/2", ["d_shop_sign"]).day === 2 && same(CP.get("ม.4/2").done, ["d_veg_cart", "d_shop_sign"]), "a second lesson adds a day and its quest");
+  ok(CP.get(" ม.4/2 ").day === 2, "the class name is trimmed");
+  const before = JSON.stringify(store);
+  ok(CP.get("  ") === null && CP.save("", ["d_veg_cart"]) === null && JSON.stringify(store) === before, "an empty class name reads and writes nothing");
+  CP.save("ม.4/2", ["d_boss_slime"], "ROOM1:7");
+  ok(CP.save("ม.4/2", ["d_boss_slime"], "ROOM1:7").day === 3 && CP.get("ม.4/2").day === 3, "the same game saved twice counts once");
+  ok(JSON.parse(store.dh_class_progress)["ม.4/2"].day === 3, "stored under dh_class_progress by class name");
+  CP.reset("ม.4/2");
+  ok(CP.get("ม.4/2") === null, "reset clears the class");
+  store.dh_class_progress = "{broken";
+  ok(CP.get("ม.4/2") === null && CP.save("ม.5/1", ["d_veg_cart"]).day === 1, "a broken record starts over");
+
+  const setupJs = read("classroom/js/setup.js"), summaryJs = read("classroom/js/host/summary.js"), hostHtml = read("classroom/host.html");
+  ok(setupJs.includes("days:") && setupJs.includes("dayStart:") && setupJs.includes("ClassProgress.get("), "setup sends the day plan and reads the class progress");
+  ok(setupJs.includes("เริ่มนับวันใหม่") && setupJs.includes("ClassProgress.reset("), "setup can restart a class's day count");
+  ok(summaryJs.includes("ClassProgress.save("), "the summary records the class progress");
+  const iProg = hostHtml.indexOf("js/progress.js"), iSetup = hostHtml.indexOf("js/setup.js");
+  ok(has("classroom/js/progress.js") && iProg > 0 && iProg < iSetup, "host.html loads progress.js before setup.js");
 })();
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

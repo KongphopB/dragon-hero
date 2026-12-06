@@ -68,75 +68,16 @@
     if (!ch.name) { var inp = $("inpName"); if (inp) inp.value = ""; }
   }
 
-  function jobIcon(j) { return (DH.JOBS[j] && DH.JOBS[j].icon) || "⚔️"; }
-
-  function renderPartyPanel() {
-    var pl = me && me.partyLobby;
-    var statusEl = $("plPartyStatus");
-    var wolfBtn = $("plWolf");
-    var listEl = $("plPartyList");
-    if (!statusEl || !wolfBtn || !listEl || !pl) return;
-
-    var myParty = null;
-    pl.parties.forEach(function (pt) { if (pt.id === me.partyId) myParty = pt; });
-    if (myParty) {
-      statusEl.className = "pl-pt-status is-party";
-      statusEl.innerHTML = '<span>🛡️ ปาร์ตี้ของคุณ: <b>' + esc(myParty.name) + '</b> (' + myParty.members.length + '/' + myParty.max + ')</span>' +
-        (myParty.members.length < pl.min ? '<small>ต้องมีอย่างน้อย ' + pl.min + ' คน (ถ้าเหลือ 1 คนตอนเริ่มเกมจะกลายเป็น 🐺 ฉายเดี่ยว)</small>' : '');
-    } else {
-      statusEl.className = "pl-pt-status is-wolf";
-      statusEl.innerHTML = '<span>🐺 กำลังเล่นแบบ <b>ฉายเดี่ยว</b></span><small>ดาเมจ ×1.12 · เกราะกันพลาดฟรีด่านละ 1 ครั้ง</small>';
-    }
-
-    wolfBtn.classList.toggle("on", !myParty);
-    wolfBtn.innerHTML = !myParty ? '✓ 🐺 ฉายเดี่ยว (เลือกอยู่)' : '🐺 เปลี่ยนเป็นฉายเดี่ยว';
-
-    if (!pl.parties.length) {
-      listEl.innerHTML = '<div class="pl-pt-empty">ยังไม่มีปาร์ตี้ — สร้างปาร์ตี้ใหม่ หรือลุยแบบ 🐺 ฉายเดี่ยวได้เลย</div>';
-    } else {
-      listEl.innerHTML = pl.parties.map(function (pt) {
-        var mine = me.partyId === pt.id;
-        var full = pt.members.length >= pt.max;
-        var miss = (pt.missing || []).map(jobIcon).join("");
-        var btn = mine
-          ? '<button type="button" class="btn-sec pl-pt-btn" data-pt-leave>ออกจากปาร์ตี้</button>'
-          : (full
-              ? '<button type="button" class="btn-sec pl-pt-btn" disabled>เต็มแล้ว</button>'
-              : '<button type="button" class="btn-pri pl-pt-btn" data-pt-join="' + esc(pt.id) + '">เข้าร่วม</button>');
-        return '<div class="pl-pt-card' + (mine ? " is-mine" : "") + '">' +
-          '<div class="pl-pt-head">' +
-            '<b class="pl-pt-name">🛡️ ' + esc(pt.name) + '</b>' +
-            '<span class="pl-pt-cnt' + (full ? " is-full" : "") + '">' + pt.members.length + '/' + pt.max + '</span>' +
-          '</div>' +
-          '<div class="pl-pt-members">' +
-            pt.members.map(function (m) {
-              return '<span class="pl-pt-chip' + (m.id === me.id ? " is-me" : "") + '">' + jobIcon(m.job) + ' ' + esc(m.name) + '</span>';
-            }).join("") +
-          '</div>' +
-          '<div class="pl-pt-foot">' +
-            '<span class="pl-pt-hint">' +
-              (pt.members.length < pl.min ? '⚠️ รอครบ ' + pl.min + ' คน' : (miss && !full ? 'ยังขาด ' + miss : (full ? 'ครบทีมแล้ว!' : 'ตำแหน่งพร้อม!'))) +
-            '</span>' +
-            btn +
-          '</div>' +
-        '</div>';
-      }).join("");
-    }
-    var wNote = $("plWolfCount");
-    if (wNote) wNote.textContent = "🐺 ฉายเดี่ยวในห้องตอนนี้: " + (pl.wolves ? pl.wolves.length : 0) + " คน";
-  }
-
   function showWait() {
     view = "wait";
     editing = false;
     var jb = DH.JOBS[me.job] || DH.JOBS.warrior;
-    var isParty = me.team === "party";
     app().innerHTML =
-      '<div class="scene-stage pl-stage' + (isParty ? " pl-stage-party" : "") + '">' +
+      '<div class="scene-stage pl-stage">' +
         '<img class="scene-bg" src="../assets/bg/bg_plaza.webp" alt="">' +
         '<div class="scene-scrim"></div>' +
         '<div class="actors-row" style="justify-content:center;bottom:10%">' +
-          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(me.look, me.job, { walking: true, large: !isParty }) + '</div>' +
+          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(me.look, me.job, { walking: true, large: true }) + '</div>' +
           '<div class="actor-tag">' + esc(me.name) + '</div></div>' +
         '</div>' +
       '</div>' +
@@ -144,21 +85,8 @@
         '<div class="pl-ok">✅ เข้าห้อง' + (me.cls ? " <b>" + esc(me.cls) + "</b>" : "") + ' แล้ว</div>' +
         '<div class="pl-who">' + jb.icon + ' <b>' + esc(me.name) + '</b> · ' + esc(jb.name) + '</div>' +
         '<div class="pl-count" id="plCount">' + countText() + '</div>' +
-        (isParty
-          ? '<div class="pl-party" id="plParty">' +
-              '<div class="pl-pt-status" id="plPartyStatus"></div>' +
-              '<button type="button" class="btn-sec pl-wolf-btn" id="plWolf">🐺 ฉายเดี่ยว</button>' +
-              '<form class="pl-create-row" id="plCreateForm">' +
-                '<input type="text" id="plPartyName" maxlength="16" placeholder="ตั้งชื่อปาร์ตี้ใหม่…" autocomplete="off">' +
-                '<button type="submit" class="btn-pri pl-create-btn">＋ สร้างปาร์ตี้</button>' +
-              '</form>' +
-              '<div class="pl-pt-title">ปาร์ตี้ในห้อง</div>' +
-              '<div class="pl-pt-list" id="plPartyList"></div>' +
-              '<div class="pl-wolf-cnt" id="plWolfCount"></div>' +
-            '</div>'
-          : '') +
         '<div class="pl-waiting">รอครูกดเริ่มผจญภัย<span class="pl-dots"><i></i><i></i><i></i></span></div>' +
-        (isParty ? '' : '<div class="pl-tip">ดูตัวละครของคุณเดินอยู่บนจอหน้าห้องได้เลย</div>') +
+        '<div class="pl-tip">ดูตัวละครของคุณเดินอยู่บนจอหน้าห้องได้เลย</div>' +
         '<button type="button" class="btn-sec" id="plEdit" style="width:100%">✏️ แก้ตัวละคร</button>' +
       '</div>';
     $("plEdit").onclick = function () {
@@ -167,23 +95,6 @@
       saveChar();
       showCreator();
     };
-    if (isParty) {
-      $("plWolf").onclick = function () { net.send({ t: "party:leave" }); };
-      $("plCreateForm").onsubmit = function (e) {
-        e.preventDefault();
-        var inp = $("plPartyName");
-        var nm = (inp.value || "").trim();
-        if (!nm) { toast("ตั้งชื่อปาร์ตี้ก่อนนะ"); inp.focus(); return; }
-        net.send({ t: "party:create", name: nm });
-        inp.value = "";
-      };
-      $("plPartyList").onclick = function (e) {
-        var j = e.target.closest("[data-pt-join]");
-        if (j) { net.send({ t: "party:join", partyId: j.dataset.ptJoin }); return; }
-        if (e.target.closest("[data-pt-leave]")) net.send({ t: "party:leave" });
-      };
-      renderPartyPanel();
-    }
   }
 
   function countText() { return count > 1 ? "👥 ในห้องมีนักผจญภัย " + count + " คน" : "👥 คุณเป็นคนแรกในห้อง"; }
@@ -225,8 +136,7 @@
     ch.name = m.name; ch.job = m.job; ch.look = m.look;
     saveChar();
     if (view === "create" && !first && editing) toast("บันทึกตัวละครแล้ว");
-    if (view !== "wait" || first || (me.team === "party" && !$("plParty")) || (me.team !== "party" && $("plParty"))) showWait();
-    else if (me.team === "party") renderPartyPanel();
+    if (view !== "wait" || first) showWait();
   }
 
   DH.AvatarColor.ready.then(function () {
@@ -244,13 +154,7 @@
         else if (m.t === "count") {
           count = m.count;
           if ($("plCount")) $("plCount").textContent = countText();
-          if (me && m.partyLobby) {
-            me.partyLobby = m.partyLobby;
-            if ("partyId" in m) me.partyId = m.partyId;
-            if (view === "wait") renderPartyPanel();
-          }
         }
-        else if (m.t === "party_error") { toast(m.message || "ดำเนินการไม่สำเร็จ"); }
         else if (m.t === "char_error") {
           sent = false;
           toast(m.message);

@@ -181,7 +181,7 @@ async function main() {
     await selfPacedTest();
     await packsTest();
     await questDaysTest();
-    await partyTest();
+    await soloRulesTest();
   } catch (e) {
     failures++;
     console.log("  ✗ " + e.message);
@@ -276,7 +276,7 @@ async function gameTest() {
       const at = v.battle.attackers;
       if (!battleOk) {
         const hits = at.filter((a) => a.hit), misses = at.filter((a) => !a.hit);
-        battleOk = at.length <= 5 && hits.length >= 1 && hits.every((a, i) => i === 0 || a.secs >= hits[i - 1].secs || a.acc < 1);
+        battleOk = at.length <= 3 && (v.party || []).length <= 3 && hits.length >= 1 && hits.every((a, i) => i === 0 || a.secs >= hits[i - 1].secs || a.acc < 1);
         wrongCard += misses.length;
       }
     }
@@ -289,7 +289,7 @@ async function gameTest() {
   }
   ok(revealOk, "reveal sends the key, explanation and the class's arrows");
   ok(damageOk, "right answers deal damage (with speed bonus), wrong ones deal none");
-  ok(battleOk, "battle sends up to 5 attackers, fastest correct first");
+  ok(battleOk, "a fight shows only 3 heroes (attackers and the stage line), fastest correct first");
   const finalBoard = (host.msgs.filter((m) => m.t === "game" && m.phase === "SUMMARY").pop() || {}).board || [];
   const finalSorted = finalBoard.length === 11 && finalBoard.every((r, i) => i === 0 || finalBoard[i - 1].score >= r.score);
   // monsters can fall in one question (no leaderboard screen then); the final ranking is always checked
@@ -649,17 +649,26 @@ async function questDaysTest() {
   const first = await host.wait((m) => m.t === "game", 5000);
   ok(first.phase === "DAY_START" && first.day && first.day.n === 1 && first.day.of === 2 && first.day.no === 3 && first.day.quest.id === "d_shop_sign" &&
     first.monster.work === true && first.monster.ob === "shop_sign", "a quest-day game opens on the morning of day 3 with the shop sign (no monster)");
+  ok(typeof first.gameId === "string" && first.gameId.length > 0, "the teacher view carries a game id (class progress is saved once per game)");
   const kd = await kid.wait((m) => m.t === "game" && m.phase === "DAY_START");
   ok(!!kd.day && kd.monster.work === true, "the phone gets the day and the work target too");
 
   const phases = [first.phase], qids = [];
-  let phase = first.phase, dayOk = true, ultsOk = true, retryOk = false, fightNoRetry = false, sawFightQ = false;
+  let phase = first.phase, dayOk = true, ultsOk = true, retryOk = false, fightNoRetry = false, sawFightQ = false, crewSeen = false, crewOk = true;
   for (let step = 0; step < 80 && phase !== "SUMMARY"; step++) {
     host.send({ t: "host:next" });
     const v = await host.next((m) => m.t === "game" && m.phase !== phase, 15000);
     phase = v.phase; phases.push(phase);
     if (phase !== "FINAL" && phase !== "SUMMARY" && !(v.day && v.day.scene && v.day.scene.total === 3)) dayOk = false;
     if (phase === "BATTLE" && v.day.n === 1 && (v.battle.ults.length || v.battle.meteor)) ultsOk = false;
+    if (phase === "BATTLE" && v.monster.work) {
+      crewSeen = true;
+      const c = v.battle.crew || [];
+      if (c.length > 2 || c.some((x) => !x.pose || !x.side || !x.name)) crewOk = false;
+      if (v.battle.crew === undefined) crewOk = false;
+    }
+    if (v.monster && v.monster.work && (v.party || []).length) crewOk = false;   // a work scene draws only its crew
+    if (phase === "BATTLE" && !v.monster.work && v.battle.crew) crewOk = false;
     if (phase === "QUESTION") {
       qids.push(v.q.id);
       if (qids.length === 1) {
@@ -687,6 +696,7 @@ async function questDaysTest() {
       phase = "REVEAL"; phases.push(phase);
     }
   }
+  ok(crewSeen && crewOk, "a work round sends a crew of up to 2 with spots and poses and no idle heroes; a fight sends no crew");
   ok(retryOk, "a wrong work answer comes back to retry: no hint first, a mistake tip on the 2nd try, tries counted");
   ok(fightNoRetry, "a wrong fight answer is stored at once (no retry)");
   // the slime fight may fall after its first question (a strong round), so its 2nd question is optional
@@ -727,10 +737,9 @@ async function questDaysTest() {
   h2.send({ t: "host:close" });
 }
 
-// Party mode + Lone Wolf rules (T4): lobby actions, job effects, downed/refill, avg ranking, 240-q balance sim.
-async function partyTest() {
-  console.log("Party mode");
-  const PT = require("./party");
+// Solo rules: names, telemetry, monster sweeps, no lastStand, half answers, crits, real-bot balance.
+async function soloRulesTest() {
+  console.log("Solo rules");
   const G = require("./game");
   const { DH } = require("./shared");
   const keyPlace = (qid) => {
@@ -739,218 +748,25 @@ async function partyTest() {
     return Array.isArray(q.ex) ? { all: mk(q.ex) } : Object.keys(q.ex).reduce((o, v) => { o[v] = mk(q.ex[v]); return o; }, {});
   };
 
-  // --- 1. Live WebSocket lobby: create, join, leave/Lone Wolf, host move bots into party
-  const host = client(); await host.ready;
-  host.send({ t: "host:create", settings: { cls: "party1", mode: "sync", team: "party", length: "short", pace: "untimed", opts: { cards: false } } });
-  const rm = await host.wait((m) => m.t === "room");
-  ok(rm.settings.team === "party", "room keeps team:'party' in sync mode");
-
-  const specs = [["อัศวินเอ", "knight"], ["นักเวทบี", "mage"], ["นักบวชซี", "priest"], ["นักรบดี", "warrior"], ["หมาป่า", "archer"]];
-  const kids = specs.map(() => client());
-  await Promise.all(kids.map((k) => k.ready));
-  kids.forEach((k) => k.send({ t: "join", code: rm.code }));
-  await Promise.all(kids.map((k) => k.wait((m) => m.t === "joined")));
-  kids.forEach((k, i) => k.send({ t: "char", name: specs[i][0], job: specs[i][1], look: LOOK }));
-  let lob = await host.next((m) => m.t === "lobby" && m.players.length === 5);
-  ok(lob.partyLobby && lob.partyLobby.wolves.length === 5, "everyone starts as a Lone Wolf before joining a party");
-
-  kids[0].send({ t: "party:create", name: "กิลด์ไฟ" });
-  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties.length === 1);
-  const pid1 = lob.partyLobby.parties[0].id;
-  kids[1].send({ t: "party:join", partyId: pid1 });
-  kids[2].send({ t: "party:join", partyId: pid1 });
-  kids[3].send({ t: "party:join", partyId: pid1 });
-  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[0].members.length === 4);
-  ok(lob.partyLobby.parties[0].members.length === 4 && lob.partyLobby.wolves.length === 1, "players create and join a party; remaining stays Lone Wolf");
-
-  kids[3].send({ t: "party:leave" });
-  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[0].members.length === 3);
-  ok(lob.partyLobby.parties[0].members.length === 3 && lob.partyLobby.wolves.length === 2, "leaving a party returns the player to Lone Wolf");
-
-  // Rejoin kid 3 & add 2 bots, place bots into a 2nd party via host:party_create / host:party_move
-  kids[3].send({ t: "party:join", partyId: pid1 });
-  host.send({ t: "host:bots", n: 2 });
-  lob = await host.next((m) => m.t === "lobby" && m.players.length === 7 && m.partyLobby.parties[0].members.length === 4);
-  const botIds = lob.players.filter((p) => p.bot).map((p) => p.id);
-  host.send({ t: "host:party_create", name: "กิลด์บอท", playerIds: [botIds[0]] });
-  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties.length === 2);
-  const pid2 = lob.partyLobby.parties[1].id;
-  host.send({ t: "host:party_move", playerId: botIds[1], partyId: pid2 });
-  lob = await host.next((m) => m.t === "lobby" && m.partyLobby.parties[1].members.length === 2);
-  ok(lob.partyLobby.parties[1].members.length === 2, "teacher can put bots into a party");
-
-  // Start game and verify live reveal/battle party view + average ranking
-  host.send({ t: "host:botspeed", speed: 0.05 });
-  host.send({ t: "host:start" });
-  await host.next((m) => m.t === "game" && m.phase === "INTRO");
-  host.send({ t: "host:next" });
-  await host.next((m) => m.t === "game" && m.phase === "ENCOUNTER");
-  host.send({ t: "host:next" });
-  const q1 = await host.next((m) => m.t === "game" && m.phase === "QUESTION");
-  // Knight(0), Mage(1), Priest(2) pass; Warrior(3) misses -> Knight saves Warrior! Lone Wolf(4) misses -> free shield!
-  kids[0].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
-  kids[1].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
-  kids[2].send({ t: "answer", qn: q1.qNum, place: keyPlace(q1.q.id) });
-  kids[3].send({ t: "answer", qn: q1.qNum, place: { all: { W: 90 } } });
-  kids[4].send({ t: "answer", qn: q1.qNum, place: { all: { W: 90 } } });
-  const rev = await host.wait((m) => m.t === "game" && m.phase === "REVEAL", 10000);
-  const p3Rev = await kids[3].wait((m) => m.t === "game" && m.phase === "REVEAL", 5000);
-  const p4Rev = await kids[4].wait((m) => m.t === "game" && m.phase === "REVEAL", 5000);
-  ok(rev.partyEvents && rev.partyEvents.some((e) => e.type === "knight" && e.target === "นักรบดี"), "Knight saves a wrong teammate and emits a callout");
-  ok(p3Rev.myParty && p3Rev.myParty.last && p3Rev.myParty.last.savedBy === "อัศวินเอ" && p3Rev.myParty.hp === 8, "saved teammate sees who saved them and party loses 0 HP (max 8)");
-  ok(p4Rev.myParty && p4Rev.myParty.loneWolf && p4Rev.myParty.shieldUsed && p4Rev.myParty.hp === 3, "Lone Wolf free miss-shield blocks first miss of stage");
-
-  host.send({ t: "host:next" });
-  const bat = await host.next((m) => m.t === "game" && m.phase === "BATTLE");
-  ok(bat.partyBoard && bat.partyBoard.length === 2 && bat.partyBoard.every((b) => b.name !== "หมาป่า"), "party board ranks parties by average and excludes Lone Wolves");
-  ok(bat.board.some((r) => r.name === "หมาป่า" && r.loneWolf), "Lone Wolves stay on the individual leaderboard");
-  ok(bat.battle && Array.isArray(bat.battle.teamWaves) && bat.battle.teamWaves.length >= 1 && bat.battle.teamWaves[0].name === "กิลด์ไฟ" && bat.battle.teamWaves[0].combo === 1.45, "battle.teamWaves carries top parties with combo multiplier (4p x1.45 via Knight cover)");
-  const csvRes = await fetch(BASE + "/api/room/" + rm.code + "/results.csv?key=" + rm.hostToken);
-  const csvTxt = await csvRes.text();
-  ok(csvRes.status === 200 && csvTxt.includes('"ปาร์ตี้","ฉายเดี่ยว"') && csvTxt.includes('"กิลด์ไฟ","ไม่"') && csvTxt.includes('"หมาป่า"') && csvTxt.includes('"","ใช่"'), "party CSV includes party name column and Lone Wolf flag");
-  host.send({ t: "host:close" });
-
-  // --- 2. Pure unit tests: Priest heal, Mage 2-streak buff, Downed x0.5, Stage refill
-  const mkRoom = (players, partiesDef) => {
+  const mkRoom = (players) => {
     const map = new Map();
-    players.forEach((p) => map.set(p.id, Object.assign({ ready: true, bot: true, sock: null, score: 0, streak: 0, partyId: null }, p)));
-    const r = { settings: { mode: "sync", team: "party", opts: { cards: false } }, phase: "LOBBY", players: map };
-    PT.initRoom(r);
-    partiesDef.forEach((pd) => PT.hostCreate(r, pd.name, pd.members));
+    players.forEach((p) => map.set(p.id, Object.assign({ ready: true, bot: true, sock: null, score: 0, streak: 0 }, p)));
+    const r = { settings: { mode: "sync", team: "solo", opts: { cards: false } }, phase: "LOBBY", players: map };
     r.game = { tactics: false, monster: { baseDmg: 100 }, answers: new Map() };
-    PT.setupGame(r);
-    PT.newStage(r);
     return r;
   };
-  const rU = mkRoom([
-    { id: "k", name: "K", job: "knight" }, { id: "m", name: "M", job: "mage" },
-    { id: "pr", name: "Pr", job: "priest" }, { id: "w", name: "W", job: "warrior" },
-    { id: "lw", name: "LW", job: "warrior" }
-  ], [{ name: "Alpha", members: ["k", "m", "pr", "w"] }]);
-  const readyU = [...rU.players.values()];
-  const runQ = (accById) => {
-    rU.game.answers = new Map();
-    const prev = new Map(readyU.map((p) => [p.id, p.streak]));
-    readyU.forEach((p) => {
-      const acc = accById[p.id];
-      const a = { res: { acc, codes: [] }, remRatio: 0.5, dmg: 0 };
-      a.dmg = G.scoreAnswer(rU.game, p, a);
-      rU.game.answers.set(p.id, a);
-    });
-    const out = PT.apply(rU, readyU, prev);
-    readyU.forEach((p) => { p.score += rU.game.answers.get(p.id).dmg; });
-    PT.rankParties(rU);
-    return out;
-  };
-  // Q1: Mage right (streak 1), Knight misses + Warrior misses (no knight save -> -2 HP), Priest passes (+2 heal -> back to 8/8! Let's test 3 misses first to see +2 clearly: 8 - 3 + 2 = 7!)
-  let o1 = runQ({ k: 0, m: 0, pr: 1, w: 0, lw: 1 });
-  const alpha = rU.game.partyState.parties.values().next().value;
-  ok(alpha.hp === 7 && o1.events.some((e) => e.type === "priest" && e.amount === 2), "Priest heals party HP +2 after misses (8 - 3 + 2 = 7)");
-  ok(o1.events.some((e) => e.type === "combo_miss" && !e.text.includes("K") && !e.text.includes("M") && !e.text.includes("W")), "combo-miss callout never names who missed");
-  ok(!alpha.mageBuff, "Mage at streak 0 does not trigger mage buff yet");
-  // Q2 (streak 1) & Q3 (streak 2) -> Mage primes x1.15; also test Boss Sweep on qInStage = 3!
-  runQ({ k: 1, m: 1, pr: 1, w: 1, lw: 1 });
-  ok(alpha.hp === 8 && !alpha.mageBuff, "Priest heals back up to maxHp cap (8); Mage at streak 1 not ready yet");
-  rU.game.qInStage = 3; // Boss Sweep! 4p sweep = ceil(4*0.6)=3, Knight absorbs 1 -> -2 HP, Priest heals +2 -> back to 8; Lone Wolf right loses 1 HP (3 -> 2)!
-  let o3 = runQ({ k: 1, m: 1, pr: 1, w: 1, lw: 1 });
-  ok(alpha.mageBuff && o3.events.some((e) => e.type === "mage"), "Mage at streak 2 primes whole-party x1.15 combo for next question");
-  ok(rU.players.get("k").partyTurn.sweepLoss === 2 && rU.players.get("lw").wolf.hp === 2, "Boss Sweep (q3): party chip reduced by Knight (3-1=2) and passing Lone Wolf loses 1 HP");
-  // isSweep schedule: last question of every monster + every 3rd in longer stages, never two in a row
-  ok(PT.isSweep(1, 1) && !PT.isSweep(1, 2) && PT.isSweep(2, 2) && !PT.isSweep(2, 3) && PT.isSweep(3, 3), "isSweep fires on every monster's last question (counts 1..3)");
-  ok(!PT.isSweep(3, 4) && PT.isSweep(4, 4) && PT.isSweep(3, 5) && !PT.isSweep(4, 5) && PT.isSweep(5, 5), "isSweep fires on q3 & q5 of 5q stage and skips q3 of 4q stage (never two sweeps in a row)");
-  // Q4: Mage buff x1.15 + 4p Team Rush combo x1.45 both apply!
-  rU.game.qInStage = 4;
-  runQ({ k: 1, m: 1, pr: 1, w: 1, lw: 1 });
-  ok(rU.players.get("k").partyTurn.mageBuffUsed && rU.players.get("k").partyTurn.comboFired && Math.abs(rU.players.get("k").partyTurn.mult - (1.15 * 1.45)) < 0.02, "Mage x1.15 + 4p Team Rush x1.45 stack cleanly on next question");
-  // Drain Alpha to 0 HP -> downed (x0.5), then newStage refills +50% (round up, cap max) & clears downed
-  rU.game.qInStage = 1;
-  for (let i = 0; i < 4; i++) runQ({ k: 0, m: 0, pr: 0, w: 0, lw: 0 });
-  ok(alpha.hp === 0 && alpha.downed === true, "Party becomes downed at 0 HP");
-  ok(rU.players.get("lw").wolf.downed === true, "Lone Wolf becomes downed after shield + misses");
-  ok(PT.damageMult(rU, rU.players.get("w")) === 0.5, "Downed party deals x0.5 damage");
-  PT.newStage(rU);
-  ok(alpha.hp === 4 && !alpha.downed && rU.players.get("lw").wolf.hp === 2 && !rU.players.get("lw").wolf.downed && !rU.players.get("lw").wolf.shieldUsed, "newStage refills +50% HP (0->4 / 0->2), clears downed, and resets Lone Wolf shield");
-  PT.newStage(rU);
-  ok(alpha.hp === 8 && rU.players.get("lw").wolf.hp === 3, "newStage +50% refill caps at maxHp (8 / 3)");
-
-  // --- 2a. Party v2 combo sizes 2..5, Knight cover, offline member excluded
-  for (const sz of [2, 3, 4, 5]) {
-    const ps = Array.from({ length: sz }, (_, i) => ({ id: "c" + i, name: "C" + i, job: i === 0 ? "knight" : "warrior" }));
-    const rSz = mkRoom(ps, [{ name: "Sz" + sz, members: ps.map((x) => x.id) }]);
-    const allSz = [...rSz.players.values()];
-    rSz.game.answers = new Map(allSz.map((p, i) => [p.id, { res: { acc: i === sz - 1 ? 0 : 1, codes: [] }, remRatio: 0.5, dmg: 100 }]));
-    PT.apply(rSz, allSz, new Map());
-    const ptSz = rSz.game.partyState.parties.values().next().value;
-    ok(ptSz.lastCombo.fired && ptSz.lastCombo.mult === PT.COMBO_MULT[sz], `size ${sz} party triggers combo x${PT.COMBO_MULT[sz]} with Knight covering 1 miss`);
-  }
-  // Offline member excluded from combo denominator (3-person party: 1 offline non-answerer + 2 online right -> active=2 -> 2p combo x1.25!)
-  const rOff = mkRoom([
-    { id: "o1", name: "O1", job: "warrior", bot: true },
-    { id: "o2", name: "O2", job: "archer", bot: true },
-    { id: "o3", name: "O3", job: "mage", bot: false, sock: null } // offline!
-  ], [{ name: "OffTeam", members: ["o1", "o2", "o3"] }]);
-  rOff.game.answers = new Map([
-    ["o1", { res: { acc: 1, codes: [] }, remRatio: 0.5, dmg: 100 }],
-    ["o2", { res: { acc: 1, codes: [] }, remRatio: 0.5, dmg: 100 }]
-  ]);
-  PT.apply(rOff, [...rOff.players.values()], new Map());
-  const ptOff = rOff.game.partyState.parties.values().next().value;
-  ok(ptOff.lastCombo.fired && ptOff.lastCombo.active === 2 && ptOff.lastCombo.mult === PT.COMBO_MULT[2], "offline non-answerer is excluded from combo denominator (active=2 -> x1.25)");
-
-  // --- 2b. Name filter (หีบสมบัติ ok, หี alone refused in both rooms & party) + party & cards single HP system
-  const RM = require("./rooms");
-  ok(PT.cleanPartyName("หีบสมบัติ").name === "หีบสมบัติ" && PT.cleanPartyName("หีบทอง").name === "หีบทอง" && RM.cleanName("หีบสมบัติ").name === "หีบสมบัติ", "name filter allows หีบสมบัติ / หีบทอง");
-  ok(!!PT.cleanPartyName("หี").error && !!PT.cleanPartyName("เหี้ย").error && !!PT.cleanPartyName("หีเปียก").error && !!RM.cleanName("หี").error && !!RM.cleanName("หีบหี").error, "name filter refuses หี alone and bad words");
-
   const T = require("./tactics");
-  const rC = mkRoom([
-    { id: "ck", name: "CK", job: "knight" },
-    { id: "cw", name: "CW", job: "warrior" },
-    { id: "cp", name: "CP", job: "priest" }
-  ], [{ name: "หีบสมบัติ", members: ["ck", "cw", "cp"] }]);
-  rC.settings.opts.cards = true;
-  rC.game.tactics = true;
-  rC.game.intent = "heavy";
-  rC.game.qNum = 1;
-  rC.game.q = DH.QUESTIONS[0];
-  rC.phase = "QUESTION";
-  rC.players.forEach((p) => T.setupPlayer(p));
-  const readyC = [...rC.players.values()];
-  const ptC = rC.game.partyState.parties.values().next().value;
-  // Round 1: Knight misses, Warrior misses, Priest misses -> 0 right, no class shield, no knight save -> party HP 6 -> 3, personal hearts stay 3!
-  rC.game.answers = new Map([
-    ["ck", { res: { acc: 0, codes: [] }, remRatio: 0.5, dmg: 0 }],
-    ["cw", { res: { acc: 0, codes: [] }, remRatio: 0.5, dmg: 0 }],
-    ["cp", { res: { acc: 0, codes: [] }, remRatio: 0.5, dmg: 0 }]
-  ]);
-  const prevC1 = new Map(readyC.map((p) => [p.id, p.streak]));
-  const tacOut = T.resolveRound(rC, readyC);
-  PT.apply(rC, readyC, prevC1);
-  ok(readyC.every((p) => p.hearts === T.MAX_HEARTS) && tacOut.heartsLost === 0 && T.playerTactics(rC, readyC[0]).noHearts, "party + cards: personal hearts stay unchanged after wrong answers");
-  ok(ptC.hp === 3, "party + cards: wrong answers drop party HP (6 -> 3)");
-  // Round 2: Priest uses heal card -> restores party HP +1 (3 -> 4); Knight passes & Warrior/Priest miss -> Knight saves 1, 1 unsaved miss drops party HP (4 -> 3)
-  const cp = rC.players.get("cp");
-  cp.cards = ["heal"];
-  cp.armed = null;
-  rC.game.answers = new Map();
-  T.useCard(rC, cp, { qn: 1, idx: 0, cid: "heal" });
-  ok(ptC.hp === 4, "party + cards: heal card restores party HP +1");
-  rC.game.answers = new Map([
-    ["ck", { res: { acc: 1, codes: [] }, remRatio: 0.5, dmg: 0 }],
-    ["cw", { res: { acc: 0, codes: [] }, remRatio: 0.5, dmg: 0 }],
-    ["cp", { res: { acc: 0, codes: [] }, remRatio: 0.5, dmg: 0 }]
-  ]);
-  const prevC2 = new Map(readyC.map((p) => [p.id, p.streak]));
-  T.resolveRound(rC, readyC);
-  const outC2 = PT.apply(rC, readyC, prevC2);
-  ok(outC2.events.some((e) => e.type === "knight") && ptC.hp === 3 && readyC.every((p) => p.hearts === T.MAX_HEARTS), "party + cards: knight still saves one wrong teammate and only 1 unsaved miss drops party HP");
-
+  const RM = require("./rooms");
+  ok(RM.cleanName("หีบสมบัติ").name === "หีบสมบัติ", "name filter allows หีบสมบัติ");
+  ok(!!RM.cleanName("หี").error && !!RM.cleanName("หีบหี").error && !!RM.cleanName("เหี้ย").error, "name filter refuses หี alone and bad words");
+  ok(T.isSweep(1, 1) && !T.isSweep(1, 2) && T.isSweep(2, 2) && !T.isSweep(2, 3) && T.isSweep(3, 3), "isSweep fires on every monster's last question (counts 1..3)");
+  ok(!T.isSweep(3, 4) && T.isSweep(4, 4) && T.isSweep(3, 5) && !T.isSweep(4, 5) && T.isSweep(5, 5), "isSweep fires on q3 & q5 of 5q stage and skips q3 of 4q stage (never two sweeps in a row)");
   // --- 2c. T8 answer telemetry: cleanMeta & p.log shape in sync & self modes
   const m1 = G.cleanMeta({ edits: 4, firstMs: 1250 });
   ok(m1.edits === 4 && m1.firstMs === 1250, "cleanMeta keeps edits and firstMs");
   const mBad = G.cleanMeta({ edits: -5, firstMs: "nope" });
   ok(mBad.edits === 0 && mBad.firstMs === null, "cleanMeta clamps invalid telemetry safely");
-  const rT = mkRoom([{ id: "tp1", name: "TP1", job: "warrior" }], []);
+  const rT = mkRoom([{ id: "tp1", name: "TP1", job: "warrior" }]);
   rT.settings.team = "solo";
   rT.game = { tactics: false, monster: { baseDmg: 100, stage: 1, hp: 200, maxHp: 200, count: 2 }, q: DH.QUESTIONS[0], qNum: 1, qTotal: 2, qInStage: 1, qStartAt: Date.now() - 3200, endsAt: 0, timeTotal: 0, answers: new Map(), classMistakes: {}, topicStats: {}, history: [], botTimers: [] };
   rT.phase = "QUESTION";
@@ -964,7 +780,7 @@ async function partyTest() {
   ok(tp1.log.length === 1 && tp1.log[0].qid === DH.QUESTIONS[0].id && tp1.log[0].ok === true && tp1.log[0].edits === 3 && tp1.log[0].firstMs === 850 && tp1.log[0].ms >= 0, "sync reveal pushes telemetry entry to p.log");
   G.stop(rT);
   const SP = require("./selfpaced");
-  const rS = mkRoom([{ id: "sp1", name: "SP1", job: "warrior" }], []);
+  const rS = mkRoom([{ id: "sp1", name: "SP1", job: "warrior" }]);
   rS.settings.mode = "self"; rS.settings.team = "solo";
   rS.game = { self: true, tactics: false, qStats: {}, classMistakes: {}, topicStats: {}, perStage: [1, 1, 1, 1, 1], botTimers: [] };
   rS.phase = "SELF";
@@ -973,109 +789,12 @@ async function partyTest() {
   sp1.run = { stageIdx: 0, qInStage: 1, qNum: 1, usedQids: [DH.QUESTIONS[0].id], bonus: 0, timer: null, phase: "QUESTION", solo: true, result: null, q: DH.QUESTIONS[0], qStartAt: Date.now() - 2100, endsAt: 0, timeTotal: 0, answer: null, monster: { baseDmg: 100, stage: 1, hp: 200, maxHp: 200, count: 1, isBoss: false, phase: 1 } };
   SP.answer(rS, sp1, { qn: 1, place: keyPlace(DH.QUESTIONS[0].id), edits: 5, firstMs: 620 }, false);
   ok(sp1.log.length === 1 && sp1.log[0].edits === 5 && sp1.log[0].firstMs === 620 && sp1.log[0].ok === true, "self-paced answer pushes telemetry entry to p.log");
-
-  // --- 3. Party v2 balance & survival sim at real game lengths (short, medium, long; skill=0.70)
-  // Targets: short |diff| <= 10%; medium & long |diff| <= 10%, 5p DPS-only downed% >= 2 x 5p K+P downed%,
-  // and every party loses HP at least once in >= 80% of stages.
-  const REAL_LENGTHS = [
-    { name: "short", perStage: [1, 1, 1, 2, 3], strict: false },
-    { name: "medium", perStage: DH.STAGES.map((s) => s.count), strict: true },
-    { name: "long", perStage: [3, 3, 3, 4, 5], strict: true }
-  ];
-  const SKILL = 0.70;
-  const SIM_GAMES = 60;
-  const partySpecs = [
-    { name: "KP0", jobs: ["warrior", "archer", "mage", "knight", "priest"], kind: "kp" },
-    { name: "KP1", jobs: ["warrior", "archer", "mage", "knight", "priest"], kind: "kp" },
-    { name: "DPS0", jobs: ["warrior", "archer", "mage", "warrior", "archer"], kind: "dps" },
-    { name: "DPS1", jobs: ["warrior", "archer", "mage", "warrior", "archer"], kind: "dps" },
-    { name: "Trio", jobs: ["knight", "priest", "mage"], kind: "trio" },
-    { name: "Quad", jobs: ["knight", "priest", "warrior", "archer"], kind: "quad" },
-    { name: "Duo0", jobs: ["knight", "mage"], kind: "duo" },
-    { name: "Duo1", jobs: ["warrior", "priest"], kind: "duo" }
-  ];
-  for (const cfg of REAL_LENGTHS) {
-    let seed = 421337;
-    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    let wolfSum = 0, wolfN = 0, partySum = 0, partyN = 0;
-    let kpDown = 0, dpsDown = 0, kpStages = 0, dpsStages = 0;
-    const lostStages = new Map();
-    const totalByParty = new Map();
-
-    for (let gm = 0; gm < SIM_GAMES; gm++) {
-      const simPlayers = [];
-      const simParties = [];
-      partySpecs.forEach((sp) => {
-        const ids = [];
-        sp.jobs.forEach((job, j) => {
-          const id = sp.name + "_" + j;
-          ids.push(id);
-          simPlayers.push({ id, name: id, job, group: sp.kind });
-        });
-        simParties.push({ name: sp.name, members: ids, kind: sp.kind });
-      });
-      ["warrior", "archer", "mage", "priest"].forEach((job, j) => {
-        simPlayers.push({ id: "w_" + j, name: "w_" + j, job, group: "wolf" });
-      });
-      const rSim = mkRoom(simPlayers, simParties);
-      const simAll = [...rSim.players.values()];
-      for (let st = 0; st < cfg.perStage.length; st++) {
-        const count = cfg.perStage[st];
-        rSim.game.stageIdx = st;
-        rSim.game.monster = { baseDmg: DH.STAGES[st].baseDmg || 100, count };
-        if (st > 0) PT.newStage(rSim);
-        const stageHit = new Map();
-        rSim.game.partyState.parties.forEach((pt) => stageHit.set(pt.name, false));
-        for (let q = 1; q <= count; q++) {
-          rSim.game.qInStage = q;
-          rSim.game.answers = new Map();
-          const prev = new Map(simAll.map((p) => [p.id, p.streak]));
-          simAll.forEach((p) => {
-            const acc = rnd() < SKILL ? 1 : 0;
-            const a = { res: { acc, codes: [] }, remRatio: 0.4 + rnd() * 0.3, dmg: 0 };
-            a.dmg = G.scoreAnswer(rSim.game, p, a);
-            rSim.game.answers.set(p.id, a);
-          });
-          PT.apply(rSim, simAll, prev);
-          rSim.game.partyState.parties.forEach((pt) => {
-            if (pt.lastHpLoss > 0) stageHit.set(pt.name, true);
-          });
-          simAll.forEach((p) => { p.score += rSim.game.answers.get(p.id).dmg; });
-        }
-        rSim.game.partyState.parties.forEach((pt) => {
-          totalByParty.set(pt.name, (totalByParty.get(pt.name) || 0) + 1);
-          if (stageHit.get(pt.name)) lostStages.set(pt.name, (lostStages.get(pt.name) || 0) + 1);
-          if (pt.name.startsWith("KP")) { kpStages++; if (pt.downed) kpDown++; }
-          if (pt.name.startsWith("DPS")) { dpsStages++; if (pt.downed) dpsDown++; }
-        });
-      }
-      simAll.forEach((p) => {
-        if (p.group === "wolf") { wolfSum += p.score; wolfN++; }
-        else { partySum += p.score; partyN++; }
-      });
-    }
-    const mWolf = wolfSum / wolfN;
-    const mParty = partySum / partyN;
-    const diffPct = ((mWolf - mParty) / mParty) * 100;
-    const kpDownPct = (100 * kpDown) / kpStages;
-    const dpsDownPct = (100 * dpsDown) / dpsStages;
-    const minLossPct = Math.min(...[...totalByParty.keys()].map((nm) => (100 * (lostStages.get(nm) || 0)) / totalByParty.get(nm)));
-    const totalQ = SIM_GAMES * cfg.perStage.reduce((a, b) => a + b, 0);
-    console.log(`    sim ${cfg.name} (${cfg.perStage.join(",")}, ${totalQ}q, skill=${SKILL}): wolf=${Math.round(mWolf)}, party=${Math.round(mParty)}, diff=${diffPct.toFixed(2)}% | downed: K+P=${kpDownPct.toFixed(1)}%, DPS=${dpsDownPct.toFixed(1)}% | minStageLoss=${minLossPct.toFixed(1)}%`);
-    ok(Math.abs(diffPct) <= 10, `${cfg.name}: Lone Wolf vs party mean score within ±10% (${diffPct.toFixed(2)}%)`);
-    if (cfg.strict) {
-      ok(dpsDownPct >= 2 * kpDownPct, `${cfg.name}: 5p DPS-only downed% (${dpsDownPct.toFixed(1)}%) >= 2 x 5p K+P downed% (${kpDownPct.toFixed(1)}%)`);
-      ok(minLossPct >= 80, `${cfg.name}: every party loses HP in >= 80% of stages (min=${minLossPct.toFixed(1)}%)`);
-    }
-  }
-
   // --- 4. T16: No lastStand anywhere; monster at 0 HP before its last question goes straight to MON_DEFEAT
-  const mkSyncRoom = (team, count) => {
+  const mkSyncRoom = (count) => {
     const r = mkRoom([
       { id: "m1", name: "M1", job: "warrior" },
       { id: "m2", name: "M2", job: "mage" }
-    ], team === "party" ? [{ name: "Mทีม", members: ["m1", "m2"] }] : []);
-    r.settings.team = team;
+    ]);
     r.settings.pace = "untimed";
     r.settings.opts = { cards: false, autoNext: false };
     r.broadcastGame = () => {};
@@ -1088,12 +807,11 @@ async function partyTest() {
       q: DH.QUESTIONS[0], qStartAt: Date.now() - 1000, endsAt: 0, timeTotal: 0,
       answers: new Map(), classMistakes: {}, topicStats: {}, history: [], usedQids: [DH.QUESTIONS[0].id], botTimers: []
     };
-    if (team === "party") PT.setupGame(r);
     r.phase = "QUESTION";
     r.players.forEach((p) => { p.log = []; p.mistakes = {}; p.answered = 0; p.correct = 0; p.accSum = 0; p.score = 0; });
     return r;
   };
-  const rKill = mkSyncRoom("party", 2);
+  const rKill = mkSyncRoom(2);
   const km1 = rKill.players.get("m1"), km2 = rKill.players.get("m2");
   G.answer(rKill, km1, { qn: 1, place: keyPlace(DH.QUESTIONS[0].id) });
   G.answer(rKill, km2, { qn: 1, place: keyPlace(DH.QUESTIONS[0].id) });
@@ -1105,10 +823,10 @@ async function partyTest() {
   ok(rKill.phase === "MON_DEFEAT", "T16: monster at 0 HP before its last question goes straight to MON_DEFEAT");
   G.stop(rKill);
 
-  // --- 5. T26: 0.5–0.999 answer loses no heart (solo & self-paced) and no party/wolf HP in every stage (1..5), no weak debuff
-  let sPartSoloOk = true, sPartPartyOk = true;
+  // --- 5. T26: 0.5–0.999 answer loses no heart (solo & self-paced) in every stage (1..5), no weak debuff
+  let sPartSoloOk = true;
   for (let stIdx = 0; stIdx < DH.STAGES.length; stIdx++) {
-    const rPSolo = mkRoom([{ id: "ps1", name: "PS1", job: "warrior" }], []);
+    const rPSolo = mkRoom([{ id: "ps1", name: "PS1", job: "warrior" }]);
     rPSolo.settings.team = "solo";
     rPSolo.settings.opts.cards = true;
     rPSolo.game.tactics = true;
@@ -1125,25 +843,8 @@ async function partyTest() {
     if (!(ps1.hearts === T.MAX_HEARTS && ps1.tac.lost === 0 && Math.abs(dmgPart - Math.round(dmgFull * 0.67)) <= 2 && !("weakTurns" in ps1))) {
       sPartSoloOk = false;
     }
-
-    const rPTeam = mkRoom([
-      { id: "pt1", name: "PT1", job: "warrior" }, { id: "pt2", name: "PT2", job: "priest" }, { id: "ptw", name: "PTW", job: "archer" }
-    ], [{ name: "T26ทีม", members: ["pt1", "pt2"] }]);
-    rPTeam.game.stageIdx = stIdx;
-    rPTeam.game.qInStage = 1;
-    rPTeam.game.monster = { baseDmg: 100, count: 3, maxHp: 500, hp: 500, stage: stIdx + 1 };
-    const allPT = [...rPTeam.players.values()];
-    rPTeam.game.answers = new Map(allPT.map((p) => [p.id, { res: { acc: 0.67, codes: [] }, remRatio: 0.5, dmg: 100 }]));
-    const prevPT = new Map(allPT.map((p) => [p.id, p.streak]));
-    const outPT = PT.apply(rPTeam, allPT, prevPT);
-    const ptObj = rPTeam.game.partyState.parties.values().next().value;
-    const ptw = rPTeam.players.get("ptw");
-    if (!(ptObj.hp === ptObj.maxHp && ptw.wolf.hp === ptw.wolf.maxHp && !ptw.wolf.shieldUsed && outPT.events.some((e) => e.type === "combo"))) {
-      sPartPartyOk = false;
-    }
   }
   ok(sPartSoloOk, "T26: solo 0.5–0.999 answer loses no heart in every stage (1..5), scales with acc, no weakTurns");
-  ok(sPartPartyOk, "T26: party & lone-wolf 0.5–0.999 answer loses no HP, saves wolf shield, and counts for combo in every stage (1..5)");
 
   // T30: server crit window, untimed = no crit, streak mult & topStreaks in hostView
   {
@@ -1155,7 +856,6 @@ async function partyTest() {
         phase: "LOBBY", players: new Map([[pFast.id, pFast], [pSlow.id, pSlow], [pMiss.id, pMiss]]), botSpeed: 1,
         broadcastGame() {}, pushProgress() {}, pushDraft() {}
       };
-      PT.initRoom(r);
       G.start(r); G.next(r); G.next(r); // INTRO -> ENCOUNTER -> QUESTION
       return r;
     };
@@ -1191,7 +891,7 @@ async function partyTest() {
     G.stop(rUntimed);
   }
 
-  // Real-bot HP tuning verification: 40 games each (20 bots, medium, cards on, normal timing, solo & party)
+  // Real-bot HP tuning verification: 40 games each (20 bots, medium, cards on, normal timing)
   const runRealBots = (team, games = 40) => {
     let nbTotal = 0, nbLast = 0, nbEarly = 0, nbEsc = 0, bossWin = 0;
     const jobs5 = ["warrior", "archer", "mage", "knight", "priest"];
@@ -1199,18 +899,13 @@ async function partyTest() {
       const players = new Map();
       for (let i = 0; i < 20; i++) {
         const id = "rb" + i;
-        players.set(id, { id, name: "RB" + i, job: jobs5[i % 5], look: {}, ready: true, bot: true, sock: null, score: 0, streak: 0, partyId: null });
+        players.set(id, { id, name: "RB" + i, job: jobs5[i % 5], look: {}, ready: true, bot: true, sock: null, score: 0, streak: 0 });
       }
       const rB = {
         settings: { cls: "sim", pack: "std_all", mode: "sync", team, length: "medium", pace: "normal", opts: { cards: true, hideWrong: true, autoNext: false } },
         phase: "LOBBY", players, botSpeed: 1,
         broadcastGame() {}, pushProgress() {}, pushDraft() {}
       };
-      PT.initRoom(rB);
-      if (team === "party") {
-        PT.hostCreate(rB, "P1", ["rb0", "rb1", "rb2", "rb3", "rb4"]);
-        PT.hostCreate(rB, "P2", ["rb5", "rb6", "rb7", "rb8", "rb9"]);
-      }
       G.start(rB);
       let safety = 0;
       while (rB.phase !== "FINAL" && rB.phase !== "SUMMARY" && safety++ < 200) {
@@ -1248,9 +943,9 @@ async function partyTest() {
       boss: +(100 * bossWin / games).toFixed(1)
     };
   };
-  for (const team of ["solo", "party"]) {
+  for (const team of ["solo"]) {
     const rb = runRealBots(team, 40);
-    console.log(`    T16 real-bot sim (${team}, 20 bots, medium, cards=on, 40g, HF=${G.HP_FACTOR}, PM=${G.PARTY_HP_FACTOR}): fell-last=${rb.last}%, fell-early=${rb.early}%, escaped=${rb.esc}%, boss-win=${rb.boss}%`);
+    console.log(`    T16 real-bot sim (${team}, 20 bots, medium, cards=on, 40g, HF=${G.HP_FACTOR}): fell-last=${rb.last}%, fell-early=${rb.early}%, escaped=${rb.esc}%, boss-win=${rb.boss}%`);
     ok(rb.early <= 20 && rb.esc >= 15 && rb.last >= 40 && rb.boss >= 25 && rb.boss <= 75, `T16 ${team} real-bot balance sane (last=${rb.last}%, early=${rb.early}%, esc=${rb.esc}%, boss=${rb.boss}%)`);
   }
 }
