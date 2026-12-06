@@ -1333,5 +1333,32 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(has("classroom/js/progress.js") && iProg > 0 && iProg < iSetup, "host.html loads progress.js before setup.js");
 })();
 
+// T62: Brand profile icon / favicon / apple-touch-icon / og metadata across the 4 pages
+suite("Game profile icon & share card (T62)", [], () => {
+  const brandFiles = [
+    "assets/brand/icon-1024.png",
+    "assets/brand/icon-512.png",
+    "assets/brand/icon-180.png",
+    "assets/brand/icon-32.png",
+    "assets/brand/share-1200x630.png"
+  ];
+  ok(brandFiles.every((f) => fs.existsSync(path.join(ROOT, f))),
+    "T62: all 5 brand image files exist under assets/brand/");
+  const pages = [
+    ["index.html", "assets/brand/"],
+    ["classroom/index.html", "../assets/brand/"],
+    ["classroom/host.html", "../assets/brand/"],
+    ["classroom/play.html", "../assets/brand/"]
+  ];
+  ok(pages.every(([pg, prefix]) => {
+    const html = fs.readFileSync(path.join(ROOT, pg), "utf8");
+    return html.includes(prefix + "icon-32.png")
+      && html.includes(prefix + "icon-180.png")
+      && html.includes('property="og:title"')
+      && html.includes('property="og:image"')
+      && html.includes("assets/brand/share-1200x630.png");
+  }), "T62: index.html and classroom/{index,host,play}.html link assets/brand/icon-32.png, icon-180.png, and og tags with relative paths");
+});
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

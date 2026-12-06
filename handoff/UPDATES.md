@@ -14,6 +14,15 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T62 — Game profile picture / icon — DONE — 2026-12-06
+- Created: `assets/brand/icon-1024.png` (1024×1024 master), `assets/brand/icon-512.png` (512×512), `assets/brand/icon-180.png` (180×180 apple-touch-icon), `assets/brand/icon-32.png` (32×32 favicon), `assets/brand/share-1200x630.png` (1200×630 wide OG share card with `DRAGON HERO` + `FBD QUEST` pixel title)
+- Changed: `index.html`, `classroom/{index,host,play}.html` (`<head>` icon, apple-touch-icon, `og:title`, `og:image` relative tags only), `tests/lab.test.js`, `handoff/{TASKS,UPDATES}.md`
+- Tests: npm test → all passed (server + lab incl. 2 T62 checks + mastery); stamp: 0 stamp changes, 2 pre-existing warnings (`index.html / stage-lab.html never loads js/*/quest-days.js` from lead commit)
+- Checked: n/a in browser (verified pixel preview & 32×32/180×180/share renders via contact sheet in scratch)
+- Decisions: Generated 100×100 pixel-art icon master (crimson hero facing charcoal/crimson-winged dragon with glowing cyan FBD force arrow on midnight-indigo sky) and 240×126 wide share card (adding N/W/F vectors + chunky gold pixel display title), snapping grid cleanly and hand-polishing `icon-32.png` dragon eye, jaw, hero belt, and arrow shaft for 32px readability
+- Questions for lead: none (waiting for owner review at STOP)
+- Commit: committed locally on wip/guild-update ("T62: Game profile picture / icon")
+
 ### T60 — Priest (and mage) normal hit that doesn't hide the monster — DONE — 2026-12-05
 - Changed: classroom/css/host-game.css, classroom/host.html, tests/lab.test.js, handoff/{TASKS,UPDATES}.md
 - Tests: npm test → all passed (server + lab incl. T60 `#hgRoot .impact-fx` magic/holy override check + mastery); stamp: ok

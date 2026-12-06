@@ -29,6 +29,25 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T62 [x] (design) Game profile picture / icon (size S) — do this before T61
+The owner wants a profile picture for the game: one square image that stands for *Dragon Hero: FBD Quest*
+(used as the site icon, the phone home-screen icon and the link preview when a teacher shares the URL).
+1. **Art:** pixel art in the game's own style (same palette and chunky pixels as the heroes and monsters in the
+   game). Subject: a young hero facing a dragon, with a hint of physics (e.g. a glowing force arrow, like the FBD
+   arrows players draw). It must still read at 32×32: one clear silhouette, high contrast, no small text.
+   Optional wide version with the title "Dragon Hero" for the link preview.
+2. **Files** (new folder `assets/brand/`): `icon-1024.png` (master), `icon-512.png`, `icon-180.png`
+   (apple-touch-icon), `icon-32.png` (favicon), and if you made it, `share-1200x630.png`.
+3. **Wire it** in the `<head>` of `index.html`, `classroom/index.html`, `classroom/host.html`,
+   `classroom/play.html`: `<link rel="icon" type="image/png" href="…icon-32.png">`,
+   `<link rel="apple-touch-icon" href="…icon-180.png">`, and `og:title` / `og:image` (the share image, else
+   `icon-512.png`). Use relative paths (single-player runs from `file://`). Head tags only, no other changes.
+- Don't change logic, server files or `js/data/questions.js`.
+- Test: a string check in `tests/lab.test.js` that those 4 pages link `assets/brand/icon-32.png`.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser.
+
+**STOP** — the owner looks at the picture first; the lead pushes with the owner's OK.
+
 ## T56 [x] (design) Meteor: let the fall be seen (size XS)
 Lead check of T55 on the live site (2026-12-05): every ultimate works and is removed when done. The meteor rock,
 trail and impact look great, but the fall starts far outside the 640×480 world (`hgMeteorDrop` 0%:
