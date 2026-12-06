@@ -1209,5 +1209,61 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(QD.estimateSecs(["d_shop_sign"], 30) === 3 * 30 + 3 * 25 + 20, "estimateSecs = questions x secs + 25 s a scene + 20 s a day");
 });
 
+// Quest days on the teacher screen and the phones (plan Task 4). The host scenes run against a stub kit.
+(function questDayScreens() {
+  console.log("Quest days screens");
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  const has = (f) => fs.existsSync(path.join(ROOT, f));
+  const daysJs = has("classroom/js/host/days.js") ? read("classroom/js/host/days.js") : "";
+  const playJs = read("classroom/js/play/game.js"), sceneJs = read("classroom/js/play/scene.js");
+  const hostGameJs = read("classroom/js/host/game.js"), storyJs = read("classroom/js/host/story.js");
+  const battleJs = read("classroom/js/host/battle.js"), hostHtml = read("classroom/host.html");
+  ok(["DAY_START", "DAY_END", "SCENE_DONE"].every((p) => daysJs.includes('DH.HostGame.scene("' + p + '"')),
+    "host/days.js registers DAY_START, DAY_END and SCENE_DONE");
+  ok(["DAY_START:", "DAY_END:", "SCENE_DONE:"].every((s) => playJs.includes(s)), "the phone has DAY_START, DAY_END and SCENE_DONE screens");
+  ok(hostGameJs.includes("PROP_SPRITES[") && sceneJs.includes("PROP_SPRITES["), "teacher world and phone scene draw a work target from DH.PROP_SPRITES");
+  const iStory = hostHtml.indexOf("js/host/story.js"), iDays = hostHtml.indexOf("js/host/days.js");
+  ok(iDays > iStory && iStory > 0, "host.html loads host/days.js after host/story.js");
+  ok(playJs.includes("v.retry") && playJs.includes("💡") && playJs.includes("pgRetry"), "the phone shows the retry box and lets the student send again");
+  ok(storyJs.includes("v.day") && storyJs.includes("แต้มงาน"), "ENCOUNTER uses the scene line and work wording in quest mode");
+  ok(battleJs.includes("m.work"), "the battle scene knows a work target (no lunge at heroes)");
+  ok(read("classroom/js/host/board.js").includes('v.result === "days"') && read("classroom/js/host/summary.js").includes('v.result === "days"') && playJs.includes('v.result === "days"'),
+    "the final ranking talks about the quest days, not the dragon");
+
+  // run the host scenes against a stub kit
+  const sc = {}, out = { cap: "", btn: "" };
+  const kit = {
+    esc: (s) => String(s == null ? "" : s), caption: (h) => { out.cap = String(h).replace(/<[^>]+>/g, ""); }, setButtons: (a) => { out.btn = a; },
+    world: () => {}, setMonsterAnim: () => {}, bar: () => {}, send: () => {}, layer: () => ({}), $: () => null
+  };
+  const hctx = { console, Math, JSON, Object, Array, String, Number };
+  hctx.window = hctx;
+  hctx.DH = { HostGame: { kit, scene: (p, d) => [].concat(p).forEach((k) => { sc[k] = d; }) } };
+  vm.createContext(hctx);
+  try { vm.runInContext(daysJs, hctx, { filename: "days.js" }); } catch (e) { ok(false, "days.js runs: " + e.message); }
+  const day = (extra) => Object.assign({
+    n: 1, of: 2, no: 3, quest: { id: "d_shop_sign", icon: "🪧", title: "ป้ายร้าน", who: "", open: "ช่วยแขวนป้ายที", win: "ป้ายสวยมาก", fail: "เกือบแล้ว" },
+    scene: { idx: 0, total: 3, kind: "work", line: "แขวนป้ายด้วยเชือกเส้นเดียว" }
+  }, extra || {});
+  const mon = { id: "task", work: true, ob: "sign", name: "ป้ายร้าน", hp: 100, maxHp: 100, count: 2 };
+  if (sc.DAY_START) {
+    sc.DAY_START.enter({ phase: "DAY_START", day: day(), monster: mon, party: [] });
+    ok(out.cap.includes("☀️ วันที่ 3") && out.cap.includes("ป้ายร้าน") && out.cap.includes('"ช่วยแขวนป้ายที"') && out.cap.includes("ฉาก 1/3"),
+      "DAY_START card: day number, quest title, giver line, scene count");
+  } else ok(false, "DAY_START scene exists");
+  if (sc.SCENE_DONE) {
+    sc.SCENE_DONE.enter({ phase: "SCENE_DONE", day: day(), sceneResult: "done", monster: mon, party: [] });
+    ok(out.cap.includes("✅ ผ่านฉากนี้แล้ว!"), "SCENE_DONE done line");
+    sc.SCENE_DONE.enter({ phase: "SCENE_DONE", day: day(), sceneResult: "partial", monster: mon, party: [] });
+    ok(out.cap.includes("😅 ทำได้บางส่วน ไปต่อกันเถอะ") && !out.cap.includes("แขวนป้ายด้วยเชือก"), "SCENE_DONE partial line, no next-scene spoiler");
+  } else ok(false, "SCENE_DONE scene exists");
+  if (sc.DAY_END) {
+    sc.DAY_END.enter({ phase: "DAY_END", day: day({ result: "win" }), monster: mon, party: [] });
+    ok(out.cap.includes("🌙 จบวันที่ 3") && out.cap.includes("ป้ายสวยมาก") && out.cap.includes("พรุ่งนี้มีเควสใหม่รออยู่"), "DAY_END win with more days");
+    sc.DAY_END.enter({ phase: "DAY_END", day: day({ n: 2, result: "partial" }), monster: mon, party: [] });
+    ok(out.cap.includes("เกือบแล้ว") && out.cap.includes("จบคาบนี้แล้ว"), "DAY_END partial on the last day");
+  } else ok(false, "DAY_END scene exists");
+})();
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

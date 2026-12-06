@@ -16,8 +16,10 @@
   }
 
   // The monster rig from single-player; its image paths are relative to the game root.
+  // A work target (quest days) is a prop: its picture is a data URL in DH.PROP_SPRITES.
   function monster(m, anim) {
-    var html = DH.Screens.monsterHtml(Object.assign({}, m, { sprite: "../" + m.sprite }), anim || "anim-mon-idle");
+    var src = m.work ? ((DH.PROP_SPRITES && DH.PROP_SPRITES[m.ob]) || "") : "../" + m.sprite;
+    var html = DH.Screens.monsterHtml(Object.assign({}, m, { sprite: src }), anim || "anim-mon-idle");
     return html.replace(/src="assets\//g, 'src="../assets/');
   }
 
@@ -43,8 +45,8 @@
       '<img class="scene-bg" src="../' + esc(m.bg) + '" style="' + (o.bgStyle || bgFilter(m)) + '" alt="">' +
       (o.overlay || "") +
       '<div class="mon-hud"><div class="mon-title">' + esc(m.name) + '</div>' +
-        '<div class="hp-track"><div class="hp-fill" style="width:' + pct + '%"></div></div>' +
-        '<div class="hp-text">HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '') + '</div></div>' +
+        '<div class="hp-track"><div class="hp-fill' + (m.work ? ' work-fill' : '') + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="hp-text">' + (m.work ? 'แต้มงาน ' : 'HP ') + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '') + '</div></div>' +
       (o.impact || "") + (o.fx || "") +
       '<div class="actors-row">' +
         (o.projectile ? '<span class="proj proj-' + esc(me.job) + ' wt-' + wTier + '"></span>' : '') +
@@ -67,6 +69,18 @@
     var blocked = !hit && (!!my.protectedBy || ptSaved);
     var inParty = v.team === "party";
     var o = { streakBroken: !!my.streakBroken };
+    if (m.work) {
+      // work scene: no monster, nobody gets hit; a miss just didn't help this time
+      o.heroAnim = hit ? "anim-atk atk-" + style : "";
+      o.monAnim = hit ? (m.hp <= 0 ? "anim-mon-idle work-done" : "anim-mon-hurt") : "anim-mon-idle";
+      o.impact = hit ? impactOnMonster(style) : "";
+      o.pop = hit ? '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' 🛠️</div>' : '<div class="actor-dmg">😅</div>';
+      return {
+        scene: html(v, me, o),
+        text: hit ? '🛠️ <b>ช่วยงานได้!</b> +' + v.lastDmg.toLocaleString() + ' แต้มงาน' : (my.answered ? '😅 <b>ข้อนี้ยังช่วยงานไม่ได้</b> ข้อหน้าเอาใหม่!' : '⏱ <b>ไม่ได้ส่งคำตอบ</b>'),
+        good: hit
+      };
+    }
     if (hit) {
       o.heroAnim = "anim-atk atk-" + style;
       o.monAnim = m.hp <= 0 ? "anim-mon-dead" : (isCrit ? "anim-mon-crit" : "anim-mon-hurt");

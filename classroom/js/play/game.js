@@ -71,6 +71,7 @@
     return '<div class="pg-hud">' +
       '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac ? ' ' + PT.hearts(v.tac) : '') + st + '</span>' +
       (v.self && v.stageIdx != null ? '<span class="pg-stagechip">ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</span>' : '') +
+      (v.day ? '<span class="pg-stagechip">วันที่ ' + v.day.no + ' · ฉาก ' + (v.day.scene.idx + 1) + '/' + v.day.scene.total + '</span>' : '') +
       '<span class="pg-score">⚔️ ' + (v.score || 0).toLocaleString() + '</span>' +
       (v.rank ? '<span class="pg-rank">#' + v.rank + '<small>/' + v.players + '</small></span>' : '') +
     '</div>' + partyBar();
@@ -80,7 +81,7 @@
     var m = v.monster;
     if (!m) return "";
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
-    return '<div class="pg-mon"><b>' + esc(m.name.split(" (")[0]) + '</b><div class="pg-mon-track"><i style="width:' + pct + '%"></i></div><span>HP ' + m.hp.toLocaleString() + '</span></div>';
+    return '<div class="pg-mon"><b>' + esc(m.name.split(" (")[0]) + '</b><div class="pg-mon-track"><i' + (m.work ? ' class="work-fill"' : '') + ' style="width:' + pct + '%"></i></div><span>' + (m.work ? 'แต้มงาน ' : 'HP ') + m.hp.toLocaleString() + '</span></div>';
   }
 
   function hero(opts) { var me = ctx.me(); return '<div class="pg-hero">' + DH.Avatar.render(me.look, me.job, opts || {}) + '</div>'; }
@@ -112,7 +113,38 @@
     '</div>';
   }
 
+  // Quest days: the day's quest and this scene, from v.day.
+  function questHead() {
+    var d = v.day;
+    return '<div class="pg-story"><b>' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</b>' +
+      (d.scene.line ? '<span>📖 ' + esc(d.scene.line) + '</span>' : '') + '</div>';
+  }
+  function questEncounter() {
+    var m = v.monster;
+    return onStage(scene({ monAnim: "anim-mon-enter" }), questHead() +
+      (m.work ? '🛠️ <b>งาน:</b> ' + esc(m.name) + '<div class="pg-sub">' + m.count + ' ข้อ · ทั้งห้องช่วยกันทำให้เสร็จ</div>'
+              : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + monName() + '<div class="pg-sub">ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องช่วยกันตี</div>'),
+      m.isBoss ? "is-boss" : "", WAIT_Q);
+  }
+
   var SCREENS = {
+    DAY_START: function () {
+      var d = v.day;
+      return onStage(scene({ monAnim: "anim-mon-enter", walking: true }),
+        '☀️ <b>วันที่ ' + d.no + ' · ' + esc(d.quest.title) + '</b><div class="pg-sub">ดูเรื่องบนจอหน้าห้อง</div>');
+    },
+    SCENE_DONE: function () {
+      var done = v.sceneResult === "done", m = v.monster;
+      return onStage(scene({ monAnim: m.work ? (done ? "anim-mon-idle work-done" : "anim-mon-idle work-fail") : "anim-mon-idle" }),
+        (done ? '✅ <b>ผ่านฉากนี้แล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') + rankCard(), done ? "is-good" : "is-warn", WAIT_Q);
+    },
+    DAY_END: function () {
+      var d = v.day, win = d.result === "win";
+      return onStage(scene({ heroAnim: win ? "anim-walk" : "" }),
+        '🌙 <b>จบวันที่ ' + d.no + '</b>' +
+        '<div class="pg-story"><span>📖 ' + esc(win ? d.quest.win : d.quest.fail) + '</span></div>' +
+        '<div class="pg-sub">' + (d.n < d.of ? 'พรุ่งนี้มีเควสใหม่รออยู่' : 'จบคาบนี้แล้ว') + '</div>', win ? "is-good" : "is-warn");
+    },
     INTRO: function () {
       var me = ctx.me();
       return hud() +
@@ -121,6 +153,7 @@
         '<div class="rpg-card pg-cap">🎬 <b>' + esc(me.name) + '</b> ' + esc(DH.STORY.depart) + '<div class="pg-sub">📖 ฟังเรื่องเล่าบนจอหน้าห้อง</div></div>';
     },
     ENCOUNTER: function () {
+      if (v.day) return questEncounter();
       var m = v.monster, S = storyOf(m);
       var chapter = S ? '<div class="pg-story"><b>📖 ' + esc(S.title) + '</b>' + (v.self ? '<span>' + esc(S.open) + '</span>' : '') +
         '<span class="pg-boss-line">💬 "' + esc(S.boss) + '"</span>' + (v.self ? '<span>' + esc((DH.STORY.who && DH.STORY.who.tip) || "🐱 ป้ามิว") + ': ' + esc(S.hooky) + '</span>' : '') + '</div>' : '';
@@ -145,7 +178,7 @@
     },
     MON_DEFEAT: function () {
       return onStage(scene({ monAnim: "anim-mon-dead", heroAnim: "anim-walk" }),
-        '💥 <b>โค่น ' + monName() + ' สำเร็จ!</b>' + storyLine("win") + '<div class="pg-sub">' +
+        '💥 <b>โค่น ' + monName() + ' สำเร็จ!</b>' + (v.day ? '' : storyLine("win")) + '<div class="pg-sub">' +
           (v.tac ? (v.draftPicked ? "รอเพื่อนเลือกการ์ด แล้วครูจะพาไปด่านต่อไป" : "เลือกการ์ดรางวัลก่อนไปด่านต่อไป") : "ทั้งห้องช่วยกันได้เยี่ยม รอครูพาไปด่านต่อไป") + '</div>',
         "is-good", (v.tac ? PT.draftHtml(v) : "") + (v.self ? goBtn("ไปด่านต่อไป ▶", v.tac && v.draft && !v.draftPicked) : ""));
     },
@@ -183,7 +216,7 @@
   function timerBar() {
     if (!v.timeTotal) return "";
     var cls = "pg-matk" + (v.sweep ? " is-sweep" : "");
-    var lbl = v.sweep ? "⚠️ ท่าใหญ่กำลังชาร์จ!" : "⚔️ มอนกำลังชาร์จ";
+    var lbl = v.monster && v.monster.work ? "⏱ เวลาทำงาน" : (v.sweep ? "⚠️ ท่าใหญ่กำลังชาร์จ!" : "⚔️ มอนกำลังชาร์จ");
     return '<div class="' + cls + '" id="pgAtkWrap">' +
       '<div class="pg-matk-top"><b id="pgAtkLbl">' + lbl + '</b><span id="pgAtkBonus">⚡ +50%</span><b id="pgTsec"></b></div>' +
       '<div class="pg-matk-track"><i id="pgTbar" style="width:0%"></i><span class="matk-crit-mark"></span></div>' +
@@ -194,19 +227,29 @@
     var q = v.q;
     if (v.answered || sentQn === v.qNum) {
       return hud() + timerBar() +
-        '<div class="rpg-card pg-watch pg-sent"><div class="pl-big-ico">✅</div><b>ส่งคำตอบแล้ว!</b><span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' + hero({ large: true }) + '</div>';
+        '<div class="rpg-card pg-watch pg-sent"><div class="pl-big-ico">✅</div><b>ส่งคำตอบแล้ว!</b>' +
+        (v.retry && v.retry.letGo ? '<span>' + esc(v.retry.text) + '</span>' : '') + '<span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' + hero({ large: true }) + '</div>';
     }
     var me = ctx.me();
     var qCard = '<div class="rpg-card pg-q">' +
         '<div class="pg-qhead"><span>📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span></div>' +
         '<p class="pg-qtext">' + esc(q.t) + '</p>' +
         '<div id="pgBoard"></div>' +
-        '<button type="button" class="btn-pri" id="pgSubmit" style="width:100%;margin-top:8px">⚔️ ส่งคำตอบ!</button>' +
+        retryBox() +
+        '<button type="button" class="btn-pri" id="pgSubmit" style="width:100%;margin-top:8px">' + (v.retry ? '🔁 ส่งอีกครั้ง' : (v.monster && v.monster.work ? '🛠️ ส่งคำตอบ!' : '⚔️ ส่งคำตอบ!')) + '</button>' +
       '</div>';
     var tacHtml = v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
     return hud() + monsterMini() + timerBar() +
       (!v.timeTotal && v.sweep ? '<div class="pg-sweep">⚠️ <b>มอนกำลังชาร์จท่าใหญ่!</b> วาด FBD ถูก = โดนน้อยลง</div>' : '') +
       tacHtml + qCard;
+  }
+
+  // Work scene, after a wrong send: the arrows stay, a box says what to check (no hint after the 1st miss).
+  function retryBox() {
+    var r = v.retry;
+    if (!r || r.letGo) return "";
+    return '<div class="pg-sweep pg-retry" id="pgRetry">' + (r.tries >= 2 ? '💡 ' : '') + esc(r.text) +
+      ' <small>(ลองครั้งที่ ' + (r.tries + 1) + ')</small></div>';
   }
 
   function resultTitle(mine) {
@@ -260,6 +303,7 @@
       '<div class="rpg-card pg-final' + (place && place <= 3 ? " rank-frame-" + place : "") + '">' +
         '<div class="pg-final-top">' + (v.self
           ? (v.myResult === "win" ? "🎉 คุณปราบมังกรสำเร็จ!" : (v.myResult === "lose" ? "🐉 มังกรของคุณยังไม่ล้ม ครั้งหน้าเอาใหม่!" : "⏹ ครูจบเกมก่อนคุณเล่นจบ"))
+          : v.result === "days" ? "🌙 จบ " + (v.day ? v.day.of : "") + " วันของเควสแล้ว!"
           : (v.result === "win" ? "🎉 ห้องเราปราบมังกรสำเร็จ!" : "🐉 มังกรยังไม่ล้ม ครั้งหน้าเอาใหม่!")) + '</div>' +
         hero({ large: true }) +
         '<b class="pg-bigrank">' + medal + ' อันดับ ' + place + '<small>/' + v.players + '</small></b>' +
@@ -299,6 +343,7 @@
         var place = board ? board.getState() : draft;
         var meta = (board && board.getMeta) ? board.getMeta() : ((place && place._meta) || {});
         sentQn = v.qNum;
+        draft = place;      // a work scene may send it back for another try: keep the arrows
         ctx.send({ t: "answer", qn: v.qNum, place: place, edits: meta.edits || 0, firstMs: meta.firstMs != null ? meta.firstMs : null });
         if (navigator.vibrate) navigator.vibrate(30);
         draw();
@@ -358,12 +403,16 @@
     var wasAnswered = v && v.answered;
     var tacBefore = v && v.tac ? JSON.stringify([v.tac.armed, v.tac.ultArmed, v.tac.hint, v.tac.retry, v.tac.cards, v.tac.hearts]) : "";
     var tacNow = view.tac ? JSON.stringify([view.tac.armed, view.tac.ultArmed, view.tac.hint, view.tac.retry, view.tac.cards, view.tac.hearts]) : "";
+    // Work scene: a wrong send comes back with a new try (and maybe a hint): open the question again.
+    var retryNew = view.phase === "QUESTION" && !!view.retry && !view.retry.letGo && !view.answered &&
+      !(same && v.retry && v.retry.tries === view.retry.tries);
     v = view;
     // Second chance: the server sent the answer back, so the question opens again.
     if (view.phase === "QUESTION" && view.tac && view.tac.retry && !view.answered && sentQn === view.qNum) sentQn = 0;
+    if (retryNew && sentQn === view.qNum) sentQn = 0;
     // An open question is only redrawn when something about it changed (a card, the ultimate,
     // a second chance, or the server saying we answered); the arrows being placed are kept.
-    if (same && view.phase === "QUESTION" && !(view.answered && !wasAnswered) && tacBefore === tacNow) { clock(); return; }
+    if (same && view.phase === "QUESTION" && !(view.answered && !wasAnswered) && tacBefore === tacNow && !retryNew) { clock(); return; }
     if (view.phase === "QUESTION" && draftQn !== view.qNum && navigator.vibrate) navigator.vibrate([40, 60, 40]);
     draw();
     clearInterval(tick);

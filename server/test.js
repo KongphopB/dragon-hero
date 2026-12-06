@@ -689,7 +689,9 @@ async function questDaysTest() {
   }
   ok(retryOk, "a wrong work answer comes back to retry: no hint first, a mistake tip on the 2nd try, tries counted");
   ok(fightNoRetry, "a wrong fight answer is stored at once (no retry)");
-  ok(qids.join() === "s1_sign_1rope,s1_sign_2rope_sym,s1_hang_2_sym,s1_cart_goo_pull,s1_cart_dirt_push,s1_flat_rest,s1_flat_slide_stop",
+  // the slime fight may fall after its first question (a strong round), so its 2nd question is optional
+  const order = ["s1_sign_1rope", "s1_sign_2rope_sym", "s1_hang_2_sym", "s1_cart_goo_pull", "s1_cart_dirt_push", "s1_flat_rest", "s1_flat_slide_stop"];
+  ok(qids.length >= 6 && qids.join() === order.slice(0, qids.length).join(),
     "questions come in the quests' own order (" + qids.join() + ")");
   ok(!phases.some((p) => ["INTRO", "MON_ESCAPE", "DEFEAT", "VICTORY"].indexOf(p) >= 0), "quest days never show the prologue, an escape, defeat or victory");
   ok(phases.filter((p) => p === "DAY_END").length === 2, "each day ends with an end-of-day card");

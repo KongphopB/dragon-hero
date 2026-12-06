@@ -45,9 +45,9 @@
     var m = v.monster || {};
     var nm = m.name ? m.name.split(" (")[0] : "มอนสเตอร์";
     var cls = "hq-matk" + (v.sweep ? " is-sweep" : "");
-    var lbl = v.sweep ? "⚠️ " + K.esc(nm) + " กำลังชาร์จท่าใหญ่!" : "⚔️ " + K.esc(nm) + " กำลังชาร์จโจมตี";
+    var lbl = m.work ? "⏱ เวลาทำงาน: " + K.esc(nm) : (v.sweep ? "⚠️ " + K.esc(nm) + " กำลังชาร์จท่าใหญ่!" : "⚔️ " + K.esc(nm) + " กำลังชาร์จโจมตี");
     return '<div class="' + cls + '" id="hqAtkWrap" style="--wind:0">' +
-      (m.sprite ? '<div class="hq-matk-ico-wrap"><img class="hq-matk-ico" src="../' + K.esc(m.sprite) + '" alt=""></div>' : '') +
+      (m.sprite && !m.work ? '<div class="hq-matk-ico-wrap"><img class="hq-matk-ico" src="../' + K.esc(m.sprite) + '" alt=""></div>' : '') +
       '<div class="hq-matk-mid">' +
         '<div class="hq-matk-head"><b id="hqAtkLbl">' + lbl + '</b><span class="hq-matk-bonus" id="hqAtkBonus">⚡ โบนัสไว +50%</span></div>' +
         '<div class="hq-matk-track"><i id="hqAtkBar" style="width:0%"></i><span class="matk-crit-mark" title="40% แรก: CRIT ×1.3"></span></div>' +
@@ -119,9 +119,9 @@
         var pct = Math.round(50 * rem);
         bonus.textContent = (rem >= 0.6 ? "⚡ CRIT · " : "⚡ ") + "โบนัสไว +" + pct + "%";
       }
-      if (lbl && danger) lbl.textContent = v.sweep ? "⚠️ ท่าใหญ่กำลังจะลงแล้ว! รีบส่ง!" : "⚠️ มอนพร้อมโจมตีแล้ว! รีบส่ง!";
+      if (lbl && danger) lbl.textContent = v.monster && v.monster.work ? "⚠️ ใกล้หมดเวลาแล้ว! รีบส่ง!" : v.sweep ? "⚠️ ท่าใหญ่กำลังจะลงแล้ว! รีบส่ง!" : "⚠️ มอนพร้อมโจมตีแล้ว! รีบส่ง!";
       var slot = document.querySelector("#hgWorld .monster-slot");
-      if (slot) {
+      if (slot && !(v.monster && v.monster.work)) {     // a work target doesn't wind up to strike
         slot.classList.add("is-winding");
         slot.style.setProperty("--wind", fill.toFixed(3));
         slot.classList.toggle("is-mon-glow", danger);

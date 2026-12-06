@@ -9,6 +9,13 @@
   var fireSprites = null;
   var hexSeq = 0;
   var STEP_HIT = 850, STEP_MISS = 1450;
+  // the thing the blows land on: a monster rig, or a work target's prop picture (quest days)
+  var MON_SEL = ".monster-obj, .work-prop";
+
+  // Work scene (quest days): a miss is a hero who couldn't help this time. A prop never lunges at anyone.
+  function workMiss(heroes, delay) {
+    later(delay, function () { (heroes || []).forEach(function (h) { if (h) K.pop(h, "😅 ยังช่วยไม่ได้", "is-miss"); }); });
+  }
   var meteorImgs = (function () {
     var out = { head: null, comet: null };
     if (typeof Image === "undefined") return out;
@@ -106,7 +113,7 @@
   }
 
   function monFx() {
-    var w = K.$("hgWorld"), mon = w && w.querySelector(".monster-obj");
+    var w = K.$("hgWorld"), mon = w && w.querySelector(MON_SEL);
     if (!mon) return;
     var k = Math.max(0.25, K.scale()), wr = w.getBoundingClientRect(), r = mon.getBoundingClientRect();
     w.style.setProperty("--mon-fx-x", Math.round((r.left + r.width * 0.42 - wr.left) / k) + "px");
@@ -740,7 +747,7 @@
       flashMonster(0);
       if (DH.SFX && DH.SFX.hit) DH.SFX.hit();
       K.restartMonsterAnim("anim-mon-crit");
-      var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
+      var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(MON_SEL);
       if (mon && amount > 0) K.pop(mon, "☄️ +" + amount.toLocaleString(), "is-hit is-crit is-meteor");
     });
     later(1720, function () { stopLoop(); el.remove(); });
@@ -1102,10 +1109,12 @@
               impact("on-mon " + (firstHitCls || "fx-melee"));
               if (w.combo > 0) comboBurst(w.combo);
               later(440, function () {
-                var mon = K.$("hgWorld").querySelector(".monster-obj");
+                var mon = K.$("hgWorld").querySelector(MON_SEL);
                 var lbl = (isWaveCrit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "+" + w.dmg.toLocaleString() + (w.combo ? " ⚡" : "");
                 K.pop(mon, lbl, isWaveCrit ? "is-hit is-crit" : (w.combo ? "is-hit is-combo-pop" : "is-hit"));
               });
+            } else if (heroes.length && m.work) {
+              workMiss([heroes[0]], 300);
             } else if (heroes.length) {
               var slot = K.$("hgWorld").querySelector(".monster-slot");
               slot.style.setProperty("--dash", K.gapTo(heroes[0]) + "px");
@@ -1126,7 +1135,7 @@
       } else {
         party.innerHTML = K.partyHtml(b.attackers);
         if (!b.attackers.length) {
-          K.caption('😶 ไม่มีใครส่งคำตอบทัน<span>มอนสเตอร์ยังไม่เสียเลือด</span>', "is-warn");
+          K.caption(m.work ? '😶 ไม่มีใครส่งคำตอบทัน<span>งานยังไม่คืบหน้า</span>' : '😶 ไม่มีใครส่งคำตอบทัน<span>มอนสเตอร์ยังไม่เสียเลือด</span>', "is-warn");
         }
         var heroes = party.querySelectorAll(".hg-hero");
         // each hero dashes exactly to the monster
@@ -1156,12 +1165,15 @@
               impact("on-mon " + hitFxCls(a.job));
               if (a.card) K.pop(h, DH.CARDS[a.card].icon, "is-card");
               later(520, function () {
-                var mon = K.$("hgWorld").querySelector(".monster-obj");
+                var mon = K.$("hgWorld").querySelector(MON_SEL);
                 K.pop(mon, (a.crit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "+" + a.dmg.toLocaleString(), a.crit ? "is-hit is-crit" : "is-hit");
                 K.pop(h, "⚡ " + a.secs + " วิ", "is-fast");
               });
             });
             lastMonPop = Math.max(lastMonPop, t + 520);
+            t += STEP_HIT;
+          } else if (m.work) {
+            workMiss([h], t);
             t += STEP_HIT;
           } else {
             later(t, function () {
@@ -1200,17 +1212,18 @@
       var totalAt = Math.max(t + 150, lastMonPop ? lastMonPop + 1050 : 0);
       if (b.total > 0) {
         later(totalAt, function () {
-          var mon = K.$("hgWorld").querySelector(".monster-obj");
+          var mon = K.$("hgWorld").querySelector(MON_SEL);
           K.pop(mon, "-" + b.total.toLocaleString(), "is-total");
         });
       }
       later(t + 150, function () {
-        var mon = K.$("hgWorld").querySelector(".monster-obj");
+        var mon = K.$("hgWorld").querySelector(MON_SEL);
         var healAmt = (b.healed != null) ? b.healed : (b.effect && b.effect.type === "heal" ? b.effect.amount : 0);
         var hasHeal = !!(b.effect && b.effect.type === "heal" && m.hp > 0 && healAmt > 0);
         if (hasHeal && b.hpAfterHit != null) barWithHp(v, b.hpAfterHit);
         else K.bar(v);
-        if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
+        if (m.work) K.setMonsterAnim(m.hp <= 0 ? "anim-mon-idle work-done" : "anim-mon-idle");
+        else if (m.hp <= 0) K.setMonsterAnim("anim-mon-dead");
         else K.setMonsterAnim("anim-mon-idle");
         if (b.phaseUp) {
           var fxBox = K.$("hgFx");
@@ -1229,12 +1242,18 @@
           var bg = K.$("hgWorld").querySelector(".scene-bg");
           if (bg) bg.style.filter = m.phase === 3 ? "brightness(0.62) contrast(1.15) saturate(1.25)" : "sepia(0.35) saturate(1.5) hue-rotate(-18deg) brightness(0.9)";
         }
+        if (m.work) {
+          K.caption('🛠️ ทั้งห้องทำงานได้ <b>' + b.total.toLocaleString() + '</b> แต้ม' +
+            '<span>' + (m.hp <= 0 ? 'งานเสร็จแล้ว!' : 'เหลือแต้มงาน ' + m.hp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในฉากนี้') + '</span>',
+            m.hp <= 0 ? "is-good" : "");
+          return;
+        }
         K.caption('⚔️ ทั้งห้องสร้างดาเมจรวม <b>' + b.total.toLocaleString() + '</b>' +
           '<span>' + (m.hp <= 0 ? 'มอนสเตอร์ล้มแล้ว!' : 'มอนสเตอร์เหลือ HP ' + (hasHeal && b.hpAfterHit != null ? b.hpAfterHit : m.hp).toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในด่านนี้') + '</span>',
           m.hp <= 0 ? "is-good" : "");
         if (hasHeal) {
           later(700, function () {
-            var monNow = K.$("hgWorld") && K.$("hgWorld").querySelector(".monster-obj");
+            var monNow = K.$("hgWorld") && K.$("hgWorld").querySelector(MON_SEL);
             if (monNow) K.pop(monNow, "+" + healAmt.toLocaleString() + " 💧", "is-heal");
             var fill = K.$("hgHp") && K.$("hgHp").querySelector(".hg-hp-track i");
             if (fill) {

@@ -89,16 +89,21 @@
         monsterHtml(m, monAnim) +
       '</div>' +
       '<div class="hg-fx" id="hgFx"></div>';
-    worldMonsterId = m.id;
+    worldMonsterId = worldKey(m);
     backdrop("../" + m.bg);
     fit();
   }
 
+  // quest days reuse ids ("task" for every work scene, a monster for several fights): key the world on more
+  function worldKey(m) { return m.id + "|" + (m.ob || "") + "|" + m.name; }
+
   function backdrop(src) { var b = $("hgBackdrop"); if (b && b.getAttribute("src") !== src) b.src = src; }
 
   function monsterHtml(m, anim) {
-    // monster sprites are relative to the game root; this page lives one folder down
-    var mm = Object.assign({}, m, { sprite: "../" + m.sprite });
+    // monster sprites are relative to the game root; this page lives one folder down.
+    // A work target (quest days) is a prop: its picture is a data URL in DH.PROP_SPRITES.
+    var src = m.work ? ((DH.PROP_SPRITES && DH.PROP_SPRITES[m.ob]) || "") : "../" + m.sprite;
+    var mm = Object.assign({}, m, { sprite: src });
     var html = DH.Screens.monsterHtml(mm, anim || "anim-mon-idle");
     return html.replace(/src="assets\//g, 'src="../assets/');
   }
@@ -128,7 +133,7 @@
 
   // Distance (in world px) from a hero to the monster, for dash / lunge animations.
   function gapTo(heroEl) {
-    var mon = document.querySelector("#hgWorld .monster-obj");
+    var mon = document.querySelector("#hgWorld .monster-obj, #hgWorld .work-prop");
     if (!mon || !heroEl) return 80;
     var a = heroEl.querySelector(".avatar-stack").getBoundingClientRect(), b = mon.getBoundingClientRect();
     return Math.max(30, (b.left - a.right) / scale() + 12);
@@ -193,19 +198,22 @@
   // ---------------------------------------------------------------- top bar
   function bar(v) {
     var m = v.monster;
-    $("hgStage").innerHTML = m ? '<small>ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</small><b>' + esc(m.name.split(" (")[0]) + '</b>' : "";
+    var d = v.day;
+    var where = d ? 'วันที่ ' + d.no + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total : 'ด่าน ' + (v.stageIdx + 1) + '/' + v.stages;
+    $("hgStage").innerHTML = m ? '<small>' + where + '</small><b>' + esc(m.name.split(" (")[0]) + '</b>' : "";
     var hpEl = $("hgHp");
     if (!m && hpEl) hpEl.innerHTML = "";     // self-paced endings have no monster: clear what the ranking put there
     if (m && hpEl) {
       var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
-      var txt = 'HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
+      var txt = (m.work ? 'แต้มงาน ' : 'HP ') + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
       var fill = hpEl.querySelector(".hg-hp-track i");
       var span = hpEl.querySelector("span");
       if (fill && span) {
+        fill.classList.toggle("work-fill", !!m.work);
         fill.style.width = pct + "%";
         span.textContent = txt;
       } else {
-        hpEl.innerHTML = '<div class="hg-hp-track"><i style="width:' + pct + '%"></i></div><span>' + txt + '</span>';
+        hpEl.innerHTML = '<div class="hg-hp-track"><i' + (m.work ? ' class="work-fill"' : '') + ' style="width:' + pct + '%"></i></div><span>' + txt + '</span>';
       }
     }
     $("hgQ").innerHTML = v.qNum ? 'ข้อ <b>' + v.qNum + '</b>/' + v.qTotal : 'รวม ' + v.qTotal + ' ข้อ';
@@ -278,7 +286,7 @@
         setTimeout(function () { ghost.remove(); }, 700);
       }
       L.className = "hg-layer";
-      if (v.monster && (worldMonsterId !== v.monster.id || first) && !(sc && sc.ownWorld)) world(v.monster, v.party || [], "anim-mon-idle");
+      if (v.monster && (worldMonsterId !== worldKey(v.monster) || first) && !(sc && sc.ownWorld)) world(v.monster, v.party || [], "anim-mon-idle");
       if (cur.scene.enter) cur.scene.enter(v, prev);
     } else if (cur.scene.update) {
       cur.scene.update(v, prev);

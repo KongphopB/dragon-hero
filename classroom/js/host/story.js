@@ -69,11 +69,27 @@
     onSec: function (v) { if (!departed) departCaption(v); }
   });
 
+  // Quest days: the scene's own line instead of the zone story; a work scene has a job, not an enemy.
+  function questEncounter(v) {
+    var m = v.monster, d = v.day;
+    var head = K.esc(d.quest.icon || "📋") + ' <b>' + K.esc(d.quest.title) + '</b> · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total +
+      (d.scene.line ? '<span>📖 ' + K.esc(d.scene.line) + '</span>' : '');
+    var stats = m.work
+      ? '🛠️ <b>งาน:</b> ' + K.esc(m.name) + '<span>แต้มงาน ' + m.maxHp.toLocaleString() + ' · ' + m.count + ' ข้อ · ทั้งห้องช่วยกันทำให้เสร็จ!</span>'
+      : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
+        '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องต้องช่วยกันตีให้หมด!</span>';
+    K.caption(head + stats, m.isBoss ? "is-boss" : "");
+  }
+
   DH.HostGame.scene("ENCOUNTER", {
     ownWorld: true,
     enter: function (v) {
       var m = v.monster;
       K.world(m, v.party || [], "anim-mon-enter");
+      if (v.day) {
+        questEncounter(v);
+        return K.setButtons("▶ เริ่มข้อที่ " + (v.qNum + 1));
+      }
       var S = storyOf(m);
       var tipWho = (DH.STORY.who && DH.STORY.who.tip) || "🐱 ป้ามิว";
       var q = autoQuestOf(m.id);
@@ -111,13 +127,22 @@
     return '💥 <b>โค่น ' + K.esc(m.name.split(" (")[0]) + ' สำเร็จ!</b>' + rankHtml + line + nextQHtml + '<span>' + draftLine(v) + '</span>';
   }
 
+  // Quest days: a won fight has no zone story, guild rank or "next quest" line; the day card says what's next.
+  function questDefeatCaption(v) {
+    return '💥 <b>โค่น ' + K.esc(v.monster.name.split(" (")[0]) + ' สำเร็จ!</b><span>' + draftLine(v) + '</span>';
+  }
+
   DH.HostGame.scene(["MON_DEFEAT", "MON_ESCAPE"], {
     update: function (v) {
-      if (v.phase === "MON_DEFEAT") K.caption(afterBossCaption(v), "is-good");
+      if (v.phase === "MON_DEFEAT") K.caption(v.day ? questDefeatCaption(v) : afterBossCaption(v), "is-good");
     },
     enter: function (v) {
       var dead = v.phase === "MON_DEFEAT", m = v.monster;
       K.setMonsterAnim(dead ? "anim-mon-dead" : "anim-mon-flee");
+      if (v.day) {
+        K.caption(questDefeatCaption(v), "is-good");
+        return K.setButtons("ไปต่อ ▶");
+      }
       var S = storyOf(m), escLine = S && S.escape ? '<span>📖 ' + K.esc(S.escape) + '</span>' : '';
       K.caption(dead
         ? afterBossCaption(v)
