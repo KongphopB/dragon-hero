@@ -1476,6 +1476,51 @@ suite("Heroes sheets", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js"
     "Heroes sheets: walk frames don't also float with walkBob (the frames have their own head dip)");
 });
 
+// ------------------------------------------------------------------ Free body on the student phone (owner 2026-12-08)
+suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/fbd-board.js"], (DH) => {
+  const F = ctx.FBD, B = F.BIOMES.slime, Q = DH.QUESTIONS;
+  const svg = (q, free, view) => F.renderSceneSvg(q, { biome: "slime", freeBody: free, view: view });
+  const flat = { k: "flat", type: "A", ex: [["W", 270], ["N", 90]] };
+  ok(svg(flat, false).includes(B.turfTop) && !svg(flat, true).includes(B.turfTop),
+    "flat: the floor is drawn in the scene but not on the free body");
+  const inc = { k: "inc", ia: 30, type: "A", ex: [["W", 270]] };
+  ok(svg(inc, false).includes(B.turfTop) && !svg(inc, true).includes(B.turfTop) && svg(inc, true).includes("θ = 30°"),
+    "slope: the slope is cut away on the free body, its angle stays written");
+  const hang = { k: "hang", rp: [90], type: "A", ex: [["W", 270], ["T", 90]] };
+  ok(svg(hang, false).includes("#451a03") && !svg(hang, true).includes("#451a03") && !svg(hang, true).includes(B.wallFill),
+    "hanging: the rope and its wall are cut away on the free body");
+  const two = { k: "hang", rp: [45, 135], two: true, type: "A", ex: [["W", 270]] };
+  ok(svg(two, true).includes("เชือก 1") && svg(two, true).includes("เชือก 2") && !svg(two, true).includes("#451a03"),
+    "two ropes: their names stay on the free body (T1 and T2 can be told apart), the ropes don't");
+  const pic = { k: "custom", imgUrl: "data:image/png;base64,AAAA", type: "A", ex: [["W", 270]] };
+  const noIds = (x) => x.replace(/dh_sky_[0-9]+/g, "");
+  ok(svg(pic, true).includes("<image") && noIds(svg(pic, true)) === noIds(svg(pic, false)),
+    "a teacher's picture question keeps its picture (it can't be cut apart)");
+  const multi = Q.filter((q) => q.k === "b2" || q.k === "ws" || (q.ex && !Array.isArray(q.ex)))[0];
+  if (multi) {
+    const noIds = (x) => x.replace(/dh_sky_[0-9]+/g, "");
+    const a = svg(multi, true, "A"), labels = a.match(/>[A-C]</g) || [];
+    ok(labels.length === 1 && labels[0] === ">A<" && a.length < svg(multi, false, "A").length
+      && noIds(svg(multi, true, "all")) === noIds(svg(multi, false, "all")),
+      "two objects: focus A shows A alone; the overview keeps the whole scene");
+  }
+  ok(Q.every((q) => { try { return svg(q, true).indexOf("<svg") === 0; } catch (e) { return false; } }),
+    "every bank question draws as a free body");
+  const src = fs.readFileSync(path.join(ROOT, "js/ui/fbd-board.js"), "utf8");
+  ok(src.includes('querySelector(".fbd-board .fbd-svg")') && src.includes("fbd-scene-thumb"),
+    "the board aims arrows on the big board, not on the small scene above it");
+  const phone = fs.readFileSync(path.join(ROOT, "classroom/js/play/game.js"), "utf8");
+  ok((phone.match(/freeBody: true/g) || []).length === 2, "the phone draws and reveals answers on the free body");
+  ok(src.includes("sceneThumb() + '</div>'") && src.includes(`replace('class="fbd-svg"', 'class="fbd-thumb-svg"')`),
+    "the small scene sits inside the board's corner and never counts as the board where arrows are aimed");
+  ok(src.includes("fbd-dock") && src.includes("is-docked") && src.includes("fbd-submit"),
+    "with opts.submit the force buttons, clear and send share one row docked at the bottom of the screen");
+  ok(phone.includes('submit: { id: "pgSubmit"') && !phone.includes('<button type="button" class="btn-pri" id="pgSubmit"') && phone.includes('.pg-q").scrollIntoView'),
+    "the phone's send button lives in the board's docked row, and a new question scrolls to the board");
+  const css = fs.readFileSync(path.join(ROOT, "css/theme.css"), "utf8");
+  ok(/\.fbd-dock\.is-docked\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/.test(css), "the docked row sticks to the bottom of the screen");
+});
+
 // ------------------------------------------------------------------ Hero creator v4 (face + hair + body choices)
 suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/ui/creator.js"], (DH) => {
   const A = DH.AVATAR, H = DH.HEROES;

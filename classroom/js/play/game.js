@@ -187,9 +187,8 @@
     var qCard = '<div class="rpg-card pg-q">' +
         '<div class="pg-qhead"><span>📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span></div>' +
         '<p class="pg-qtext">' + esc(q.t) + '</p>' +
-        '<div id="pgBoard"></div>' +
         retryBox() +
-        '<button type="button" class="btn-pri" id="pgSubmit" style="width:100%;margin-top:8px">' + (v.retry ? '🔁 ส่งอีกครั้ง' : (v.monster && v.monster.work ? '🛠️ ส่งคำตอบ!' : '⚔️ ส่งคำตอบ!')) + '</button>' +
+        '<div id="pgBoard"></div>' +     // the send button (#pgSubmit) sits in the board's docked row
       '</div>';
     var tacHtml = v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
     return hud() + monsterMini() + timerBar() +
@@ -277,18 +276,10 @@
   // ---------------------------------------------------------------- wiring per phase
   function afterDraw() {
     if (v.phase === "QUESTION" && $("pgBoard")) {
-      if (draftQn !== v.qNum) { draft = {}; draftQn = v.qNum; }
+      var fresh = draftQn !== v.qNum;
+      if (fresh) { draft = {}; draftQn = v.qNum; }
       var q = JSON.parse(JSON.stringify(v.q));
-      board = window.FBD.mount($("pgBoard"), q, Object.assign({
-        biome: v.monster && v.monster.id,
-        initialState: Object.keys(draft).length ? draft : undefined,
-        onChange: function (st) { draft = st; }
-      }, v.tac ? PT.boardOpts(v.tac, q) : {}));
-      document.querySelectorAll("[data-card]").forEach(function (b) {
-        b.onclick = function () { b.disabled = true; ctx.send({ t: "card", qn: v.qNum, idx: Number(b.dataset.card), cid: b.dataset.cid }); };
-      });
-      if ($("ptUlt")) $("ptUlt").onclick = function () { $("ptUlt").disabled = true; ctx.send({ t: "ult", qn: v.qNum }); };
-      $("pgSubmit").onclick = function () {
+      var sendAnswer = function () {
         var place = board ? board.getState() : draft;
         var meta = (board && board.getMeta) ? board.getMeta() : ((place && place._meta) || {});
         sentQn = v.qNum;
@@ -297,6 +288,19 @@
         if (navigator.vibrate) navigator.vibrate(30);
         draw();
       };
+      board = window.FBD.mount($("pgBoard"), q, Object.assign({
+        biome: v.monster && v.monster.id,
+        freeBody: true,   // the object alone, the scene small in the corner (owner 2026-12-08)
+        initialState: Object.keys(draft).length ? draft : undefined,
+        onChange: function (st) { draft = st; },
+        submit: { id: "pgSubmit", label: v.retry ? "🔁 ส่งอีกครั้ง" : (v.monster && v.monster.work ? "🛠️ ส่งคำตอบ!" : "⚔️ ส่งคำตอบ!"), onClick: sendAnswer }
+      }, v.tac ? PT.boardOpts(v.tac, q) : {}));
+      // a new question: scroll to it, so the board and the docked buttons fill the screen (cards stay just above)
+      if (fresh && document.querySelector(".pg-q")) document.querySelector(".pg-q").scrollIntoView({ block: "start" });
+      document.querySelectorAll("[data-card]").forEach(function (b) {
+        b.onclick = function () { b.disabled = true; ctx.send({ t: "card", qn: v.qNum, idx: Number(b.dataset.card), cid: b.dataset.cid }); };
+      });
+      if ($("ptUlt")) $("ptUlt").onclick = function () { $("ptUlt").disabled = true; ctx.send({ t: "ult", qn: v.qNum }); };
     }
     if ($("pgNext")) $("pgNext").onclick = function () { $("pgNext").disabled = true; ctx.send({ t: "next" }); };
     if (v.phase === "MON_DEFEAT") {
@@ -310,6 +314,7 @@
     if (v.phase === "REVEAL" && $("pgRevBoard")) {
       window.FBD.mount($("pgRevBoard"), v.q, {
         biome: v.monster && v.monster.id,
+        freeBody: true,   // the object alone, the scene small in the corner (owner 2026-12-08)
         readOnly: true,
         initialState: v.mine ? v.mine.place : {},
         revealData: { revealMode: "key" }

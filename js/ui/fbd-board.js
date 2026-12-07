@@ -286,7 +286,7 @@
     return s;
   }
 
-  function renderBackdropSvg(tm, uid, isCustom) {
+  function renderBackdropSvg(tm, uid, isCustom, noHills) {
     if (isCustom) return "";
     var skyId = "dh_sky_" + uid;
     var defs = '<defs><linearGradient id="' + skyId + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -321,7 +321,7 @@
     }
     // Subtle dark scrim preserves high readability for dashed compass circle & force vectors
     return defs + '<rect x="0" y="0" width="360" height="270" fill="url(#' + skyId + ')"/>' +
-      hills + fx + '<rect x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.28"/>';
+      (noHills ? "" : hills + fx) + '<rect x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.28"/>';
   }
 
   // Slippery surfaces a themed question can name with q.sf (no friction): [band, highlight, streak].
@@ -467,6 +467,15 @@
     return s;
   }
 
+  // Free body: the ropes are cut away; with two ropes their names stay where each rope was, so T1 and T2 can be told apart.
+  function ropeLabelsSvg(q) {
+    if (!q.two) return "";
+    return (q.rp || []).map(function (a, k) {
+      var m = pt(a, 140);
+      return '<text x="' + m[0] + '" y="' + (m[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" opacity="0.8" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
+    }).join("");
+  }
+
   function geo(q, tm) {
     tm = tm || resolveBiome(q);
     var b = {}, s = "", s2 = "", r = 36;
@@ -530,24 +539,30 @@
     var revealMode = opts.revealMode || "key";
     var overlayArrows = opts.overlayArrows || [];
     var showMarks = !!opts.showMarks;
+    // Free body (owner 2026-12-08, student phone): the object alone, cut free of floor, slope, ropes and walls. The
+    // whole scene is shown small above the board (mount's freeBody). A teacher's picture question can't be cut apart.
+    var free = !!opts.freeBody && !(q.k === "custom" && q.imgUrl);
 
     var multi = isMulti(q);
     var tol = q.tol || (multi ? 15 : 12);
     var isKey = showReveal && revealMode === "key";
     var tm = resolveBiome(q, opts);
     var iceMode = slickOf(q);
-    var backdrop = renderBackdropSvg(tm, ++svgSeq, q.k === "custom" && q.imgUrl);
+    // a free body floats in plain sky: no hills that read as ground under it
+    var backdrop = renderBackdropSvg(tm, ++svgSeq, q.k === "custom" && q.imgUrl, free && !(isMulti(q) && view === "all"));
     var bgSvg = "";
 
     if (multi) {
       var g = geo(q, tm), ks = Object.keys(g.b), c = cen(g, view);
-      bgSvg = '<g transform="translate(' + (180 - c[0]) + ' ' + (135 - c[1]) + ')">' + g.s;
+      var alone = free && view !== "all";
+      bgSvg = '<g transform="translate(' + (180 - c[0]) + ' ' + (135 - c[1]) + ')">' + (alone ? "" : g.s);
       ks.forEach(function (k) {
         var p = g.b[k];
         var activeObj = (view === "all" || view === k);
+        if (alone && !activeObj) return;
         bgSvg += orbObjSvg(p[0], p[1], g.r, isKey, !activeObj, k, ORB_LOOK[q.ob]);
       });
-      bgSvg += g.s2 + '</g>' + (view === "all" ? "" : '<circle cx="180" cy="135" r="4" fill="#f8fafc"/>');
+      bgSvg += (alone ? "" : g.s2) + '</g>' + (view === "all" ? "" : '<circle cx="180" cy="135" r="4" fill="#f8fafc"/>');
     } else if (q.k === "custom" && q.imgUrl) {
       bgSvg = '<image href="' + q.imgUrl + '" x="20" y="10" width="320" height="250" preserveAspectRatio="xMidYMid meet"/>' +
         '<circle cx="180" cy="135" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>';
@@ -557,18 +572,18 @@
       // things (chests, rocks, sleds) lie along it
       var upright = /^mon_/.test(q.ob || "") && global.DH.PROP_SPRITES && global.DH.PROP_SPRITES[q.ob];
       var rad = ia * Math.PI / 180;
-      bgSvg = ropesSvg(q, tm) + '<g transform="rotate(-' + ia + ' 180 135)">' +
-        renderSurfaceSvg(-120, 175, 600, 110, tm, iceMode, q.dot ? null : [132, 228]) +
+      bgSvg = (free ? ropeLabelsSvg(q) : ropesSvg(q, tm)) + '<g transform="rotate(-' + ia + ' 180 135)">' +
+        (free ? "" : renderSurfaceSvg(-120, 175, 600, 110, tm, iceMode, q.dot ? null : [132, 228])) +
         (upright ? "" : (propObjSvg(q, 175, isKey) || (q.dot ? orbObjSvg(180, 135, 40, isKey, false, "") : boxObjSvg(140, 95, 80, 80, isKey)))) +
         '</g>' + (upright ? propObjSvg(q, 135 + 40 * Math.cos(rad) + 6, isKey, 180 + 40 * Math.sin(rad)) : "") + '<rect x="282" y="238" width="66" height="22" rx="6" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="1"/>' +
         '<text x="315" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="#7dd3fc">θ = ' + ia + '°</text>' +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else if (q.k === "flat") {
-      bgSvg = renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228]) +
+      bgSvg = (free ? "" : renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228])) +
         (propObjSvg(q, 175, isKey, null, opts.heroSrc) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else {
-      bgSvg = ropesSvg(q, tm) +
+      bgSvg = (free ? ropeLabelsSvg(q) : ropesSvg(q, tm)) +
         (propObjSvg(q, null, isKey) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     }
@@ -731,6 +746,24 @@
     var sparkSeq = 0;
     var sparkTimer = 0;
     var lastTap = null;
+    // opts.freeBody: draw on the object alone; the whole scene sits small in the board's top-left corner, outside
+    // the ring where arrows go, and a tap makes it big (drawn once per view; hidden while dragging, where the angle shows)
+    var freeBody = !!opts.freeBody && !(q.k === "custom" && q.imgUrl);
+    var thumbs = {}, thumbBig = false;
+    function sceneThumb() {
+      if (!freeBody || (multi && curView === "all") || draggingForce) return "";
+      if (!thumbs[curView]) {
+        thumbs[curView] = renderSceneSvg(q, { biome: opts.biome, heroSrc: opts.heroSrc, view: curView }).replace('class="fbd-svg"', 'class="fbd-thumb-svg"');
+      }
+      return '<button type="button" class="fbd-scene-thumb' + (thumbBig ? " is-big" : "") + '" aria-label="ดูฉากจริง">' +
+        thumbs[curView] + '<span class="fbd-scene-cap">' + (thumbBig ? "✕ ปิด" : "🔍 ฉากจริง") + '</span></button>';
+    }
+
+    // opts.submit {id, label, onClick}: the caller's send button, kept in the docked row next to the force buttons
+    function submitBtn() {
+      var sb = opts.submit;
+      return sb ? '<button type="button" class="btn-pri fbd-submit"' + (sb.id ? ' id="' + global.DH.esc(sb.id) + '"' : "") + '>' + global.DH.esc(sb.label || "ส่งคำตอบ") + '</button>' : "";
+    }
 
     function playSnap() {
       if (global.DH && global.DH.SFX && global.DH.SFX.snap) global.DH.SFX.snap();
@@ -772,7 +805,7 @@
     }
 
     function calcAngleInfo(ev, lockedDeg) {
-      var sv = container.querySelector(".fbd-svg");
+      var sv = container.querySelector(".fbd-board .fbd-svg");
       if (!sv) return null;
       // Map the pointer into the SVG's own 360×270 units. getScreenCTM() follows the real drawing even when CSS
       // gives the <svg> box another aspect ratio (max-height letterboxing), so the arrow stays under the pointer.
@@ -921,6 +954,7 @@
 
       var pl = currentPl();
       html += '<div class="fbd-board">' + renderSceneSvg(q, {
+        freeBody: freeBody,
         biome: opts.biome,
         heroSrc: opts.heroSrc,
         view: curView,
@@ -935,7 +969,7 @@
         dragging: !!draggingForce,
         dragForce: draggingForce,
         dropSpark: dropSpark
-      }) + '</div>';
+      }) + sceneThumb() + '</div>';
 
       if (!readOnly && !(multi && curView === "all")) {
         html += '<p class="fbd-hint">' + (selForce ? 'เลือก <b>' + global.DH.esc(nm(selForce, q)) + '</b> แล้ว แตะรอบวัตถุเพื่อวางลูกศร' : 'ลากปุ่ม' + (qtype === "D" ? 'แรง / cos-sin ' : 'แรง') + 'ขึ้นไปวางรอบวัตถุ · แตะสองครั้งที่ลูกศรเพื่อกลับด้าน 180° · แตะ ✕ เพื่อลบ') + '</p>';
@@ -956,10 +990,11 @@
           visibleButtons.push('<button type="button" class="fbd-fbtn ' + (selForce === k ? "on" : "") + '" data-fk="' + global.DH.esc(k) + '" style="border-color:' + col + ';' + (selForce === k ? "background:" + col + ";color:#fff" : "") + '">' +
             global.DH.esc(nm(k, q) + badgeCnt) + '</button>');
         });
-        html += '<div class="fbd-pal">' + (visibleButtons.length ? visibleButtons.join("") : '<span style="grid-column:1/-1;color:#4ade80;font-size:0.86rem">✓ วางแรงครบทุกปุ่มที่มีแล้ว (แตะ ✕ บนลูกศรหากต้องการแก้ไข)</span>') + '</div>';
-        html += '<div class="fbd-actions-row"><button type="button" class="btn-sec fbd-clr">ล้างมุมมองนี้</button></div>';
+        html += '<div class="fbd-dock' + (opts.submit ? " is-docked" : "") + '"><div class="fbd-pal">' + (visibleButtons.length ? visibleButtons.join("") : '<span style="grid-column:1/-1;color:#4ade80;font-size:0.86rem">✓ วางแรงครบทุกปุ่มที่มีแล้ว (แตะ ✕ บนลูกศรหากต้องการแก้ไข)</span>') + '</div>';
+        html += '<div class="fbd-actions-row"><button type="button" class="btn-sec fbd-clr">ล้างมุมมองนี้</button>' + submitBtn() + '</div></div>';
       } else if (!readOnly && multi && curView === "all") {
         html += '<p class="fbd-hint">มุมมองภาพรวมใช้ดูแรงที่ใส่ไว้ใน A และ B เท่านั้น · กดแท็บโฟกัส A หรือ B เพื่อวางแรง</p>';
+        if (opts.submit) html += '<div class="fbd-dock is-docked"><div class="fbd-actions-row">' + submitBtn() + '</div></div>';
       }
 
       if (revealData && !opts.hideToggle) {
@@ -976,6 +1011,10 @@
       container.querySelectorAll(".fbd-tab[data-v]").forEach(function (btn) {
         btn.onclick = function () { curView = btn.dataset.v; selForce = null; render(); };
       });
+      var th = container.querySelector(".fbd-scene-thumb");
+      if (th) th.onclick = function (e) { e.stopPropagation(); thumbBig = !thumbBig; render(); };
+      var sub = container.querySelector(".fbd-submit");
+      if (sub && opts.submit && opts.submit.onClick) sub.onclick = function () { opts.submit.onClick(sub); };
       var tog = container.querySelector(".fbd-rev-toggle");
       if (tog) {
         tog.onclick = function () { revMode = revMode === "key" ? "mine" : "key"; render(); };
