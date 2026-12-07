@@ -286,7 +286,7 @@
     return s;
   }
 
-  function renderBackdropSvg(tm, uid, isCustom, noHills) {
+  function renderBackdropSvg(tm, uid, isCustom) {
     if (isCustom) return "";
     var skyId = "dh_sky_" + uid;
     var defs = '<defs><linearGradient id="' + skyId + '" x1="0" y1="0" x2="0" y2="1">' +
@@ -321,7 +321,7 @@
     }
     // Subtle dark scrim preserves high readability for dashed compass circle & force vectors
     return defs + '<rect x="0" y="0" width="360" height="270" fill="url(#' + skyId + ')"/>' +
-      (noHills ? "" : hills + fx) + '<rect x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.28"/>';
+      hills + fx + '<rect x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.28"/>';
   }
 
   // Slippery surfaces a themed question can name with q.sf (no friction): [band, highlight, streak].
@@ -467,7 +467,7 @@
     return s;
   }
 
-  // Free body: the ropes are cut away; with two ropes their names stay where each rope was, so T1 and T2 can be told apart.
+  // Free body: the ropes are faded; with two ropes their names are drawn again at full strength, so T1 and T2 stay easy to read.
   function ropeLabelsSvg(q) {
     if (!q.two) return "";
     return (q.rp || []).map(function (a, k) {
@@ -539,30 +539,42 @@
     var revealMode = opts.revealMode || "key";
     var overlayArrows = opts.overlayArrows || [];
     var showMarks = !!opts.showMarks;
-    // Free body (owner 2026-12-08, student phone): the object alone, cut free of floor, slope, ropes and walls. The
-    // whole scene is shown small above the board (mount's freeBody). A teacher's picture question can't be cut apart.
+    // Free body (owner 2026-12-08, student phone): the whole scene stays, but everything around the object (floor,
+    // slope, ropes, walls, the other object, the hills) is faded, so the object stands out. Scenery is drawn first in
+    // one faded layer, the object on top. A teacher's picture question is one picture and stays as it is.
     var free = !!opts.freeBody && !(q.k === "custom" && q.imgUrl);
+    var fade = function (svg) { return free && svg ? '<g class="fbd-faded" opacity="0.32">' + svg + '</g>' : svg; };
 
     var multi = isMulti(q);
     var tol = q.tol || (multi ? 15 : 12);
     var isKey = showReveal && revealMode === "key";
     var tm = resolveBiome(q, opts);
     var iceMode = slickOf(q);
-    // a free body floats in plain sky: no hills that read as ground under it
-    var backdrop = renderBackdropSvg(tm, ++svgSeq, q.k === "custom" && q.imgUrl, free && !(isMulti(q) && view === "all"));
+    var backdrop = renderBackdropSvg(tm, ++svgSeq, q.k === "custom" && q.imgUrl) +
+      (free && !(isMulti(q) && view === "all") ? '<rect class="fbd-faded" x="0" y="0" width="360" height="270" fill="#0b1220" opacity="0.55"/>' : "");
     var bgSvg = "";
 
     if (multi) {
       var g = geo(q, tm), ks = Object.keys(g.b), c = cen(g, view);
-      var alone = free && view !== "all";
-      bgSvg = '<g transform="translate(' + (180 - c[0]) + ' ' + (135 - c[1]) + ')">' + (alone ? "" : g.s);
-      ks.forEach(function (k) {
-        var p = g.b[k];
-        var activeObj = (view === "all" || view === k);
-        if (alone && !activeObj) return;
-        bgSvg += orbObjSvg(p[0], p[1], g.r, isKey, !activeObj, k, ORB_LOOK[q.ob]);
-      });
-      bgSvg += (alone ? "" : g.s2) + '</g>' + (view === "all" ? "" : '<circle cx="180" cy="135" r="4" fill="#f8fafc"/>');
+      var mv = '<g transform="translate(' + (180 - c[0]) + ' ' + (135 - c[1]) + ')">';
+      if (free && view !== "all") {
+        // focus view: walls, floor, rope and the other object faded; the object being drawn on top
+        var others = "", me = "";
+        ks.forEach(function (k) {
+          var p = g.b[k], o = orbObjSvg(p[0], p[1], g.r, isKey, k !== view, k, ORB_LOOK[q.ob]);
+          if (k === view) me = o; else others += o;
+        });
+        bgSvg = fade(mv + g.s + others + g.s2 + '</g>') + mv + me + '</g>';
+      } else {
+        bgSvg = mv + g.s;
+        ks.forEach(function (k) {
+          var p = g.b[k];
+          var activeObj = (view === "all" || view === k);
+          bgSvg += orbObjSvg(p[0], p[1], g.r, isKey, !activeObj, k, ORB_LOOK[q.ob]);
+        });
+        bgSvg += g.s2 + '</g>';
+      }
+      bgSvg += (view === "all" ? "" : '<circle cx="180" cy="135" r="4" fill="#f8fafc"/>');
     } else if (q.k === "custom" && q.imgUrl) {
       bgSvg = '<image href="' + q.imgUrl + '" x="20" y="10" width="320" height="250" preserveAspectRatio="xMidYMid meet"/>' +
         '<circle cx="180" cy="135" r="5" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>';
@@ -572,18 +584,19 @@
       // things (chests, rocks, sleds) lie along it
       var upright = /^mon_/.test(q.ob || "") && global.DH.PROP_SPRITES && global.DH.PROP_SPRITES[q.ob];
       var rad = ia * Math.PI / 180;
-      bgSvg = (free ? ropeLabelsSvg(q) : ropesSvg(q, tm)) + '<g transform="rotate(-' + ia + ' 180 135)">' +
-        (free ? "" : renderSurfaceSvg(-120, 175, 600, 110, tm, iceMode, q.dot ? null : [132, 228])) +
+      var rot = '<g transform="rotate(-' + ia + ' 180 135)">';
+      bgSvg = fade(ropesSvg(q, tm) + rot + renderSurfaceSvg(-120, 175, 600, 110, tm, iceMode, q.dot ? null : [132, 228]) + '</g>') +
+        (free ? ropeLabelsSvg(q) : "") + rot +
         (upright ? "" : (propObjSvg(q, 175, isKey) || (q.dot ? orbObjSvg(180, 135, 40, isKey, false, "") : boxObjSvg(140, 95, 80, 80, isKey)))) +
         '</g>' + (upright ? propObjSvg(q, 135 + 40 * Math.cos(rad) + 6, isKey, 180 + 40 * Math.sin(rad)) : "") + '<rect x="282" y="238" width="66" height="22" rx="6" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="1"/>' +
         '<text x="315" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="#7dd3fc">θ = ' + ia + '°</text>' +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else if (q.k === "flat") {
-      bgSvg = (free ? "" : renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228])) +
+      bgSvg = fade(renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228])) +
         (propObjSvg(q, 175, isKey, null, opts.heroSrc) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else {
-      bgSvg = (free ? ropeLabelsSvg(q) : ropesSvg(q, tm)) +
+      bgSvg = fade(ropesSvg(q, tm)) + (free ? ropeLabelsSvg(q) : "") +
         (propObjSvg(q, null, isKey) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     }
@@ -746,18 +759,8 @@
     var sparkSeq = 0;
     var sparkTimer = 0;
     var lastTap = null;
-    // opts.freeBody: draw on the object alone; the whole scene sits small in the board's top-left corner, outside
-    // the ring where arrows go, and a tap makes it big (drawn once per view; hidden while dragging, where the angle shows)
-    var freeBody = !!opts.freeBody && !(q.k === "custom" && q.imgUrl);
-    var thumbs = {}, thumbBig = false;
-    function sceneThumb() {
-      if (!freeBody || (multi && curView === "all") || draggingForce) return "";
-      if (!thumbs[curView]) {
-        thumbs[curView] = renderSceneSvg(q, { biome: opts.biome, heroSrc: opts.heroSrc, view: curView }).replace('class="fbd-svg"', 'class="fbd-thumb-svg"');
-      }
-      return '<button type="button" class="fbd-scene-thumb' + (thumbBig ? " is-big" : "") + '" aria-label="ดูฉากจริง">' +
-        thumbs[curView] + '<span class="fbd-scene-cap">' + (thumbBig ? "✕ ปิด" : "🔍 ฉากจริง") + '</span></button>';
-    }
+    // opts.freeBody: the scenery around the object is drawn faded (renderSceneSvg)
+    var freeBody = !!opts.freeBody;
 
     // opts.submit {id, label, onClick}: the caller's send button, kept in the docked row next to the force buttons
     function submitBtn() {
@@ -969,7 +972,7 @@
         dragging: !!draggingForce,
         dragForce: draggingForce,
         dropSpark: dropSpark
-      }) + sceneThumb() + '</div>';
+      }) + '</div>';
 
       if (!readOnly && !(multi && curView === "all")) {
         html += '<p class="fbd-hint">' + (selForce ? 'เลือก <b>' + global.DH.esc(nm(selForce, q)) + '</b> แล้ว แตะรอบวัตถุเพื่อวางลูกศร' : 'ลากปุ่ม' + (qtype === "D" ? 'แรง / cos-sin ' : 'แรง') + 'ขึ้นไปวางรอบวัตถุ · แตะสองครั้งที่ลูกศรเพื่อกลับด้าน 180° · แตะ ✕ เพื่อลบ') + '</p>';
@@ -1011,8 +1014,6 @@
       container.querySelectorAll(".fbd-tab[data-v]").forEach(function (btn) {
         btn.onclick = function () { curView = btn.dataset.v; selForce = null; render(); };
       });
-      var th = container.querySelector(".fbd-scene-thumb");
-      if (th) th.onclick = function (e) { e.stopPropagation(); thumbBig = !thumbBig; render(); };
       var sub = container.querySelector(".fbd-submit");
       if (sub && opts.submit && opts.submit.onClick) sub.onclick = function () { opts.submit.onClick(sub); };
       var tog = container.querySelector(".fbd-rev-toggle");

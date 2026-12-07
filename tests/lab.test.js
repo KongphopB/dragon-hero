@@ -1480,39 +1480,45 @@ suite("Heroes sheets", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js"
 suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/fbd-board.js"], (DH) => {
   const F = ctx.FBD, B = F.BIOMES.slime, Q = DH.QUESTIONS;
   const svg = (q, free, view) => F.renderSceneSvg(q, { biome: "slime", freeBody: free, view: view });
+  // the faded scenery layer of a free-body drawing and what is drawn after it (the object, on top)
+  const split = (x) => {
+    const i = x.indexOf('<g class="fbd-faded"');
+    if (i < 0) return ["", x];
+    let d = 0, j = i;
+    const re = /<g[\s>]|<\/g>/g; re.lastIndex = i;
+    for (let m; (m = re.exec(x));) { d += m[0] === "</g>" ? -1 : 1; if (!d) { j = re.lastIndex; break; } }
+    return [x.slice(i, j), x.slice(j)];
+  };
   const flat = { k: "flat", type: "A", ex: [["W", 270], ["N", 90]] };
-  ok(svg(flat, false).includes(B.turfTop) && !svg(flat, true).includes(B.turfTop),
-    "flat: the floor is drawn in the scene but not on the free body");
+  let [scen, top] = split(svg(flat, true));
+  ok(!split(svg(flat, false))[0] && scen.includes(B.turfTop) && !top.includes(B.turfTop) && /<rect|<image/.test(top),
+    "flat: the floor stays but faded; the object is drawn on top at full strength (scene unchanged without freeBody)");
   const inc = { k: "inc", ia: 30, type: "A", ex: [["W", 270]] };
-  ok(svg(inc, false).includes(B.turfTop) && !svg(inc, true).includes(B.turfTop) && svg(inc, true).includes("θ = 30°"),
-    "slope: the slope is cut away on the free body, its angle stays written");
+  [scen, top] = split(svg(inc, true));
+  ok(scen.includes(B.turfTop) && !top.includes(B.turfTop) && top.includes("θ = 30°"), "slope: faded slope, its angle written at full strength");
   const hang = { k: "hang", rp: [90], type: "A", ex: [["W", 270], ["T", 90]] };
-  ok(svg(hang, false).includes("#451a03") && !svg(hang, true).includes("#451a03") && !svg(hang, true).includes(B.wallFill),
-    "hanging: the rope and its wall are cut away on the free body");
+  [scen, top] = split(svg(hang, true));
+  ok(scen.includes("#451a03") && scen.includes(B.wallFill) && !top.includes("#451a03"), "hanging: the rope and its wall stay, faded");
   const two = { k: "hang", rp: [45, 135], two: true, type: "A", ex: [["W", 270]] };
-  ok(svg(two, true).includes("เชือก 1") && svg(two, true).includes("เชือก 2") && !svg(two, true).includes("#451a03"),
-    "two ropes: their names stay on the free body (T1 and T2 can be told apart), the ropes don't");
+  top = split(svg(two, true))[1];
+  ok(top.includes("เชือก 1") && top.includes("เชือก 2"), "two ropes: their names are drawn again at full strength (T1 and T2 easy to read)");
+  ok(svg(flat, true).includes('<rect class="fbd-faded"'), "the backdrop (sky and hills) is dimmed too");
   const pic = { k: "custom", imgUrl: "data:image/png;base64,AAAA", type: "A", ex: [["W", 270]] };
   const noIds = (x) => x.replace(/dh_sky_[0-9]+/g, "");
-  ok(svg(pic, true).includes("<image") && noIds(svg(pic, true)) === noIds(svg(pic, false)),
-    "a teacher's picture question keeps its picture (it can't be cut apart)");
+  ok(noIds(svg(pic, true)) === noIds(svg(pic, false)), "a teacher's picture question is one picture and stays as it is");
   const multi = Q.filter((q) => q.k === "b2" || q.k === "ws" || (q.ex && !Array.isArray(q.ex)))[0];
   if (multi) {
-    const noIds = (x) => x.replace(/dh_sky_[0-9]+/g, "");
-    const a = svg(multi, true, "A"), labels = a.match(/>[A-C]</g) || [];
-    ok(labels.length === 1 && labels[0] === ">A<" && a.length < svg(multi, false, "A").length
-      && noIds(svg(multi, true, "all")) === noIds(svg(multi, false, "all")),
-      "two objects: focus A shows A alone; the overview keeps the whole scene");
+    [scen, top] = split(svg(multi, true, "A"));
+    ok(/>B</.test(scen) && !/>B</.test(top) && />A</.test(top) && noIds(svg(multi, true, "all")) === noIds(svg(multi, false, "all")),
+      "two objects: focus A fades the walls, floor and B, draws A on top; the overview is unchanged");
   }
   ok(Q.every((q) => { try { return svg(q, true).indexOf("<svg") === 0; } catch (e) { return false; } }),
-    "every bank question draws as a free body");
+    "every bank question draws with faded scenery");
   const src = fs.readFileSync(path.join(ROOT, "js/ui/fbd-board.js"), "utf8");
-  ok(src.includes('querySelector(".fbd-board .fbd-svg")') && src.includes("fbd-scene-thumb"),
-    "the board aims arrows on the big board, not on the small scene above it");
+  ok(!src.includes("fbd-scene-thumb") && !fs.readFileSync(path.join(ROOT, "css/theme.css"), "utf8").includes("fbd-scene-thumb"),
+    "no tap-to-view scene picture (owner 2026-12-08: only fade the scenery)");
   const phone = fs.readFileSync(path.join(ROOT, "classroom/js/play/game.js"), "utf8");
-  ok((phone.match(/freeBody: true/g) || []).length === 2, "the phone draws and reveals answers on the free body");
-  ok(src.includes("sceneThumb() + '</div>'") && src.includes(`replace('class="fbd-svg"', 'class="fbd-thumb-svg"')`),
-    "the small scene sits inside the board's corner and never counts as the board where arrows are aimed");
+  ok((phone.match(/freeBody: true/g) || []).length === 2, "the phone draws and reveals answers with faded scenery");
   ok(src.includes("fbd-dock") && src.includes("is-docked") && src.includes("fbd-submit"),
     "with opts.submit the force buttons, clear and send share one row docked at the bottom of the screen");
   ok(phone.includes('submit: { id: "pgSubmit"') && !phone.includes('<button type="button" class="btn-pri" id="pgSubmit"') && phone.includes('.pg-q").scrollIntoView'),

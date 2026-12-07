@@ -290,7 +290,7 @@
       };
       board = window.FBD.mount($("pgBoard"), q, Object.assign({
         biome: v.monster && v.monster.id,
-        freeBody: true,   // the object alone, the scene small in the corner (owner 2026-12-08)
+        freeBody: true,   // the scenery around the object faded (owner 2026-12-08)
         initialState: Object.keys(draft).length ? draft : undefined,
         onChange: function (st) { draft = st; },
         submit: { id: "pgSubmit", label: v.retry ? "🔁 ส่งอีกครั้ง" : (v.monster && v.monster.work ? "🛠️ ส่งคำตอบ!" : "⚔️ ส่งคำตอบ!"), onClick: sendAnswer }
@@ -314,7 +314,7 @@
     if (v.phase === "REVEAL" && $("pgRevBoard")) {
       window.FBD.mount($("pgRevBoard"), v.q, {
         biome: v.monster && v.monster.id,
-        freeBody: true,   // the object alone, the scene small in the corner (owner 2026-12-08)
+        freeBody: true,   // the scenery around the object faded (owner 2026-12-08)
         readOnly: true,
         initialState: v.mine ? v.mine.place : {},
         revealData: { revealMode: "key" }
