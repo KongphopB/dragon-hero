@@ -24,3 +24,6 @@ tools/props/out/
 # Monster parts generator scratch output
 tools/monsters/out/
 handoff/last-check.log
+
+# Hero builder preview sheet
+tools/heroes/preview.png

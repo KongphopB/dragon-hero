@@ -25,6 +25,10 @@ PAGES = ["index.html", "preview.html", "classroom/index.html", "classroom/host.h
          "stage-lab.html"]
 LINK = re.compile(r'((?:href|src)=")((?:\.\./)*(?:css|js)/[^"?]+)(\?v=[^"]*)?(")')
 # folder -> pages that must load every .js/.css inside it
+# shared js/ files used only by the classroom (quest days): a classroom page must load them instead
+CLASSROOM_ONLY = {"js/core/quest-days.js", "js/data/quest-days.js"}
+CLASSROOM_PAGES = ["classroom/index.html", "classroom/host.html", "classroom/play.html"]
+
 COVERAGE = {
     "js": ["index.html", "stage-lab.html"],
     "css": ["index.html"],
@@ -83,7 +87,10 @@ def main():
             files = sorted((ROOT / folder).rglob("*.js"))
         for f in files:
             rel = f.relative_to(ROOT).as_posix()
-            if rel not in loaded:
+            if rel in CLASSROOM_ONLY and folder == "js":
+                if rel not in set().union(*(targets(pg) for pg in CLASSROOM_PAGES)):
+                    problems.append("no classroom page loads %s" % rel)
+            elif rel not in loaded:
                 problems.append("%s never loads %s" % (" / ".join(pages), rel))
 
     for f, new in sorted(changed.items()):
