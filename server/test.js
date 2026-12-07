@@ -861,8 +861,9 @@ async function soloRulesTest() {
   ok(RM.cleanName("หีบสมบัติ").name === "หีบสมบัติ", "name filter allows หีบสมบัติ");
   const H = DH.HEROES, A = DH.AVATAR;
   const f1 = H.faces[1].id, hFor1 = A.hairFor(f1), hOther = H.hair.filter((h) => h.face !== f1)[0];
-  const cl4 = RM.cleanLook({ v: 4, face: f1, hair: hFor1[0] || "", body: H.bodies[0].id, skin: "#8D5A3B", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" }, race: "dragon" }, "archer");
-  ok(cl4.v === 4 && cl4.face === f1 && cl4.hair === (hFor1[0] || "") && cl4.body === H.bodies[0].id && cl4.skin === "#8d5a3b" && cl4.weapons.archer === "bow" && cl4.race === undefined,
+  const b1 = A.bodiesFor(f1)[0];   // walking-sheet bases and one-picture faces each wear their own kind of body
+  const cl4 = RM.cleanLook({ v: 4, face: f1, hair: hFor1[0] || "", body: b1, skin: "#8D5A3B", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" }, race: "dragon" }, "archer");
+  ok(cl4.v === 4 && cl4.face === f1 && cl4.hair === (hFor1[0] || "") && cl4.body === b1 && cl4.skin === "#8d5a3b" && cl4.weapons.archer === "bow" && cl4.race === undefined,
     "cleanLook keeps a new (v4) hero: face, hair, body, colours, weapon");
   if (hOther) {
     const wrongHair4 = RM.cleanLook({ v: 4, face: f1, hair: hOther.id, body: H.bodies[0].id, skin: "<script>" }, "warrior");

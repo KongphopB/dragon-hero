@@ -113,8 +113,53 @@
     return (h[0] / 64 * 100).toFixed(2) + "% " + (h[1] / 64 * 100).toFixed(2) + "%";
   }
 
+  // Walking-sheet heroes (tools/heroes build_sheets): DH.HEROES.faces entry with sheet: true.
+  function sheetFace(look) {
+    var H = DH.HEROES;
+    if (!H || look.v !== 4) return null;
+    return (H.faces || []).filter(function (f) { return f.id === look.face && f.sheet; })[0] || null;
+  }
+
+  // The hand-held weapons are drawn with their grip on DH.HEROES.hand; a sheet base holds its fist elsewhere.
+  function gripShift(face) {
+    var h = (DH.HEROES && DH.HEROES.hand) || [43.5, 43], f = (face && face.hand) || h;
+    return [Math.round(f[0] - h[0]), Math.round(f[1] - h[1])];
+  }
+
+  // Sheet hero layers for one direction ("f" front, "b" back, "r" right, "l" left), back to front. Every piece has
+  // walk frames (<name>_s1 / _s2), so walkLayer() animates them all; the weapon is held in front, behind on "b".
+  var SHEET_LAYERS = [["ab", "base", "lyr-hbody"], ["sb", "body", "lyr-hbody"], ["bd", "base", "lyr-hbody"],
+    ["pt", "body", "lyr-hbody"], ["sh", "body", "lyr-hbody"], ["hr", "hair", "lyr-hhead"], ["af", "base", "lyr-hbody"],
+    ["sf", "body", "lyr-hbody"]];
+  function sheetLayers(look, job, face, dir) {
+    var hw = heroWeaponKey(look, job), L = [], sh = gripShift(face);
+    if (dir === "b") {
+      // seen from behind the right hand is on the viewer's left: the weapon goes to the mirrored fist, flipped
+      var h = (DH.HEROES && DH.HEROES.hand) || [43.5, 43], f = face.hand || h;
+      sh = [Math.round(64 - f[0] - h[0]), sh[1]];
+    }
+    var weapon = hw ? { name: hw, cls: "px-bob lyr-weapon", weapon: true, offsetX: sh[0], offsetY: sh[1],
+      style: "translate:" + (sh[0] / 64 * 100).toFixed(2) + "% " + (sh[1] / 64 * 100).toFixed(2) + "%" +
+        (dir === "b" ? ";scale:-1 1" : "") } : null;
+    // no hand-held picture for this job yet (mage, knight, priest): the old weapon, where the old heroes held it
+    if (!weapon && DH.AvatarColor.has(weaponKey(look, job))) {
+      weapon = { name: weaponKey(look, job), cls: "px-bob lyr-weapon", weapon: true, style: dir === "b" ? "scale:-1 1" : "" };
+    }
+    if (DH.AvatarColor.has("hero_shadow")) L.push({ name: "hero_shadow", cls: "lyr-shadow" });
+    if (weapon && dir === "b") L.push(weapon);
+    SHEET_LAYERS.forEach(function (s) {
+      var id = s[1] === "base" ? look.face : (s[1] === "hair" ? look.hair : look.body);
+      var name = "hero_s_" + s[0] + "_" + id + "_" + dir;
+      if (id && DH.AvatarColor.has(name)) L.push({ name: name, cls: "px-bob " + s[2], walk: true });
+    });
+    if (weapon && dir === "f") L.push(weapon);
+    return L;
+  }
+
   // v4 heroes (face + hair + body pieces): shadow, hair back, [old weapon back], body, face, hair front, weapon. No walk frames or blink yet.
-  function heroLayers(look, job) {
+  function heroLayers(look, job, dir) {
+    var sf = sheetFace(look);
+    if (sf) return sheetLayers(look, job, sf, dir || "f");
     var hw = heroWeaponKey(look, job), wKey = hw || weaponKey(look, job), L = [];
     function add(name, cls, extra) {
       if (!name || !DH.AvatarColor.has(name)) return;
@@ -180,6 +225,7 @@
    * opts.large / opts.xl  bigger stack
    * opts.walking          walk cycle (cutscenes, lobby patrol)
    * opts.backView         seen from behind
+   * opts.facing           "r" / "l": side view (walking-sheet heroes only; others ignore it)
    * opts.still            no idle motion and no pet (thumbnails)
    * opts.noPet            hide the pet
    */
@@ -192,7 +238,8 @@
     var race = look.race || "human";
     var wTier = (DH.Combat && opts.streak != null) ? (" wt-" + DH.Combat.weaponTier(opts.streak)) : "";
     var wCrack = opts.streakBroken ? " is-wt-crack" : "";
-    var cls = "avatar-stack race-" + race + (look.v === 4 ? " hero-v4" : "") + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
+    var sheet = sheetFace(look);
+    var cls = "avatar-stack race-" + race + (look.v === 4 ? " hero-v4" : "") + (sheet ? " hero-sheet" : "") + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
     var hw = look.v === 4 ? heroWeaponKey(look, job) : "";
     var grip = "transform-origin:" + (hw ? heroGrip(job) : (GRIP[job] || "60% 70%"));
     var wKey = hw || weaponKey(look, job);
@@ -205,7 +252,15 @@
     }
 
     var html = '<div class="' + cls + '"><div class="av-scale">';
-    if (opts.backView && look.v === 4) {
+    if (sheet) {
+      // walking-sheet hero: a real back and side view (opts.facing "r" / "l"), every piece walks
+      var dir = opts.backView ? "b" : ({ r: "r", l: "l", b: "b" }[opts.facing] || "f");
+      sheetLayers(look, job, sheet, dir).forEach(function (l) {
+        if (l.weapon) { if (!opts.noWeapon) html += img(l.name, pal, l.cls, grip + (l.style ? ";" + l.style : "")); }
+        else if (l.walk) html += walkLayer(l.name, pal, l.cls);
+        else html += img(l.name, pal, l.cls, "");
+      });
+    } else if (opts.backView && look.v === 4) {
       // No back pictures yet: the front pieces, weapon behind (spec: back view uses the front picture).
       if (!opts.noWeapon) html += img(wKey, pal, "px-bob lyr-weapon", grip);
       heroLayers(look, job).forEach(function (l) { if (!l.weapon && l.name !== wKey + "_back") html += img(l.name, pal, l.cls, ""); });
@@ -251,7 +306,7 @@
 
   DH.Avatar = {
     render: renderAvatar,
-    // [{ name, cls, walk?, blink?, weapon?, palRole?, clearEyes?, offsetY? }] front view, bottom to top
+    // [{ name, cls, walk?, blink?, weapon?, palRole?, clearEyes?, offsetX?, offsetY? }] front view, bottom to top
     layers: function (look, job) { job = job || "warrior"; return frontLayers(DH.AVATAR.normalize(look, job), job); },
     palette: function (look, job) { return palette(DH.AVATAR.normalize(look, job)); },
     layerUrl: function (layer, pal) { return DH.AvatarColor.url(layer.name, palFor(pal, layer.palRole), layer.clearEyes ? { clearEyes: true } : null); },

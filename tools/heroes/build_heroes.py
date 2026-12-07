@@ -769,6 +769,164 @@ def data_url(im):
     return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+# ------------------------------------------------------------------ walking sheets (art/heroes/sheets/modular)
+# The Stardew way: the base (body + arms) and pants are drawn in every walk frame (3 columns: left step, stand,
+# right step x 4 rows: front, back, right, left); hair and shirts are one stand picture per direction (a strip of
+# 4), moved down with the base's step dip. Layers, back to front: ab arms_back, sb sleeves_back, bd body, pt pants,
+# sh shirt, hr hair, af arms_front, sf sleeves_front. Sprite names: hero_s_<layer>_<id>_<dir>[_s1|_s2].
+SHEET_DIRS = "fbrl"
+SHEET_FRAMES = ("_s1", "", "_s2")   # column 0 = left step, 1 = stand, 2 = right step (css/scenes.css stepS1 / stepS2)
+
+
+def sheet_cells(im, strip=False):
+    """{(dir, suffix): 64x64 cell}. A strip has one stand picture per direction, used for all three frames."""
+    im = im.convert("RGBA")
+    out = {}
+    for r, d in enumerate(SHEET_DIRS):
+        for c, suffix in enumerate(SHEET_FRAMES):
+            x, y = (r * GRID, 0) if strip else (c * GRID, r * GRID)
+            out[d, suffix] = im.crop((x, y, x + GRID, y + GRID))
+    return out
+
+
+def _shifted(im, dy):
+    if not dy:
+        return im
+    out = Image.new("RGBA", im.size)
+    out.alpha_composite(im, (0, dy))
+    return out
+
+
+SHEET_HUE = 0.04     # sheets are clean pixel art: one material = hue this close to its commonest colour
+
+
+def _sheet_near(c, anchor):
+    (h, s, _), (ha, sa, _) = hsv(c), hsv(anchor)
+    return min(abs(h - ha), 1 - abs(h - ha)) <= SHEET_HUE and abs(s - sa) <= 0.2
+
+
+def sheet_material(c, kind, anchor=None):
+    """Which recolour key a sheet colour takes: 'skin', 'eye', 'hair', 'main' or None (kept as drawn). anchor: the
+    commonest saturated colour of the group (the base's skin, the outfit's cloth)."""
+    h, s, v = hsv(c)
+    if v < 0.15:
+        return None                                       # outline
+    if kind == "hair":
+        return "hair"
+    near = s >= 0.35 and anchor is not None and _sheet_near(c, anchor)
+    if kind == "base":
+        return "skin" if near else ("eye" if s >= 0.3 and 0.5 <= h <= 0.8 else None)
+    return "main" if near else None
+
+
+def _main_colour(ims, ok=lambda c: True):
+    count = Counter(p[:3] for im in ims for p in im.getdata() if p[3] and ok(p[:3]))
+    return count.most_common(1)[0][0] if count else None
+
+
+def sheet_levels(ims, kind, colors=None):
+    """One key per colour for a group of layers drawn together (all of a base, all of an outfit), so a shade gets
+    the same key in every layer. Skin: the commonest skin colour is the player's skin, shades by brightness ratio
+    (SKIN_STEPS). Hair / eyes / cloth: the middle shade by pixel count is the player's colour."""
+    count = Counter(p[:3] for im in ims for p in im.getdata() if p[3])
+    sat = lambda c: hsv(c)[1] >= 0.35 and hsv(c)[2] >= 0.15  # noqa: E731
+    anchor = _main_colour(ims, sat) if kind != "hair" else None
+    mats = {}
+    for c in count:
+        m = sheet_material(c, kind, anchor)
+        if colors and kind != "hair":
+            m = next((k for k, cs in colors.items() if any(tuple(x) == c for x in cs)), m)
+        if m:
+            mats[c] = m
+    level = {}
+    for mat in set(mats.values()):
+        cols = [c for c, m in mats.items() if m == mat]
+        if mat == "skin":
+            face = max(cols, key=lambda c: count[c])
+            for c in cols:
+                ratio = lum(c) / max(1.0, lum(face))
+                level[c] = tuple(KEYS6[mat][min(range(6), key=lambda i: abs(SKIN_STEPS[i] - ratio))])
+            continue
+        groups = []
+        for c in sorted(cols, key=lum, reverse=True):
+            if groups and lum(groups[-1][0]) - lum(c) <= LEVEL_GAP:
+                groups[-1].append(c)
+            else:
+                groups.append([c])
+        sizes = [sum(count[c] for c in cs) for cs in groups]
+        run, main = 0, 0
+        for g, n in enumerate(sizes):
+            run += n
+            if 2 * run >= sum(sizes):
+                main = g
+                break
+        for g, cs in enumerate(groups):
+            for c in cs:
+                level[c] = tuple(KEYS6[mat][max(0, min(5, 2 + g - main))])
+    return level
+
+
+def _keyed(im, level):
+    out = Image.new("RGBA", im.size)
+    out.putdata([(level[p[:3]] + (255,)) if p[3] and p[:3] in level else p for p in im.getdata()])
+    return out
+
+
+def build_sheets(spec, src, sprites):
+    """Reads heroes.json "sheets" ({bases, hair, outfits}); adds the sprites; returns (faces, hair, bodies) entries."""
+    spec = spec or {}
+    faces, hair, bodies = [], [], []
+    pic = lambda rel: Image.open(src / rel).convert("RGBA")  # noqa: E731
+    dips = {}
+    for b in spec.get("bases", []):
+        layers = {k: sheet_cells(pic(b[f])) for k, f in (("ab", "arms_back"), ("bd", "body"), ("af", "arms_front"))
+                  if b.get(f)}
+        level = sheet_levels([im for cells in layers.values() for im in cells.values()], "base", b.get("colors"))
+        for k, cells in layers.items():
+            for (d, suffix), im in cells.items():
+                sprites["hero_s_%s_%s_%s%s" % (k, b["id"], d, suffix)] = _keyed(im, level)
+        dips[b["id"]] = {d: dict(zip(SHEET_FRAMES, dy)) for d, dy in (b.get("step_dy") or {}).items()}
+        faces.append({"id": b["id"], "label": b.get("label", b["id"]), "gender": b.get("gender", "m"), "sheet": True,
+                      "hand": list(b.get("hand") or HAND)})
+    dip = (lambda d, suffix: max(dy.get(d, {}).get(suffix, 0) for dy in dips.values())) if dips else (lambda d, s: 0)
+    for h in spec.get("hair", []):
+        cells = sheet_cells(pic(h["file"]), strip=True)
+        level = sheet_levels(list(cells.values()), "hair")
+        for (d, suffix), im in cells.items():
+            bd = dips.get(h["base"], {})
+            sprites["hero_s_hr_%s_%s%s" % (h["id"], d, suffix)] = _shifted(_keyed(im, level), bd.get(d, {}).get(suffix, 0))
+        hair.append({"id": h["id"], "face": h["base"]})
+    for o in spec.get("outfits", []):
+        layers = {}
+        for k, f, strip in (("sb", "sleeves_back", False), ("pt", "pants", False), ("sh", "shirt", True),
+                            ("sf", "sleeves_front", False)):
+            if o.get(f):
+                layers[k] = sheet_cells(pic(o[f]), strip)
+        cloth = [im for k, cells in layers.items() if k != "pt" for im in cells.values()]
+        level = sheet_levels(cloth, "cloth", o.get("colors"))
+        for k, cells in layers.items():
+            for (d, suffix), im in cells.items():
+                keyed = im if k == "pt" else _keyed(im, level)     # trousers and boots keep their drawn colours
+                sprites["hero_s_%s_%s_%s%s" % (k, o["id"], d, suffix)] = _shifted(keyed, dip(d, suffix) if k == "sh" else 0)
+        bodies.append(dict({"id": o["id"], "job": o.get("job", ""), "sheet": True},
+                           **({"gender": o["gender"]} if o.get("gender") else {})))
+    return faces, hair, bodies
+
+
+SHEET_ORDER = ("ab", "sb", "bd", "pt", "sh", "hr", "af", "sf")
+
+
+def sheet_frame(sprites, base, hair_id, outfit, d, suffix, colors=PREVIEW_COLORS):
+    """One assembled walk frame (for previews), back to front."""
+    tile = Image.new("RGBA", (GRID, GRID))
+    for k in SHEET_ORDER:
+        pid = base if k in ("ab", "bd", "af") else (hair_id if k == "hr" else outfit)
+        name = "hero_s_%s_%s_%s%s" % (k, pid, d, suffix)
+        if pid and name in sprites:
+            tile.alpha_composite(recolour(sprites[name], colors))
+    return tile
+
+
 # ------------------------------------------------------------------ build
 def build(src, out_js, preview=None, weapons=None):
     """weapons: a folder of <job>_<id>.png upright weapons (+ optional weapons.json {"<job>_<id>": {angle, length, grip}})."""
@@ -825,6 +983,8 @@ def build(src, out_js, preview=None, weapons=None):
         if opaque_rows(body_im):
             sprites["hero_body_" + b["id"]] = body_im
         bodies.append(dict({"id": b["id"], "job": b.get("job", "")}, **({"gender": b["gender"]} if b.get("gender") else {})))
+    sheet_faces, sheet_hair, sheet_bodies = build_sheets(spec.get("sheets"), src, sprites)
+    faces, hair, bodies = sheet_faces + faces, sheet_hair + hair, sheet_bodies + bodies   # walking heroes first
     wdir = Path(weapons) if weapons else None
     wopt = json.loads((wdir / "weapons.json").read_text(encoding="utf-8")) if wdir and (wdir / "weapons.json").exists() else {}
     for f in sorted(wdir.glob("*.png")) if wdir and wdir.exists() else []:
@@ -858,6 +1018,18 @@ def build(src, out_js, preview=None, weapons=None):
                 sheet.alpha_composite(tile.resize((GRID * z, GRID * z), Image.NEAREST), (i * GRID * z, j * GRID * z))
         sheet.save(preview)
         print("preview:", preview)
+        walkers = [(f["id"], h["id"], b["id"]) for f in sheet_faces for h in sheet_hair if h["face"] == f["id"]
+                   for b in sheet_bodies if not b.get("gender") or b["gender"] == f["gender"]]
+        if walkers:
+            walk = Image.new("RGBA", (12 * GRID * z, len(walkers) * GRID * z), (196, 214, 196, 255))
+            for j, (fid, hid, bid) in enumerate(walkers):
+                for i, (d, suffix) in enumerate((d, s) for d in SHEET_DIRS for s in SHEET_FRAMES):
+                    tile = sprites["hero_shadow"].copy()
+                    tile.alpha_composite(sheet_frame(sprites, fid, hid, bid, d, suffix))
+                    walk.alpha_composite(tile.resize((GRID * z, GRID * z), Image.NEAREST), (i * GRID * z, j * GRID * z))
+            out = Path(preview).with_name("preview_walk.png")
+            walk.save(out)
+            print("preview:", out)
 
 
 if __name__ == "__main__":

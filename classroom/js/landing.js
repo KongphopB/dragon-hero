@@ -59,7 +59,7 @@
       return '<div class="cl-walker" style="left:' + left + '%">' +
         '<div class="anim-patrol" style="animation-delay:-' + (i * 1.7) + 's;animation-duration:' + (5.2 + i * 0.9) + 's">' +
         '<div class="walk-flip" style="animation-delay:-' + (i * 1.7) + 's;animation-duration:' + (5.2 + i * 0.9) + 's">' +
-        DH.Avatar.render(look, job, { walking: true, large: true, noPet: i % 2 === 1 }) +
+        DH.Avatar.render(look, job, { walking: true, large: true, noPet: i % 2 === 1, facing: "r" }) +
         '</div></div></div>';
     }).join("");
   });

@@ -1,9 +1,9 @@
-"""Hero templates for the owner (the Stardew way: only the base walks, pieces follow it).
+"""Hero templates for the owner (the Stardew way, modular set: art/heroes/sheets/modular/).
 Run: python tools/heroes/make_template.py
 
-Base sheet: 3 x 4 frames of 64x64 (columns: left step, stand, right step; rows: front, back, facing right,
+Full sheet (base body, arms, pants, sleeves): 3 x 4 frames of 64x64 (columns: left step, stand, right step; rows: front, back, facing right,
 facing left: drawn, not mirrored, so one-sided hair and clothes stay right).
-Piece strip (hair, tops): 4 frames of 64x64 in the stand pose (front, back, right, left); the game moves a
+Piece strip (hair, shirt without sleeves): 4 frames of 64x64 in the stand pose (front, back, right, left); the game moves a
 piece up and down with the base's head / shoulders in each walk frame.
 
 Writes art/heroes/template/:
@@ -18,13 +18,13 @@ from PIL import Image, ImageDraw, ImageFont
 from build_heroes import FEET, GRID
 
 COLS, ROWS = 3, 4
-# measured on the first base sheet (art/heroes/sheets/boy_base.png): a 41-pixel chibi, the head is about 46% of it
+# measured on the modular base (art/heroes/sheets/modular/boy_body_walk.png): a 41-pixel chibi, head about 46% of it
 HEAD_TOP = 18           # first row of the head
 CHIN = 36               # last row of the face
-NECK = 37               # first row of the shirt
+NECK = 37               # first row of the torso / shirt
 HEAD_X = (22, 41)       # head width at its widest (about 20 pixels)
-BODY_X = (23, 40)       # shoulders / body width
-HAND = (41.5, 47.5)     # front stand: the right fist (viewer's right)
+BODY_X = (26, 37)       # torso width (the arms are separate pieces)
+HAND = (41.5, 48.0)     # front stand: the right fist (viewer's right); heroes.json "hand"
 CENTRE = 32             # the body is centred between columns 31 and 32
 OUT = Path(__file__).resolve().parents[2] / "art" / "heroes" / "template"
 
@@ -99,7 +99,7 @@ def preview(g, p, z=6):
     im = Image.new("RGBA", (left + max(w, p.width * z) + 20, top + h + gap + ph + 420), (255, 255, 255, 255))
     d = ImageDraw.Draw(im)
     f, small, big = font(28), font(24), font(34)
-    d.text((left, 8), "1) ตัวเปล่า: วาดครบ 12 เฟรม (ตัว แขน ขา กางเกงพื้นฐาน รองเท้า)", fill=(20, 20, 30), font=big)
+    d.text((left, 8), "1) แผ่นเต็ม 12 เฟรม: ตัวเปล่า, แขนหลัง, แขนหน้า, กางเกง+รองเท้า, แขนเสื้อ", fill=(20, 20, 30), font=big)
     _sheet_on(im, g, left, top, z)
     for c, t in enumerate(("ก้าวเท้าซ้าย", "ยืน", "ก้าวเท้าขวา")):
         d.text((left + c * GRID * z + GRID * z // 2, top - 30), t, fill=(20, 20, 30), font=f, anchor="mm")
@@ -108,7 +108,7 @@ def preview(g, p, z=6):
         d.multiline_text((left // 2, top + r * GRID * z + GRID * z // 2), t, fill=(20, 20, 30), font=f,
                          anchor="mm", align="center")
     py = top + h + gap
-    d.text((left, py - 100), "2) ทรงผม / เสื้อ: วาดแค่ 4 รูป ท่ายืน (เกมขยับขึ้นลงตามตัวเปล่าเอง)",
+    d.text((left, py - 100), "2) ทรงผม / ตัวเสื้อ (ไม่มีแขน): วาดแค่ 4 รูป ท่ายืน (เกมขยับตามตัวเปล่าเอง)",
            fill=(20, 20, 30), font=big)
     _sheet_on(im, p, left, py, z)
     for r, t in enumerate(rows):
@@ -122,7 +122,7 @@ def preview(g, p, z=6):
         ("centre", "เส้นฟ้าประ: กึ่งกลางตัว"),
         ("box", "กรอบเทา: ขนาดหัวราว 20 ช่อง และความกว้างลำตัว (ประมาณ ไม่ต้องเป๊ะ)"),
         ("hand", "จุดเหลือง: กำมือขวา (ฝั่งขวาของภาพ) ท่ายืนหันหน้า อาวุธจะถือตรงนี้"),
-        ("shirt", "เสื้อยืดขาวของตัวเปล่า (รวมแขนเสื้อ): เกมเปลี่ยนเป็นสีเสื้อที่ใส่อยู่ให้เอง"),
+        ("shirt", "ผมวาดสีเทา เสื้อสีเดียวไล่ 3 เฉด: เกมเปลี่ยนเป็นสีที่ผู้เล่นเลือกให้เอง"),
     ]
     y = py + ph + 30
     for key, t in notes:

@@ -458,10 +458,13 @@ window.DH.AVATAR.hairFor = function (face) {
   return (H && H.hair || []).filter(function (h) { return h.face === face; }).map(function (h) { return h.id; });
 };
 // Bodies a face can wear: all bodies except those made for the other gender (heroes.json "gender": "m" | "f").
+// Walking-sheet bases (sheet: true) wear only sheet outfits, and the one-picture faces only one-picture bodies.
 window.DH.AVATAR.bodiesFor = function (face) {
   var H = window.DH.HEROES || {};
   var f = (H.faces || []).filter(function (x) { return x.id === face; })[0];
-  return (H.bodies || []).filter(function (b) { return !b.gender || !f || !f.gender || b.gender === f.gender; })
+  return (H.bodies || []).filter(function (b) {
+    return (!b.gender || !f || !f.gender || b.gender === f.gender) && (!f || !!b.sheet === !!f.sheet);
+  })
     .map(function (b) { return b.id; });
 };
 window.DH.AVATAR.hasHeroes = function () {

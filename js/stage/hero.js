@@ -19,14 +19,14 @@
       var layers = DH.Avatar.layers(look, job).filter(function (l) { return !l.blink && DH.AvatarColor.has(l.name); });
       return Promise.all(layers.map(function (l) {
         var u = DH.Avatar.layerUrl ? DH.Avatar.layerUrl(l, pal) : DH.AvatarColor.url(l.name, pal);
-        return loadImg(u).then(function (im) { return { im: im, dy: l.offsetY || 0 }; });
+        return loadImg(u).then(function (im) { return { im: im, dx: l.offsetX || 0, dy: l.offsetY || 0 }; });
       }));
     }).then(function (items) {
       var c = document.createElement("canvas");
       c.width = 64;
       c.height = 64;
       var ctx = c.getContext("2d");
-      items.forEach(function (it) { if (it.im) ctx.drawImage(it.im, 0, it.dy); });
+      items.forEach(function (it) { if (it.im) ctx.drawImage(it.im, it.dx, it.dy); });
       return { img: c, url: c.toDataURL() };
     });
   }

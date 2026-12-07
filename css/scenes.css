@@ -276,6 +276,11 @@
 .is-walking .step-idle { animation: stepIdle 0.64s steps(1, end) infinite, walkBob 0.64s ease-in-out infinite; }
 .is-walking .step-s1   { animation: stepS1   0.64s steps(1, end) infinite, walkBob 0.64s ease-in-out infinite; }
 .is-walking .step-s2   { animation: stepS2   0.64s steps(1, end) infinite, walkBob 0.64s ease-in-out infinite; }
+/* walking-sheet heroes: real walk frames with their own head dip, so no extra float */
+.hero-sheet.is-walking .step-idle { animation: stepIdle 0.64s steps(1, end) infinite; }
+.hero-sheet.is-walking .step-s1   { animation: stepS1   0.64s steps(1, end) infinite; }
+.hero-sheet.is-walking .step-s2   { animation: stepS2   0.64s steps(1, end) infinite; }
+.hero-sheet.is-walking .lyr-weapon { animation: none; }
 
 .dragon-fire-overlay {
   position: absolute;

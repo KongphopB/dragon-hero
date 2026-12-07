@@ -138,7 +138,7 @@
   // ---------------------------------------------------------------- students
   function kidHtml(k) {
     return '<div class="lb-kid-flip' + (k.flip && k.flip.classList.contains("face-left") ? " face-left" : "") + '">' +
-      DH.Avatar.render(k.look, k.job, { walking: true }) + '</div>' +
+      DH.Avatar.render(k.look, k.job, { walking: true, facing: "r" }) + '</div>' +
       '<div class="lb-tag">' + (k.online ? "" : "📵 ") + esc(k.name) + '</div><i class="lb-spark"></i>';
   }
 

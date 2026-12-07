@@ -683,5 +683,179 @@ class HeroBuilderTest(unittest.TestCase):
             self.assertEqual(calls, [None, face_neck, face_neck, 200])
 
 
+# ------------------------------------------------------------------ walking sheets (art/heroes/sheets/modular)
+OUT = (20, 14, 20)
+TAN = (244, 156, 102)          # the base's skin
+TAN_SH = (198, 110, 84)        # its shadow (the far arm is drawn only in this)
+EYE = (24, 28, 56)
+BRIEFS = (216, 222, 232)
+GREY = (146, 150, 158)         # hair is drawn grey and tinted in the game
+GREY_SH = (88, 92, 100)
+VEST, VEST_SH, VEST_HI = (186, 46, 44), (132, 28, 32), (226, 74, 64)
+BELT = (112, 68, 42)
+TROUSERS = (54, 54, 60)
+DIRS = "fbrl"
+
+
+def sheet(draw, cols=3, rows=4):
+    """A sheet of 64x64 cells; draw(d, ox, oy, row, col) paints one cell."""
+    im = Image.new("RGBA", (64 * cols, 64 * rows))
+    d = ImageDraw.Draw(im)
+    for r in range(rows):
+        for c in range(cols):
+            draw(d, c * 64, r * 64, r, c)
+    return im
+
+
+def sheet_set(t):
+    """A tiny modular hero in folder t: body, arms, a hair strip and one outfit; returns the heroes.json dict."""
+    def body(d, ox, oy, r, c):
+        lift = 1 if (r == 0 and c != 1) else 0                               # front step frames dip 1 px
+        d.rectangle([ox + 22, oy + 18 + lift, ox + 41, oy + 36 + lift], fill=TAN + (255,), outline=OUT + (255,))
+        d.point([(ox + 27, oy + 28 + lift), (ox + 36, oy + 28 + lift)], fill=EYE + (255,))
+        d.rectangle([ox + 24, oy + 37, ox + 39, oy + 50], fill=TAN + (255,), outline=OUT + (255,))
+        d.rectangle([ox + 25, oy + 47, ox + 38, oy + 50], fill=BRIEFS + (255,))
+        d.rectangle([ox + 25, oy + 51, ox + 30, oy + 58], fill=TAN_SH + (255,))
+        d.rectangle([ox + 33, oy + 51, ox + 38, oy + 58 - (2 if c == 0 else 0)], fill=TAN_SH + (255,))
+
+    def arms_back(d, ox, oy, r, c):
+        d.rectangle([ox + 20, oy + 39, ox + 22, oy + 47], fill=TAN_SH + (255,))
+
+    def arms_front(d, ox, oy, r, c):
+        d.rectangle([ox + 40, oy + 39, ox + 42, oy + 48], fill=TAN + (255,), outline=OUT + (255,))
+
+    def hair(d, ox, oy, r, c):
+        d.rectangle([ox + 21, oy + 15, ox + 42, oy + 22], fill=GREY + (255,), outline=OUT + (255,))
+        d.rectangle([ox + 23, oy + 16, ox + 40, oy + 17], fill=GREY_SH + (255,))
+
+    def shirt(d, ox, oy, r, c):
+        d.rectangle([ox + 24, oy + 37, ox + 39, oy + 46], fill=VEST + (255,), outline=OUT + (255,))
+        d.rectangle([ox + 25, oy + 38, ox + 38, oy + 39], fill=VEST_HI + (255,))
+        d.rectangle([ox + 25, oy + 42, ox + 38, oy + 43], fill=VEST_SH + (255,))
+        d.rectangle([ox + 25, oy + 45, ox + 38, oy + 45], fill=BELT + (255,))
+
+    def pants(d, ox, oy, r, c):
+        d.rectangle([ox + 25, oy + 47, ox + 38, oy + 58], fill=TROUSERS + (255,))
+
+    def sleeves(d, ox, oy, r, c):
+        d.rectangle([ox + 40, oy + 39, ox + 42, oy + 41], fill=VEST_HI + (255,))
+
+    sheet(body).save(t / "body.png")
+    sheet(arms_back).save(t / "ab.png")
+    sheet(arms_front).save(t / "af.png")
+    sheet(hair, 4, 1).save(t / "hair.png")
+    sheet(shirt, 4, 1).save(t / "shirt.png")
+    sheet(pants).save(t / "pants.png")
+    sheet(sleeves).save(t / "sf.png")
+    return {"faces": [], "hair": [], "bodies": [], "sheets": {
+        "bases": [{"id": "mb", "label": "ชาย", "gender": "m", "body": "body.png", "arms_back": "ab.png",
+                   "arms_front": "af.png", "hand": [41.5, 48], "step_dy": {"f": [1, 0, 1]}}],
+        "hair": [{"id": "mb_spiky", "base": "mb", "file": "hair.png"}],
+        "outfits": [{"id": "m_vest", "job": "warrior", "shirt": "shirt.png", "pants": "pants.png",
+                     "sleeves_front": "sf.png"}]}}
+
+
+def build_sheets(spec_fn=None):
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        spec = sheet_set(t)
+        if spec_fn:
+            spec_fn(spec)
+        (t / "heroes.json").write_text(json.dumps(spec), encoding="utf-8")
+        BH.build(t, t / "h.js")
+        js = (t / "h.js").read_text(encoding="utf-8")
+    import re
+    heroes = json.loads(re.search(r"window.DH.HEROES = (\{.*\});", js).group(1))
+    return read_sprites(js), heroes
+
+
+class SheetHeroTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.spr, cls.heroes = build_sheets()
+
+    def test_every_layer_has_three_walk_frames_per_direction(self):
+        for code, pid in (("bd", "mb"), ("ab", "mb"), ("af", "mb"), ("hr", "mb_spiky"), ("sh", "m_vest"),
+                          ("pt", "m_vest"), ("sf", "m_vest")):
+            for d in DIRS:
+                for suffix in ("", "_s1", "_s2"):
+                    name = "hero_s_%s_%s_%s%s" % (code, pid, d, suffix)
+                    self.assertIn(name, self.spr)
+                    self.assertEqual(self.spr[name].size, (64, 64))
+        self.assertNotIn("hero_s_sb_m_vest_f", self.spr)          # no back sleeves in this outfit: no layer
+
+    def test_walk_frames_come_from_the_right_cells(self):
+        # the left step (column 0) of the front row has the shorter right leg: its lowest skin row is 56, not 58
+        legs = lambda im: max(y for y in range(64) if im.getpixel((35, y))[3])  # noqa: E731
+        self.assertEqual(legs(self.spr["hero_s_bd_mb_f_s1"]), 56)
+        self.assertEqual(legs(self.spr["hero_s_bd_mb_f"]), 58)
+        self.assertEqual(legs(self.spr["hero_s_bd_mb_f_s2"]), 58)
+
+    def test_hair_and_shirt_follow_the_front_step_dip(self):
+        top = lambda im: opaque_rows(im)[0]  # noqa: E731
+        self.assertEqual(top(self.spr["hero_s_hr_mb_spiky_f"]), 15)
+        self.assertEqual(top(self.spr["hero_s_hr_mb_spiky_f_s1"]), 16)
+        self.assertEqual(top(self.spr["hero_s_hr_mb_spiky_f_s2"]), 16)
+        self.assertEqual(top(self.spr["hero_s_hr_mb_spiky_b_s1"]), 15)
+        self.assertEqual(top(self.spr["hero_s_sh_m_vest_f_s1"]), 38)
+        self.assertEqual(top(self.spr["hero_s_sh_m_vest_r_s1"]), 37)
+
+    def test_colours_become_recolour_keys(self):
+        body = self.spr["hero_s_bd_mb_f"]
+        self.assertEqual(body.getpixel((30, 25))[:3], tuple(KEYS6["skin"][2]))     # the face colour = player skin
+        self.assertEqual(body.getpixel((22, 18))[:3], OUT)                        # outline stays
+        self.assertEqual(body.getpixel((30, 48))[:3], BRIEFS)                     # briefs stay
+        self.assertIn(body.getpixel((27, 28))[:3], [tuple(k) for k in KEYS6["eye"]])
+        hair = self.spr["hero_s_hr_mb_spiky_f"]
+        self.assertEqual(hair.getpixel((30, 20))[:3], tuple(KEYS6["hair"][2]))
+        self.assertEqual(hair.getpixel((30, 16))[:3], tuple(KEYS6["hair"][3]))     # darker grey = darker key
+        shirt = self.spr["hero_s_sh_m_vest_f"]
+        self.assertEqual(shirt.getpixel((30, 40))[:3], tuple(KEYS6["main"][2]))
+        self.assertEqual(shirt.getpixel((30, 42))[:3], tuple(KEYS6["main"][3]))
+        self.assertEqual(shirt.getpixel((30, 38))[:3], tuple(KEYS6["main"][1]))
+        self.assertEqual(shirt.getpixel((30, 45))[:3], BELT)                      # leather belt keeps its colour
+        self.assertEqual(self.spr["hero_s_pt_m_vest_f"].getpixel((30, 50))[:3], TROUSERS)
+
+    def test_one_shade_gets_one_key_in_every_layer(self):
+        # the far arm is drawn only in the skin shadow: it must get the same key as the legs' shadow on the body
+        arm = self.spr["hero_s_ab_mb_f"].getpixel((21, 40))[:3]
+        leg = self.spr["hero_s_bd_mb_f"].getpixel((27, 55))[:3]
+        self.assertEqual(arm, leg)
+        self.assertIn(arm, [tuple(k) for k in KEYS6["skin"]])
+        self.assertNotEqual(arm, tuple(KEYS6["skin"][2]))
+        # the sleeve's light red is the vest's light red key
+        self.assertEqual(self.spr["hero_s_sf_m_vest_f"].getpixel((41, 40))[:3], tuple(KEYS6["main"][1]))
+
+    def test_sheet_heroes_listed_first_and_marked(self):
+        f = self.heroes["faces"][0]
+        self.assertEqual((f["id"], f["sheet"], f["gender"], f["hand"]), ("mb", True, "m", [41.5, 48]))
+        self.assertEqual(self.heroes["hair"][0], {"id": "mb_spiky", "face": "mb"})
+        self.assertEqual(self.heroes["bodies"][0], {"id": "m_vest", "job": "warrior", "sheet": True})
+
+    def test_real_modular_set_builds(self):
+        # the owner's set in the repo: every walk frame's feet on row 58
+        spec = json.loads((BH.ROOT / "art" / "heroes" / "heroes.json").read_text(encoding="utf-8"))
+        self.assertTrue(spec.get("sheets", {}).get("bases"), "heroes.json has no sheets.bases")
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            only = {"faces": [], "hair": [], "bodies": [], "sheets": spec["sheets"]}
+            for b in only["sheets"]["bases"]:
+                for k in ("body", "arms_back", "arms_front"):
+                    b[k] = str(BH.ROOT / "art" / "heroes" / b[k])
+            for h in only["sheets"]["hair"]:
+                h["file"] = str(BH.ROOT / "art" / "heroes" / h["file"])
+            for o in only["sheets"]["outfits"]:
+                for k in ("shirt", "pants", "sleeves_back", "sleeves_front"):
+                    if o.get(k):
+                        o[k] = str(BH.ROOT / "art" / "heroes" / o[k])
+            (t / "heroes.json").write_text(json.dumps(only), encoding="utf-8")
+            BH.build(t, t / "h.js")
+            spr = read_sprites((t / "h.js").read_text(encoding="utf-8"))
+        bid = spec["sheets"]["bases"][0]["id"]
+        for d in DIRS:
+            for suffix in ("", "_s1", "_s2"):
+                self.assertEqual(opaque_rows(spr["hero_s_bd_%s_%s%s" % (bid, d, suffix)])[-1], 58)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # ตัวละครแบบใหม่: วาดเองเป็น pixel art แผ่นเดิน (เจ้าของโปรเจกต์วาด, lead เขียน 2026-12-07)
 
-ตัวละครประกอบจากชิ้นแยกกัน: **ตัวเปล่าหัวโล้น** (หน้า หู ตัว) → **ทรงผม** → **ชุด** → สี
+ตัวละครประกอบจากชิ้นแยกกัน: **ตัวเปล่าหัวโล้น** (หน้า หู ตัว แขน) → **ทรงผม** → **ชุด** (เสื้อ กางเกง แขนเสื้อ) → สี
 ผู้เล่นเลือก อาชีพ → หน้า → ทรงผม → ชุด → สี ในหน้าสร้างตัวละคร
 (ที่มาของแบบ: `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`)
 
@@ -10,71 +10,67 @@
 - เลยวาด **เป็น pixel art ขนาดเท่าในเกมเลย และเป็นแผ่นเดิน** ตามสไตล์รูป ref (ตาเป็นก้อนสีไม่กี่ช่อง เส้นขอบเข้ม 1 ช่อง หัวราว 1 ใน 3 ของตัว)
 - ทุกตัววาดเองทั้งหมด รูป ref ใช้ดูแค่สไตล์ ห้ามลอกตัวละครในรูป
 
-## วิธีแบบ Stardew: เดินแค่ตัวเปล่า ชิ้นอื่นขยับตาม
-ดูจากไฟล์ของ Stardew ที่ส่งมา (ดูแค่วิธี ห้ามเอารูปของเขามาใช้หรือลอกลาย):
-- **ตัวเปล่าเท่านั้นที่วาดครบทุกเฟรม** (ตัว แขน ขา กางเกงพื้นฐาน รองเท้า)
-- **ผมกับเสื้อวาดแค่ 4 รูปในท่ายืน** (หน้า / หลัง / ขวา / ซ้าย) เกมเลื่อนขึ้นลงตามหัวและไหล่ของตัวเปล่าในแต่ละเฟรมให้เอง
-  (เครื่องมือหาระยะเลื่อนจากตัวเปล่าเอง ไม่ต้องตั้งค่า)
-- **แขนเสื้ออยู่บนตัวเปล่า:** ตัวเปล่าใส่เสื้อยืดสีขาว (มีแขนเสื้อสั้น) เกมจะเปลี่ยนสีขาวนี้เป็นสีเสื้อที่ใส่อยู่ให้เอง
-  (แขนแกว่งตอนเดิน แขนเสื้อจึงต้องอยู่กับแขน ไม่อยู่ในรูปเสื้อ)
-- สีผิว สีผม และสีเสื้อ ผู้เล่นเลือกเอง เกมสลับสีให้ (แบบตารางสีของ Stardew)
+## วิธีแบบ Stardew: ชุด modular (เลือกใช้ 2026-12-07)
+ดูจากไฟล์ของ Stardew ที่ส่งมา (ดูแค่วิธี ห้ามเอารูปของเขามาใช้หรือลอกลาย) ชุดตัวอย่างชุดแรกอยู่ที่
+`art/heroes/sheets/modular/` (Antigravity ทำ, ลำดับ layer ละเอียดใน `README.md` ของโฟลเดอร์นั้น)
+- **ตัวเปล่า** = หัวโล้น ตัวเปล่า กางเกงใน ขาเปล่า เท้าเปล่า วาดครบทุกเฟรม **แขนแยกเป็นอีก 2 ไฟล์** (แขนด้านหลังตัว / แขนด้านหน้าตัว)
+  เพราะแขนต้องแกว่งทับเสื้อ
+- **กางเกง + รองเท้า** และ **แขนเสื้อ** ขยับตามขาและแขน จึงวาดครบทุกเฟรมเหมือนตัวเปล่า
+- **ผมกับตัวเสื้อ** (ไม่มีแขน) วาดแค่ 4 รูปในท่ายืน (หน้า / หลัง / ขวา / ซ้าย) เกมเลื่อนลง 1 ช่องในเฟรมก้าวของแถวหันหน้าให้เอง
+- สีผิว สีตา สีผม และสีเสื้อ ผู้เล่นเลือกเอง เกมสลับสีให้: **วาดผมเป็นสีเทา** (ไล่ 2–3 เฉด) และเสื้อเป็นสีเดียวไล่ 3 เฉด
+  เข็มขัด หัวเข็มขัด กางเกง รองเท้า คงสีตามที่วาด
 
-## ตัวเปล่าชายตัวแรก: `art/heroes/sheets/boy_base.png` (จาก Gemini, lead เก็บงานแล้ว: อ่านทีละก้อน pixel,
-ล้างสีม่วงที่ขอบ, ทุกเฟรมสูงเท่ากัน) ใช้เป็นมาตรฐานของขนาดทุกชิ้น
-**ยังต้องแก้:** แผ่นนี้มีแค่ 3 แถว และเดินหน้า / เดินหลังยังเดินเฉียง ต้องวาดใหม่ตาม template 3 × 4 (เดินตรง + แถวหันซ้าย)
+ลำดับ layer จากหลังไปหน้า: แขนหลัง → แขนเสื้อหลัง → ตัวเปล่า → กางเกง → ตัวเสื้อ → ผม → แขนหน้า → แขนเสื้อหน้า
 
 ## Template (อยู่ที่ `art/heroes/template/` สร้างด้วย `python tools/heroes/make_template.py`)
-**1) แผ่นตัวเปล่า** 3 × 4 เฟรม เฟรมละ 64×64 → รูป **192×256**
+**1) แผ่นเต็ม** 3 × 4 เฟรม เฟรมละ 64×64 → รูป **192×256** ใช้กับ ตัวเปล่า, แขนหลัง, แขนหน้า, กางเกง, แขนเสื้อ
 - คอลัมน์: **ก้าวเท้าซ้าย · ยืน · ก้าวเท้าขวา**
 - แถว: **หันหน้า · หันหลัง · หันขวา · หันซ้าย** (แถวซ้ายวาดเอง ไม่ใช่พลิกภาพ ผมแสกข้างหรือของที่อยู่ข้างเดียวจะได้ไม่สลับข้าง)
 - **เดินหน้า / เดินหลัง ต้องเดินตรงเข้าหากล้อง / ออกจากกล้อง:** ตัวตั้งตรงไม่เอียง ขาสลับกันก้าว (ขาที่ก้าวยาวลงมา 1–2 ช่อง)
-  แขนแกว่งสวนกับขา หัวยุบลง 1 ช่องในเฟรมก้าว ห้ามเดินเฉียง
+  แขนแกว่งสวนกับขา หัวยุบลง 1 ช่องในเฟรมก้าว ไหล่กว้างเท่าท่ายืน ห้ามเดินเฉียง
 - `sheet_guide.png` = เส้นไกด์บนพื้นใส · `sheet_blank.png` = ผ้าใบเปล่าสีม่วงแดง
 
-**2) แถบผม / เสื้อ** 4 เฟรม ท่ายืน → รูป **256×64**
+**2) แถบผม / ตัวเสื้อ** 4 เฟรม ท่ายืน → รูป **256×64**
 - เรียง: **หันหน้า · หันหลัง · หันขวา · หันซ้าย**
 - `piece_guide.png` = เส้นไกด์บนพื้นใส · `piece_blank.png` = ผ้าใบเปล่าสีม่วงแดง
 
 **ทั้งสองแบบ**
 - จะขยายเท่ากันทุกช่องก็ได้ เช่น 960×1280 = 1 ช่องเป็นก้อน 5×5
-- ทุกเฟรม (วัดจากตัวเปล่าชายตัวแรก `art/heroes/sheets/boy_base.png`): ตัวสูง 41 ช่อง หัวเริ่มแถว 18, คางแถว 36,
-  เสื้อเริ่มแถว 37, **เท้าแตะแถว 58**, หัวอยู่กึ่งกลาง (คอลัมน์ 22–41)
-- ท่ายืนหันหน้า กำมือขวา (ฝั่งขวาของภาพ) อยู่ราวตำแหน่ง (41, 47) อาวุธจะถือตรงนี้
+- ทุกเฟรม (วัดจาก `art/heroes/sheets/modular/boy_body_walk.png`): ตัวสูง 41 ช่อง หัวเริ่มแถว 18, คางแถว 36,
+  ลำตัวเริ่มแถว 37, **เท้าแตะแถว 58**, หัวอยู่กึ่งกลาง (คอลัมน์ 22–41), ลำตัวคอลัมน์ 26–37
+- ท่ายืนหันหน้า กำมือขวา (ฝั่งขวาของภาพ) อยู่ราวตำแหน่ง (41.5, 48) อาวุธจะถือตรงนี้
+- เส้นขอบเข้ม 1 ช่องสี `#140e14`
 - เส้นไกด์ใช้เป็น layer ล่างสุด แล้ว **ซ่อนก่อน export**
 - `sheet_preview.png` = รูปอธิบายทั้งสองแบบ มีป้ายภาษาไทย (ไว้ดู ไม่ใช่ไว้วาดทับ)
-- พื้นหลังสีม่วงแดงเรียบ (#FF00FF) หรือพื้นใส
+- พื้นใส (หรือสีม่วงแดงเรียบ #FF00FF)
 - **ห้ามมีสีม่วงหรือชมพูในตัวละคร** เพราะจะโดนตัดทิ้งไปพร้อมพื้นหลัง
 
-## ชิ้นที่ต้องวาด
-1. **ตัวเปล่าหัวโล้น** (`faces/<หน้า>.png` เช่น `faces/boy.png`) แผ่น 3×4:
-   หัวโล้น หน้า หู ตัว แขน เสื้อยืดสีขาว ขา กางเกงเรียบๆ รองเท้า
+## ชิ้นที่ต้องวาด (ตัวอย่างชื่อไฟล์จากชุดแรก)
+1. **ตัวเปล่า** แผ่นเต็ม 3 ไฟล์: ตัว (`boy_body_walk.png`), แขนหลัง (`boy_arms_back.png`), แขนหน้า (`boy_arms_front.png`)
    **ทำชิ้นนี้ก่อนและให้ครบทั้ง 12 เฟรม** เพราะชิ้นอื่นทั้งหมดวาดทับชิ้นนี้
-2. **ทรงผม** (`hair/<หน้า>_<ทรง>.png` เช่น `hair/boy_spiky.png`) แถบ 4 รูป:
-   วาดเฉพาะผมใน layer ทับท่ายืนของตัวเปล่า แล้ว export เฉพาะ layer ผม
-   ผมด้านหลัง (หางม้า ผมยาว) วาดด้วย ส่วนที่ต่ำกว่าคอ เครื่องมือจะเอาไปไว้หลังตัวให้เอง
-3. **เสื้อ** (`bodies/<ชื่อ>.png` เช่น `bodies/warrior_tunic.png`) แถบ 4 รูป:
-   วาดเฉพาะลำตัวของเสื้อ (ไม่ต้องวาดแขน) ทับท่ายืนของตัวเปล่า แล้ว export layer นั้น
-   - ชุดที่คลุมขา เช่น เสื้อคลุมยาวของนักเวทหรือกระโปรง ขาขยับตอนเดิน จึงต้องวาด **แผ่น 3×4 เต็ม** เหมือนตัวเปล่า
+2. **ทรงผม** แถบ 4 รูป (`sample_hair_spiky.png`): วาดเฉพาะผม สีเทา ทับท่ายืนของตัวเปล่า
+3. **ชุด** 1 ชุด = ตัวเสื้อ แถบ 4 รูป (`sample_shirt_warrior.png`) + กางเกงกับรองเท้า แผ่นเต็ม (`sample_pants_walk.png`)
+   + แขนเสื้อ แผ่นเต็ม 2 ไฟล์ ถ้ามีแขนเสื้อ (`sample_sleeves_back_walk.png`, `sample_sleeves_front_walk.png`)
+   - ชุดที่คลุมขา เช่น เสื้อคลุมยาวของนักเวทหรือกระโปรง: ยังไม่รองรับ (เฟสหลัง)
+4. **ท่าแอ็กชัน 9 ท่า** (`boy_actions_*.png`, `sample_*_actions.png`): มีแล้ว เกมยังไม่ได้ใช้ (เฟส 2)
 
 **วิธีให้ทุกเฟรมตรงกัน:** วาดในโปรแกรม pixel ที่มี layer (Aseprite, Piskel หรือ Pixilart)
-เรียง layer: ไกด์ → ตัวเปล่า → ผมแต่ละทรง / เสื้อแต่ละแบบ ทรงละ 1 layer
-จะให้ Gemini ช่วยร่างตัวเปล่ารอบแรกก็ได้ (แนบ `sheet_preview.png` กับรูป ref) แต่ต้องเก็บงานในโปรแกรมก่อนวาดชิ้นอื่นทับ
+เรียง layer ตามลำดับด้านบน แต่ละชิ้น 1 layer แล้ว export ทีละ layer
 
-**เริ่มเล็กๆ ก่อน:** ตัวเปล่า 1 ตัว ผม 1 ทรง เสื้อ 1 แบบ ส่งมาให้ lead ทำให้เดินในเกมได้ก่อน แล้วค่อยวาดที่เหลือ
-
-## เซฟไฟล์ไว้ไหน และเพิ่มชื่อใน `art/heroes/heroes.json`
-- **ตัวเปล่า:** `art/heroes/faces/<หน้า>.png` → เพิ่มในรายการ `"faces"`:
-  `{"id": "boy", "file": "faces/boy.png", "label": "ชาย", "gender": "m"}`
-- **ทรงผม:** `art/heroes/hair/<หน้า>_<ทรง>.png` → เพิ่มในรายการ `"hair"`:
-  `{"id": "boy_spiky", "face": "boy", "file": "hair/boy_spiky.png"}`
-- **เสื้อ / ชุด:** `art/heroes/bodies/<ชื่อ>.png` → เพิ่มในรายการ `"bodies"`:
-  `{"id": "knight_plate", "file": "bodies/knight_plate.png", "job": "knight"}`
-  (`job` = อาชีพของชุดนี้: `warrior`, `archer`, `mage`, `knight`, `priest` หรือ `""` ถ้าเป็นชุดทั่วไป;
-  ใส่ `"gender": "m"` หรือ `"f"` ถ้าเป็นชุดของเพศเดียว เช่นชุดนักเรียน)
-- รูปมาแล้วบอก lead (lead จะรัน `python tools/heroes/build_heroes.py --preview`)
-- หมายเหตุ: ตอนนี้เครื่องมือยังอ่านไฟล์แบบแผ่นเดินไม่ได้ lead จะทำตอนรูปชุดแรกมาถึง
+## เซฟไฟล์ไว้ไหน และเพิ่มชื่อใน `art/heroes/heroes.json` (หมวด `"sheets"`)
+- **ตัวเปล่า** → `"bases"`:
+  `{"id": "mboy", "label": "ชาย (เดินได้)", "gender": "m", "body": "sheets/modular/boy_body_walk.png",
+  "arms_back": "...", "arms_front": "...", "hand": [41.5, 48], "step_dy": {"f": [1, 0, 1]}}`
+  (`hand` = จุดกำมือ, `step_dy` = ผมกับเสื้อเลื่อนลงกี่ช่องในแต่ละคอลัมน์ของแถวหันหน้า)
+- **ทรงผม** → `"hair"`: `{"id": "mboy_spiky", "base": "mboy", "file": "sheets/modular/sample_hair_spiky.png"}`
+- **ชุด** → `"outfits"`: `{"id": "m_warrior_vest", "job": "warrior", "shirt": "...", "pants": "...",
+  "sleeves_back": "...", "sleeves_front": "..."}` (`job` = อาชีพของชุด: `warrior`, `archer`, `mage`, `knight`, `priest`
+  หรือ `""`; ใส่ `"gender": "m"` หรือ `"f"` ถ้าเป็นชุดของเพศเดียว)
+- รูปมาแล้วบอก lead (lead จะรัน `python tools/heroes/build_heroes.py --preview` ได้ `tools/heroes/preview_walk.png` ดูทั้ง 12 เฟรม)
+- ตัวละครแบบเก่า (`faces/`, `hair/`, `bodies/` รูปเดียว) ยังอยู่ในเกมจนกว่าจะมีตัวผู้หญิงแบบใหม่
 
 ## Prompt ให้ Gemini ร่างตัวเปล่า (แนบ `template/sheet_preview.png` กับรูป ref)
+Gemini ร่างได้แค่รอบแรก มักเดินเฉียงและหันผิดด้าน ร่างแล้วส่งให้ Antigravity เก็บงานเป็น pixel art จริง
 ```
 Pixel-art RPG character walking sprite sheet, my own original character in the style of the attached reference
 (simple pixel eyes of a few pixels with one white highlight pixel, 1-pixel dark outline, flat colours with 1-2
@@ -84,8 +80,8 @@ straight toward / away from the viewer: body upright and square, legs alternate,
 head 1 pixel lower in the step frames, no diagonal or turned poses. The left row is drawn facing left, not a
 mirror of the right row. Each frame is 64x64 pixels; every pixel is a
 clean square block, no anti-aliasing, no blur. Same character, same size and the same feet line in every frame.
-Bald smooth head, plain white undershirt, plain trousers and simple shoes, empty hands. Flat solid magenta background (#FF00FF), no guide lines, no
-text, no frame.
+Bald smooth head, bare torso, plain light-grey boxer briefs, bare legs and bare feet, empty hands. Flat solid
+magenta background (#FF00FF), no guide lines, no text, no frame.
 Character: <description>
 ```
 ทรงผมกับชุดวาดเป็น layer ทับตัวเปล่าในโปรแกรมวาด ข้อความ `<description>` ด้านล่างใช้บอกหน้าตาของแต่ละแบบ
@@ -100,8 +96,8 @@ Character: <description>
 ### 1. ตัวเปล่า (`art/heroes/faces/<id>.png`)
 | ไฟล์ | id / ชื่อในเกม | `<description>` พร้อมใช้ |
 | --- | --- | --- |
-| `faces/boy.png` | `boy` ("ชาย") | a young boy RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, big bright navy-blue anime pixel eyes, thin dark eyebrows, cheerful confident little smile, clear visible slender neck, wearing a plain white undershirt, plain trousers and simple shoes |
-| `faces/girl.png` | `girl` ("หญิง") | a young girl RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, large sparkling emerald-green anime pixel eyes with subtle eyelashes, soft gentle smile, clear visible slender neck, wearing a plain white undershirt, plain trousers and simple shoes |
+| `faces/boy.png` | `boy` ("ชาย") | a young boy RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, big bright navy-blue anime pixel eyes, thin dark eyebrows, cheerful confident little smile, clear visible slender neck, bare torso, plain light-grey boxer briefs, bare legs and feet |
+| `faces/girl.png` | `girl` ("หญิง") | a young girl RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, large sparkling emerald-green anime pixel eyes with subtle eyelashes, soft gentle smile, clear visible slender neck, bare torso, plain light-grey boxer briefs, bare legs and feet |
 
 ### 2. ทรงผม — วาดทับตัวเปล่า (`art/heroes/hair/<id>.png`)
 *(ผมยาวให้ไปอยู่ **หลังไหล่หรือหลังตัว** จะได้ซ้อนหลังตัวได้สวย อย่าให้ผมพาดหน้าอกหรือใกล้มือ)*

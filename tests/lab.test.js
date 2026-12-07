@@ -1425,21 +1425,72 @@ suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "j
   }), "Heroes v4: index/preview/stage-lab load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
 });
 
+// ------------------------------------------------------------------ Walking-sheet heroes (art/heroes/sheets/modular)
+suite("Heroes sheets", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js"], (DH) => {
+  const A = DH.AVATAR;
+  const savedHeroes = DH.HEROES, savedHas = DH.AvatarColor.has;
+  DH.HEROES = {
+    faces: [{ id: "mb", gender: "m", sheet: true, hand: [41.5, 48] }, { id: "m1", gender: "m" }],
+    hair: [{ id: "mbh", face: "mb" }, { id: "m1a", face: "m1" }],
+    bodies: [{ id: "vest", job: "warrior", sheet: true }, { id: "a", job: "warrior" }],
+    hand: [43.5, 43]
+  };
+  DH.AvatarColor.has = (n) => /^hero_/.test(n) && !/^hero_s_sb_/.test(n) || savedHas(n);
+  try {
+    ok(A.bodiesFor("mb").join() === "vest" && A.bodiesFor("m1").join() === "a",
+      "Heroes sheets: a walking-sheet base wears only sheet outfits, a one-picture face only one-picture bodies");
+    ok(A.normalize({ v: 4, face: "mb", hair: "mbh", body: "a" }, "warrior").body === "vest",
+      "Heroes sheets: a one-picture body on a sheet base falls back to a sheet outfit");
+    const look = { v: 4, face: "mb", hair: "mbh", body: "vest" };
+    const names = DH.Avatar.layers(look, "warrior").map((l) => l.name);
+    ok(JSON.stringify(names) === JSON.stringify(["hero_shadow", "hero_s_ab_mb_f", "hero_s_bd_mb_f", "hero_s_pt_vest_f", "hero_s_sh_vest_f",
+      "hero_s_hr_mbh_f", "hero_s_af_mb_f", "hero_s_sf_vest_f", "hero_weapon_warrior_sword"]),
+      "Heroes sheets: front layers back to front, missing pieces skipped, weapon in front (" + names.join(",") + ")");
+    const wpn = DH.Avatar.layers(look, "warrior").filter((l) => l.weapon)[0];
+    ok(wpn.offsetX === -2 && wpn.offsetY === 5, "Heroes sheets: the weapon moves from DH.HEROES.hand to the base's own fist");
+    const walk = DH.Avatar.render(look, "warrior", { walking: true });
+    ok(walk.includes("hero-sheet") && ["hero_s_bd_mb_f", "hero_s_hr_mbh_f"].every((n) => walk.includes("step-idle")) &&
+      (walk.match(/step-s1/g) || []).length === 7 && (walk.match(/step-s2/g) || []).length === 7,
+      "Heroes sheets: walking shows the three walk frames of all 7 pieces");
+    const back = DH.Avatar.render(look, "warrior", { backView: true });
+    const side = DH.Avatar.render(look, "warrior", { facing: "l" });
+    ok(back.indexOf("lyr-weapon") < back.indexOf("px-layer px-bob lyr-hbody") && !/_[frl]"/.test(back.replace(/src="[^"]*"/g, "")),
+      "Heroes sheets: the back view puts the weapon behind the hero");
+    ok(/lyr-weapon"[^>]*translate:-32\.81% 7\.81%;scale:-1 1/.test(back),
+      "Heroes sheets: from behind the weapon sits in the mirrored fist (x 22.5), flipped");
+    const sprites = [];
+    const savedUrl = DH.AvatarColor.url;
+    DH.AvatarColor.url = (n) => { sprites.push(n); return "x"; };
+    try {
+      DH.Avatar.render(look, "warrior", { backView: true });
+      DH.Avatar.render(look, "warrior", { facing: "l", walking: true });
+    } finally { DH.AvatarColor.url = savedUrl; }
+    ok(sprites.indexOf("hero_s_bd_mb_b") >= 0 && sprites.indexOf("hero_s_hr_mbh_l_s1") >= 0 && sprites.indexOf("hero_s_bd_mb_f") < 0,
+      "Heroes sheets: backView uses the back row, facing \"l\" the left row with its walk frames");
+    ok(side.includes("hero-sheet"), "Heroes sheets: side view renders");
+  } finally {
+    DH.HEROES = savedHeroes; DH.AvatarColor.has = savedHas;
+  }
+  const css = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(/\.hero-sheet\.is-walking \.step-idle\s*\{[^}]*stepIdle[^}]*\}/.test(css) && !/\.hero-sheet\.is-walking \.step-idle\s*\{[^}]*walkBob/.test(css),
+    "Heroes sheets: walk frames don't also float with walkBob (the frames have their own head dip)");
+});
+
 // ------------------------------------------------------------------ Hero creator v4 (face + hair + body choices)
 suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/ui/creator.js"], (DH) => {
   const A = DH.AVATAR, H = DH.HEROES;
   const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
   const longFace = (H.faces.filter((f) => f.gender === "f")[0] || H.faces[0]).id;
   const shortFace = (H.faces.filter((f) => f.gender === "m")[0] || H.faces[0]).id;
-  const archerBody = H.bodies.filter((b) => b.job === "archer")[0].id, warriorBody = H.bodies.filter((b) => b.job === "warrior")[0].id;
+  const archerBody = H.bodies.filter((b) => b.job === "archer")[0].id, warriorFor = (f) => H.bodies.filter((b) => b.job === "warrior" && A.bodiesFor(f).indexOf(b.id) >= 0)[0].id;
   const a = A.toV4({ v: 3, hair: "ponytail", skin: "#8d5a3b", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" } }, "archer");
   ok(a.v === 4 && a.face === longFace && a.hair === (A.hairFor(longFace)[0] || "") && a.body === archerBody && a.skin === "#8d5a3b" && a.hairColor === "#123456" && a.main === "#2f5fb3" && a.weapons.archer === "bow",
     "Creator v4: an old long-hair archer becomes the female face + its hair on the archer body, colours and weapon kept");
   const w = A.toV4({ skin: 2, hair: 1, hairColor: 0, outfit: 0, hat: 0 }, "warrior");
-  ok(w.v === 4 && w.face === shortFace && w.hair === (A.hairFor(shortFace)[0] || "") && w.body === warriorBody && isHex(w.skin),
+  ok(w.v === 4 && w.face === shortFace && w.hair === (A.hairFor(shortFace)[0] || "") && w.body === warriorFor(shortFace) && isHex(w.skin),
     "Creator v4: an old v1 short-hair warrior becomes the male face + its hair on the warrior body");
-  const v4 = A.toV4({ v: 4, face: longFace, hair: A.hairFor(longFace)[0] || "", body: warriorBody, main: "#010203" }, "mage");
-  ok(v4.face === longFace && v4.hair === (A.hairFor(longFace)[0] || "") && v4.body === warriorBody && v4.main === "#010203", "Creator v4: a v4 look stays as it is");
+  const v4 = A.toV4({ v: 4, face: longFace, hair: A.hairFor(longFace)[0] || "", body: warriorFor(longFace), main: "#010203" }, "mage");
+  ok(v4.face === longFace && v4.hair === (A.hairFor(longFace)[0] || "") && v4.body === warriorFor(longFace) && v4.main === "#010203", "Creator v4: a v4 look stays as it is");
   const rs = [0, 1, 2, 3, 4, 5, 6, 7].map(() => A.random("archer"));
   ok(rs.every((r) => r.v === 4 && H.faces.some((f) => f.id === r.face) && (A.hairFor(r.face).length ? A.hairFor(r.face).indexOf(r.hair) >= 0 : r.hair === "") && H.bodies.some((b) => b.id === r.body) && isHex(r.main) && isHex(r.hairColor)),
     "Creator v4: random heroes (bots, plaza walkers) are new heroes");

@@ -77,7 +77,7 @@
         '<img class="scene-bg" src="../assets/bg/bg_plaza.webp" alt="">' +
         '<div class="scene-scrim"></div>' +
         '<div class="actors-row" style="justify-content:center;bottom:10%">' +
-          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(me.look, me.job, { walking: true, large: true }) + '</div>' +
+          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(me.look, me.job, { walking: true, large: true, facing: "r" }) + '</div>' +
           '<div class="actor-tag">' + esc(me.name) + '</div></div>' +
         '</div>' +
       '</div>' +

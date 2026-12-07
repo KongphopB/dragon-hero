@@ -9,7 +9,7 @@
         '<img class="scene-bg" src="assets/bg/bg_plaza.webp">' +
         '<div class="scene-scrim"></div>' +
         '<div class="actors-row" style="justify-content:center;bottom:10%">' +
-          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(charDraft.look, charDraft.job, { walking: true }) + '</div><div class="actor-tag">' + DH.esc(charDraft.name) + '</div></div>' +
+          '<div class="actor-unit anim-patrol"><div class="walk-flip">' + DH.Avatar.render(charDraft.look, charDraft.job, { walking: true, facing: "r" }) + '</div><div class="actor-tag">' + DH.esc(charDraft.name) + '</div></div>' +
         '</div>' +
       '</div>' +
       '<div class="rpg-card" style="text-align:center;margin-top:10px;border-color:var(--gold)">' +

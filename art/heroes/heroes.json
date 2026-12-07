@@ -24,5 +24,20 @@
     {"id": "priest_vestment", "file": "bodies/priest_vestment.png", "job": "priest"},
     {"id": "boy_student", "file": "bodies/boy_student.png", "job": "", "gender": "m", "colors": {"main": [], "trim": []}},
     {"id": "girl_student", "file": "bodies/girl_student.png", "job": "", "gender": "f", "colors": {"trim": [], "skin": [[245, 179, 140], [214, 159, 133], [192, 127, 104], [144, 107, 106], [129, 80, 76]]}}
-  ]
+  ],
+  "sheets": {
+    "bases": [
+      {"id": "mboy", "label": "ชาย (เดินได้)", "gender": "m",
+       "body": "sheets/modular/boy_body_walk.png", "arms_back": "sheets/modular/boy_arms_back.png",
+       "arms_front": "sheets/modular/boy_arms_front.png", "hand": [41.5, 48], "step_dy": {"f": [1, 0, 1]}}
+    ],
+    "hair": [
+      {"id": "mboy_spiky", "base": "mboy", "file": "sheets/modular/sample_hair_spiky.png"}
+    ],
+    "outfits": [
+      {"id": "m_warrior_vest", "job": "warrior", "shirt": "sheets/modular/sample_shirt_warrior.png",
+       "pants": "sheets/modular/sample_pants_walk.png", "sleeves_back": "sheets/modular/sample_sleeves_back_walk.png",
+       "sleeves_front": "sheets/modular/sample_sleeves_front_walk.png"}
+    ]
+  }
 }
