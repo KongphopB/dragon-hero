@@ -44,12 +44,12 @@ function cleanLook(raw, job) {
   const src = raw && typeof raw === "object" ? JSON.parse(JSON.stringify(raw)) : {};
   const l = A.normalize(src, job);
   if (l.v === 4) {
-    // New heroes: normalize already keeps only known heads/bodies and #rrggbb colours; weapons from the catalogue.
+    // New heroes: normalize already keeps only known face/hair/body and #rrggbb colours; weapons from the catalogue.
     const w4 = {};
     Object.keys(A.weapons).forEach((j) => {
       if (l.weapons && ids(A.weapons[j]).indexOf(l.weapons[j]) >= 0) w4[j] = l.weapons[j];
     });
-    return { v: 4, head: String(l.head), body: String(l.body), skin: l.skin, hairColor: l.hairColor, eyeColor: l.eyeColor,
+    return { v: 4, face: String(l.face), hair: String(l.hair), body: String(l.body), skin: l.skin, hairColor: l.hairColor, eyeColor: l.eyeColor,
       main: l.main, trim: l.trim, weapons: w4 };
   }
   const race = A.races.filter((r) => r.id === l.race)[0] || A.races[0];

@@ -1375,29 +1375,43 @@ suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "j
   const v3look = { v: 3, hair: "ponytail", outfit: "knight", hat: "1", acc: "cape", ears: "elf" };
   const v3before = ["acc_cape", "weapon_warrior_sword_back", "hair_ponytail_behind", "body", "outfit_knight", "eyes_normal", "eyes_normal_blink", "mouth_smile", "blush", "acc_cape_front", "hair_ponytail", "ears_elf", "hat_1", "weapon_warrior_sword"];
   const savedHeroes = DH.HEROES, savedHas = DH.AvatarColor.has;
-  DH.HEROES = { heads: ["a", "b"], bodies: [{ id: "a", job: "warrior" }, { id: "b", job: "archer" }] };
+  DH.HEROES = {
+    faces: [{ id: "m1", gender: "m" }, { id: "f1", gender: "f" }],
+    hair: [{ id: "m1a", face: "m1" }, { id: "f1a", face: "f1" }, { id: "f1b", face: "f1" }],
+    bodies: [{ id: "a", job: "warrior" }]
+  };
   DH.AvatarColor.has = (n) => /^hero_/.test(n) || savedHas(n);
   try {
-    const k = A.normalize({ v: 4, head: "b", body: "a" }, "warrior");
+    const k = A.normalize({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior");
     const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
-    ok(k.v === 4 && k.head === "b" && k.body === "a" && [k.skin, k.hairColor, k.main, k.trim].every(isHex),
-      "Heroes v4: normalize keeps v4 head/body and fills colours with hex strings");
-    const z = A.normalize({ v: 4, head: "zzz", body: "zzz" }, "warrior");
-    ok(z.head === "a" && z.body === "a", "Heroes v4: unknown head/body falls back to the first one");
-    const names = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior").map((l) => l.name);
-    ok(names[0] === "hero_shadow" && names.indexOf("hero_body_a") > 0 && names.indexOf("hero_body_a") < names.indexOf("hero_head_b")
-      && names[names.length - 1] === "hero_weapon_warrior_sword" && !names.some((n) => /_back$/.test(n)),
-      "Heroes v4: layers = shadow, body, head, then the new hand-held weapon on top, no old back piece (" + names.join(",") + ")");
-    const lyr = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior");
+    ok(k.v === 4 && k.face === "f1" && k.hair === "f1b" && k.body === "a" && [k.skin, k.hairColor, k.main, k.trim].every(isHex),
+      "Heroes v4: normalize keeps v4 face/hair/body and fills colours with hex strings");
+    const wrongHair = A.normalize({ v: 4, face: "f1", hair: "m1a", body: "a" }, "warrior");
+    ok(wrongHair.face === "f1" && wrongHair.hair === "f1a",
+      "Heroes v4: hair from another face falls back to that face's first hairstyle");
+    const z = A.normalize({ v: 4, face: "zz", hair: "zz", body: "zzz" }, "warrior");
+    ok(z.face === "m1" && z.hair === "m1a" && z.body === "a",
+      "Heroes v4: unknown face/body falls back to the first one");
+    DH.HEROES.faces.push({ id: "b1", gender: "m" });
+    const bald = A.normalize({ v: 4, face: "b1", hair: "m1a", body: "a" }, "warrior");
+    ok(bald.face === "b1" && bald.hair === "",
+      "Heroes v4: a face with no hairstyles gets hair \"\"");
+    DH.HEROES.faces.pop();
+    const names = DH.Avatar.layers({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior").map((l) => l.name);
+    ok(JSON.stringify(names) === JSON.stringify(["hero_shadow", "hero_hairb_f1b", "hero_body_a", "hero_face_f1", "hero_hairf_f1b", "hero_weapon_warrior_sword"]),
+      "Heroes v4: layers = shadow, hairb, body, face, hairf, weapon (" + names.join(",") + ")");
+    const lyr = DH.Avatar.layers({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior");
     const cls = (n) => (lyr.filter((l) => l.name === n)[0] || {}).cls || "";
-    ok(/lyr-hbody/.test(cls("hero_body_a")) && /lyr-hhead/.test(cls("hero_head_b")) && !/lyr-torso|lyr-head/.test(cls("hero_body_a") + cls("hero_head_b"))
-      && DH.Avatar.render({ v: 4, head: "b", body: "a" }, "warrior", {}).includes("hero-v4"),
-      "Heroes v4: body and head have their own idle classes (feet stay planted), the stack is marked hero-v4");
+    ok(/lyr-hbody/.test(cls("hero_body_a")) && /lyr-hhead/.test(cls("hero_hairb_f1b")) && /lyr-hhead/.test(cls("hero_face_f1")) && /lyr-hhead/.test(cls("hero_hairf_f1b"))
+      && DH.Avatar.render({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior", {}).includes("hero-v4"),
+      "Heroes v4: body and face/hair pieces have their own idle classes, the stack is marked hero-v4");
+    ok(A.toV4({ v: 3, hair: "ponytail" }, "warrior").face === "f1" && A.toV4({ v: 3, hair: "short" }, "warrior").face === "m1",
+      "Heroes v4: toV4 maps long v3 hair to female face and short hair to male face");
     DH.HEROES.hand = [43.5, 43];
-    ok(DH.Avatar.render({ v: 4, head: "b", body: "a" }, "warrior", {}).includes("transform-origin:67.97% 67.19%"),
+    ok(DH.Avatar.render({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior", {}).includes("transform-origin:67.97% 67.19%"),
       "Heroes v4: the new weapon swings from the hand (DH.HEROES.hand)");
     DH.AvatarColor.has = (n) => (/^hero_/.test(n) && !/^hero_weapon_/.test(n)) || savedHas(n);
-    const old = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior").map((l) => l.name);
+    const old = DH.Avatar.layers({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior").map((l) => l.name);
     ok(old[old.length - 1] === "weapon_warrior_sword", "Heroes v4: with no new weapon picture yet, the old weapon is used");
     ok(JSON.stringify(DH.Avatar.layers(v3look, "warrior").map((l) => l.name)) === JSON.stringify(v3before),
       "Heroes v4: a v3 look still gives exactly the same layers");
@@ -1411,28 +1425,74 @@ suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "j
   }), "Heroes v4: index/preview/stage-lab load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
 });
 
-// ------------------------------------------------------------------ Hero creator v4 (head + body choices)
+// ------------------------------------------------------------------ Hero creator v4 (face + hair + body choices)
 suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/ui/creator.js"], (DH) => {
   const A = DH.AVATAR, H = DH.HEROES;
   const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
-  const longHead = H.long[0], shortHead = H.heads.filter((h) => H.long.indexOf(h) < 0)[0];
+  const longFace = (H.faces.filter((f) => f.gender === "f")[0] || H.faces[0]).id;
+  const shortFace = (H.faces.filter((f) => f.gender === "m")[0] || H.faces[0]).id;
   const archerBody = H.bodies.filter((b) => b.job === "archer")[0].id, warriorBody = H.bodies.filter((b) => b.job === "warrior")[0].id;
   const a = A.toV4({ v: 3, hair: "ponytail", skin: "#8d5a3b", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" } }, "archer");
-  ok(a.v === 4 && a.head === longHead && a.body === archerBody && a.skin === "#8d5a3b" && a.hairColor === "#123456" && a.main === "#2f5fb3" && a.weapons.archer === "bow",
-    "Creator v4: an old long-hair archer becomes the long-hair head on the archer body, colours and weapon kept");
+  ok(a.v === 4 && a.face === longFace && a.hair === (A.hairFor(longFace)[0] || "") && a.body === archerBody && a.skin === "#8d5a3b" && a.hairColor === "#123456" && a.main === "#2f5fb3" && a.weapons.archer === "bow",
+    "Creator v4: an old long-hair archer becomes the female face + its hair on the archer body, colours and weapon kept");
   const w = A.toV4({ skin: 2, hair: 1, hairColor: 0, outfit: 0, hat: 0 }, "warrior");
-  ok(w.v === 4 && w.head === shortHead && w.body === warriorBody && isHex(w.skin), "Creator v4: an old v1 short-hair warrior becomes a short-hair warrior hero");
-  const v4 = A.toV4({ v: 4, head: archerBody, body: warriorBody, main: "#010203" }, "mage");
-  ok(v4.head === archerBody && v4.body === warriorBody && v4.main === "#010203", "Creator v4: a v4 look stays as it is");
+  ok(w.v === 4 && w.face === shortFace && w.hair === (A.hairFor(shortFace)[0] || "") && w.body === warriorBody && isHex(w.skin),
+    "Creator v4: an old v1 short-hair warrior becomes the male face + its hair on the warrior body");
+  const v4 = A.toV4({ v: 4, face: longFace, hair: A.hairFor(longFace)[0] || "", body: warriorBody, main: "#010203" }, "mage");
+  ok(v4.face === longFace && v4.hair === (A.hairFor(longFace)[0] || "") && v4.body === warriorBody && v4.main === "#010203", "Creator v4: a v4 look stays as it is");
   const rs = [0, 1, 2, 3, 4, 5, 6, 7].map(() => A.random("archer"));
-  ok(rs.every((r) => r.v === 4 && H.heads.indexOf(r.head) >= 0 && H.bodies.some((b) => b.id === r.body) && isHex(r.main) && isHex(r.hairColor)),
+  ok(rs.every((r) => r.v === 4 && H.faces.some((f) => f.id === r.face) && (A.hairFor(r.face).length ? A.hairFor(r.face).indexOf(r.hair) >= 0 : r.hair === "") && H.bodies.some((b) => b.id === r.body) && isHex(r.main) && isHex(r.hairColor)),
     "Creator v4: random heroes (bots, plaza walkers) are new heroes");
   const rows = DH.Creator.rowsFor({ name: "x", job: "archer", look: a });
-  ok(rows.includes('data-row="head"') && rows.includes('data-row="body"') && rows.includes('data-row="hairColor"') && rows.includes('data-row="main"')
-    && rows.includes('data-f="head" data-v="' + shortHead + '"') && !rows.includes('data-row="race"') && !rows.includes('data-row="hat"'),
-    "Creator v4: rows = job, head, body, skin, hair colour, clothes colour (no tribe, hat)");
+  ok(rows.includes('data-row="face"') && rows.includes('data-row="hair"') && rows.includes('data-row="body"')
+    && rows.includes('data-row="hairColor"') && rows.includes('data-row="main"')
+    && !rows.includes('data-row="head"') && !rows.includes('data-row="race"') && !rows.includes('data-row="hat"'),
+    "Creator v4: real HEROES rows use face + hair + body (no head, tribe, hat)");
+  const savedH = DH.HEROES;
+  DH.HEROES = {
+    faces: [{ id: "m1", label: "ชาย", gender: "m" }, { id: "f1", label: "หญิง", gender: "f" }, { id: "b1", label: "โล้น", gender: "m" }],
+    hair: [{ id: "m1a", face: "m1" }, { id: "f1a", face: "f1" }, { id: "f1b", face: "f1" }],
+    bodies: [{ id: "a", job: "warrior" }]
+  };
+  try {
+    const cdF = { name: "x", job: "warrior", look: A.normalize({ v: 4, face: "f1", hair: "f1b", body: "a" }, "warrior") };
+    const htmlF = DH.Creator.rowsFor(cdF);
+    const order = ["job", "face", "hair", "body", "skin", "hairColor", "main"].map((r) => htmlF.indexOf('data-row="' + r + '"'));
+    ok(order.every((p, i) => p >= 0 && (i === 0 || p > order[i - 1])),
+      "Creator v4: rows order = job, face, hair, body, skin, hairColor, main");
+    ok(htmlF.includes("หน้า") && htmlF.includes("ทรงผม") && htmlF.includes("ชาย") && htmlF.includes("หญิง") && htmlF.includes("โล้น")
+      && htmlF.includes('data-f="hair" data-v="f1a"') && htmlF.includes('data-f="hair" data-v="f1b"')
+      && !htmlF.includes('data-f="hair" data-v="m1a"') && !htmlF.includes("หัวโล้น"),
+      "Creator v4: f1 shows face labels + its 2 hairstyles only");
+    const htmlB = DH.Creator.rowsFor({ name: "x", job: "warrior", look: A.normalize({ v: 4, face: "b1", body: "a" }, "warrior") });
+    ok(htmlB.includes("หัวโล้น") && htmlB.includes('data-f="hair" data-v=""') && !htmlB.includes('data-f="hair" data-v="f1a"'),
+      "Creator v4: a face with no hairstyles shows one หัวโล้น card");
+    DH.Creator.pick(cdF, "face", "m1");
+    ok(cdF.look.face === "m1" && cdF.look.hair === "m1a", "Creator v4: picking a face resets hair to that face's first hairstyle");
+    DH.Creator.pick(cdF, "face", "b1");
+    ok(cdF.look.face === "b1" && cdF.look.hair === "", "Creator v4: picking a bald face resets hair to \"\"");
+  } finally { DH.HEROES = savedH; }
+  // owner 2026-12-07: a student uniform belongs to one gender: the boy face sees only the boy uniform, the girl only the girl's
+  const savedG = DH.HEROES;
+  DH.HEROES = {
+    faces: [{ id: "m1", label: "ชาย", gender: "m" }, { id: "f1", label: "หญิง", gender: "f" }],
+    hair: [{ id: "m1a", face: "m1" }, { id: "f1a", face: "f1" }],
+    bodies: [{ id: "a", job: "warrior" }, { id: "sm", job: "", gender: "m" }, { id: "sf", job: "", gender: "f" }]
+  };
+  try {
+    ok(A.bodiesFor("m1").join() === "a,sm" && A.bodiesFor("f1").join() === "a,sf", "Creator v4: bodiesFor keeps the face's own uniform only");
+    ok(A.normalize({ v: 4, face: "m1", body: "sf" }, "warrior").body === "a" && A.normalize({ v: 4, face: "f1", body: "sf" }, "warrior").body === "sf",
+      "Creator v4: a girl's uniform on a boy face falls back to a body he can wear");
+    const htmlM = DH.Creator.rowsFor({ name: "x", job: "warrior", look: A.normalize({ v: 4, face: "m1", body: "sm" }, "warrior") });
+    ok(htmlM.includes('data-f="body" data-v="sm"') && !htmlM.includes('data-f="body" data-v="sf"'), "Creator v4: the boy face lists only the boy uniform");
+    const cdS = { name: "x", job: "warrior", look: A.normalize({ v: 4, face: "f1", body: "sf" }, "warrior") };
+    DH.Creator.pick(cdS, "face", "m1");
+    ok(cdS.look.body === "a", "Creator v4: switching to the boy face takes off the girl's uniform");
+    ok(Array.from({ length: 40 }, () => A.random("warrior")).every((r) => A.bodiesFor(r.face).indexOf(r.body) >= 0),
+      "Creator v4: random heroes wear a body of their own face's gender");
+  } finally { DH.HEROES = savedG; }
   const saved = DH.HEROES;
-  DH.HEROES = { heads: [], bodies: [], long: [] };
+  DH.HEROES = { faces: [], hair: [], bodies: [] };
   try {
     ok(A.random("archer").v === 3 && A.toV4({ v: 3, hair: "long" }, "archer").v === 3,
       "Creator v4: with no hero pictures, random and toV4 stay on the old heroes");

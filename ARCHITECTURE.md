@@ -32,7 +32,7 @@
 | HUD strip, monster rig HTML, HP panel, damage target line (ส่วนที่ใช้ร่วมกันหลายฉาก) | `js/ui/screens/common.js` | — |
 | Character creator tabs (หน้าสร้างตัวละคร) | `js/ui/creator.js`, `css/creator.css` | — |
 | Creator options: names, order, unlocks (รายการผม/ชุด/อาวุธ) | `js/data/avatar-catalog.js` | — |
-| New heroes from Gemini (ตัวละครแบบใหม่) | `art/heroes/` + `tools/heroes/build_heroes.py` (guide: `docs/art/hero-requests.md`) | `python tools/heroes/build_heroes.py --preview` |
+| New heroes from Gemini (ตัวละครแบบใหม่) | `art/heroes/` (`faces/`, `hair/`, `heroes.json`) + `tools/heroes/build_heroes.py` (guide: `docs/art/hero-requests.md`) | `python tools/heroes/build_heroes.py --preview` |
 | Draw a new hairstyle (วาดทรงผมใหม่) | `tools/avatar/shapes/hair.py` | regenerate, add id to `avatar-catalog.js` |
 | Draw a new outfit (วาดชุดใหม่) | `tools/avatar/shapes/outfits.py` (+ `OUTFITS` at the bottom) | regenerate, add id to `avatar-catalog.js` |
 | Draw a new weapon (วาดอาวุธใหม่) | `tools/avatar/shapes/weapons.py` | regenerate, add id to `avatar-catalog.js` |

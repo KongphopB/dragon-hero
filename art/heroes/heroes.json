@@ -1,4 +1,28 @@
-{"heroes": [
-  {"id": "boy_spiky", "file": "boy_spiky.png", "job": "warrior", "neck": null, "colors": {"trim": []}},
-  {"id": "girl_ponytail", "file": "girl_ponytail.png", "job": "archer", "long_hair": true, "neck": 345, "colors": {"main": [[107, 141, 76]], "trim": []}}
-]}
+{
+  "faces": [
+    {"id": "boy", "file": "faces/boy.png", "label": "ชาย", "gender": "m"},
+    {"id": "girl", "file": "faces/girl.png", "label": "หญิง", "gender": "f"}
+  ],
+  "hair": [
+    {"id": "boy_short", "face": "boy", "file": "hair/boy_short.png"},
+    {"id": "boy_spiky", "face": "boy", "file": "hair/boy_spiky.png"},
+    {"id": "boy_messy", "face": "boy", "file": "hair/boy_messy.png"},
+    {"id": "boy_side", "face": "boy", "file": "hair/boy_side.png"},
+    {"id": "boy_band", "face": "boy", "file": "hair/boy_band.png", "colors": {"fixed": [[156, 29, 39]]}},
+    {"id": "girl_long", "face": "girl", "file": "hair/girl_long.png"},
+    {"id": "girl_ponytail", "face": "girl", "file": "hair/girl_ponytail.png"},
+    {"id": "girl_bob", "face": "girl", "file": "hair/girl_bob.png"},
+    {"id": "girl_bun", "face": "girl", "file": "hair/girl_bun.png"},
+    {"id": "girl_braid", "face": "girl", "file": "hair/girl_braid.png"},
+    {"id": "girl_twintails", "face": "girl", "file": "hair/girl_twintails.png"}
+  ],
+  "bodies": [
+    {"id": "warrior_tunic", "file": "bodies/warrior_tunic.png", "job": "warrior"},
+    {"id": "knight_armor", "file": "bodies/knight_armor.png", "job": "knight"},
+    {"id": "archer_ranger", "file": "bodies/archer_ranger.png", "job": "archer"},
+    {"id": "mage_robe", "file": "bodies/mage_robe.png", "job": "mage"},
+    {"id": "priest_vestment", "file": "bodies/priest_vestment.png", "job": "priest"},
+    {"id": "boy_student", "file": "bodies/boy_student.png", "job": "", "gender": "m", "colors": {"main": [], "trim": []}},
+    {"id": "girl_student", "file": "bodies/girl_student.png", "job": "", "gender": "f", "colors": {"trim": [], "skin": [[245, 179, 140], [214, 159, 133], [192, 127, 104], [144, 107, 106], [129, 80, 76]]}}
+  ]
+}

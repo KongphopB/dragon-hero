@@ -14,6 +14,14 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T63 — Hero faces and hairstyles as separate pieces — DONE — 2026-12-07
+- Changed: `tools/heroes/build_heroes.py`, `tools/heroes/test_build_heroes.py`, `art/heroes/heroes.json`, `js/data/hero-sprites.js`, `js/data/avatar-catalog.js`, `js/ui/avatar.js`, `js/ui/creator.js`, `server/rooms.js`, `tests/lab.test.js`, `server/test.js`, `docs/art/hero-requests.md`, `ARCHITECTURE.md`, stamped HTML files, `handoff/{TASKS,UPDATES}.md`
+- Tests: `python -m unittest tools/heroes/test_build_heroes.py` → 32 OK; `npm test` → all passed ×3 (server + lab + mastery); `build_heroes.py --preview` → 2 faces, 2 hair, 2 bodies; stamp: 4 files updated, 2 pre-existing warnings (`js/*/quest-days.js`)
+- Checked: n/a (browser check skipped per T63; owner to test creator/classroom at STOP)
+- Decisions: hair 1-px outline step expands 4-connected from non-dark hair pixels only (avoids chaining from bangs down into pupils); combined front+back hair passed to `to_keys` so back hair shares the same colour ramp; added `DH.Creator.pick` to unit-test face-switch hair reset; escaped literal `0x08` in pre-existing `tests/lab.test.js` regex `lyr-head\b`
+- Questions for lead: none
+- Commit: not committed (`git status` had 12 pre-existing untracked files under `assets/bg/` and `tools/heroes/` at task start)
+
 ### T62 — Game profile picture / icon (logo polish) — DONE — 2026-12-06
 - Changed: `assets/brand/share-1200x630.png`, `handoff/UPDATES.md`
 - Tests: npm test → all passed (server + lab + mastery); stamp: 0 stamp changes, 2 pre-existing warnings (`js/*/quest-days.js`)

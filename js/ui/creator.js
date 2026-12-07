@@ -2,7 +2,7 @@
   var DH = global.DH = global.DH || {};
 
   // Character creator: one big preview over the town square (info panel on the right), the name box under it,
-  // then one horizontal card carousel per choice. New heroes (Look v4, art/heroes): job, head, body, skin,
+  // then one horizontal card carousel per choice. New heroes (Look v4, art/heroes): job, face, hair, body, skin,
   // hair and clothes colour; an old saved look is turned into a new hero when the creator opens (DH.AVATAR.toV4).
   // Without hero pictures it falls back to the old six choices: tribe, play style, outfit, eyes, hat, skin.
   var st = { back: false, demoTimer: null, shuffleTimer: null, history: [], scroll: {} };
@@ -157,15 +157,24 @@
 
   function rowSkin() { return rowColor("skin", "สีผิว", (DH.AVATAR_PALETTES || {}).skin); }
 
-  // ---------------------------------------------------------------- new heroes (v4): head + body pieces
-  function rowHead() {
-    return carousel("head", "ทรงผม", DH.HEROES.heads.map(function (h, i) {
-      return thumb("head", h, lookWith({ head: h }), "crop-head", "แบบ " + (i + 1));
+  // ---------------------------------------------------------------- new heroes (v4): face + hair + body pieces
+  function rowFace() {
+    return carousel("face", "หน้า", DH.HEROES.faces.map(function (f) {
+      return thumb("face", f.id, lookWith({ face: f.id, hair: DH.AVATAR.hairFor(f.id)[0] || "" }), "crop-head", f.label || f.id);
     }));
   }
 
+  function rowHair() {
+    var list = DH.AVATAR.hairFor(charDraft().look.face);
+    var cards = list.length ? list.map(function (h, i) {
+      return thumb("hair", h, lookWith({ hair: h }), "crop-head", "แบบ " + (i + 1));
+    }) : [thumb("hair", "", lookWith({ hair: "" }), "crop-head", "หัวโล้น")];
+    return carousel("hair", "ทรงผม", cards);
+  }
+
   function rowBody() {
-    return carousel("body", "ชุด", DH.HEROES.bodies.map(function (b, i) {
+    var wearable = DH.AVATAR.bodiesFor(charDraft().look.face);
+    return carousel("body", "ชุด", DH.HEROES.bodies.filter(function (b) { return wearable.indexOf(b.id) >= 0; }).map(function (b, i) {
       var jb = DH.JOBS && DH.JOBS[b.job];
       return thumb("body", b.id, lookWith({ body: b.id }), "crop-body", (jb ? jb.icon + " " : "") + "ชุด " + (i + 1));
     }));
@@ -174,7 +183,7 @@
   function rowsHtml() {
     var P = DH.AVATAR_PALETTES || {};
     if (charDraft().look.v === 4) {
-      return rowJob() + rowHead() + rowBody() + rowSkin() + rowColor("hairColor", "สีผม", P.hair) + rowColor("main", "สีเสื้อ", P.cloth);
+      return rowJob() + rowFace() + rowHair() + rowBody() + rowSkin() + rowColor("hairColor", "สีผม", P.hair) + rowColor("main", "สีเสื้อ", P.cloth);
     }
     return rowRace() + rowJob() + rowOutfit() + rowEyes() + rowHat() + rowSkin();
   }
@@ -347,10 +356,19 @@
     cd.look = A.normalize(L, cd.job);
   }
 
-  function applyChoice(field, raw) {
-    var cd = charDraft();
+  function applyChoice(field, raw, target) {
+    var cd = target || charDraft();
     var L = cd.look;
     var A = DH.AVATAR;
+    if (field === "face") {
+      L.face = raw;
+      L.hair = A.hairFor(raw)[0] || "";
+      var wear = A.bodiesFor(raw);
+      if (wear.indexOf(L.body) < 0) {   // the other gender's uniform comes off: the job's own body instead
+        L.body = (DH.HEROES.bodies.filter(function (b) { return b.job === cd.job && wear.indexOf(b.id) >= 0; })[0] || {}).id || wear[0] || "";
+      }
+      return;
+    }
     if (field === "race") {
       var r = A.races.filter(function (x) { return x.id === raw; })[0];
       var rv = L.race !== raw ? (r && r.variants ? r.variants[0].id : "") : L.raceVar;
@@ -531,5 +549,5 @@
     try { return rowsHtml(); } finally { opt = keep; }
   }
 
-  DH.Creator = { render: render, randomizeColorsOnly: randomizeColorsOnly, rowsFor: rowsFor };
+  DH.Creator = { render: render, randomizeColorsOnly: randomizeColorsOnly, rowsFor: rowsFor, pick: function (cd, f, v) { applyChoice(f, v, cd); return cd.look; } };
 })(window);

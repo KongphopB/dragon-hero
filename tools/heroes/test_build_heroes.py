@@ -44,6 +44,52 @@ def figure(scale=1.0, dx=0, ponytail=False):
     return im
 
 
+def _shift_jitter(im, dx=0, jitter=0):
+    if not dx and not jitter:
+        return im
+    out = Image.new("RGBA", im.size)
+    sp, dp = im.load(), out.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            nx = x + dx
+            if 0 <= nx < im.width and sp[x, y][3]:
+                r, g, b, a = sp[x, y]
+                dp[nx, y] = (min(255, r + jitter), min(255, g + jitter), min(255, b + jitter), a)
+    return out
+
+
+def bald(dx=0, jitter=0):
+    """64x64 normalised-style hero: skin head rows 8-26 with two dark pupils at rows 18-19, red body rows 27-58."""
+    im = Image.new("RGBA", (64, 64))
+    d = ImageDraw.Draw(im)
+    d.rectangle([21, 7, 42, 26], fill=SKIN + (255,), outline=BLACK + (255,))
+    d.rectangle([27, 18, 27, 19], fill=BLACK + (255,))
+    d.rectangle([36, 18, 36, 19], fill=BLACK + (255,))
+    d.rectangle([21, 27, 42, 46], fill=RED + (255,), outline=BLACK + (255,))
+    d.rectangle([22, 47, 29, 58], fill=LEGS + (255,))
+    d.rectangle([34, 47, 41, 58], fill=LEGS + (255,))
+    return _shift_jitter(im, dx, jitter)
+
+
+def with_hair(dx=0, jitter=0):
+    """Same hero as bald() with a brown cap (rows 4-14, outlined) and a brown tail (x 44-47, rows 14-45)."""
+    im = bald()
+    d = ImageDraw.Draw(im)
+    d.rectangle([20, 4, 43, 14], fill=HAIR + (255,), outline=BLACK + (255,))
+    d.rectangle([44, 14, 47, 45], fill=HAIR + (255,))
+    return _shift_jitter(im, dx, jitter)
+
+
+def with_hair_pic():
+    """Tall magenta-background picture matching figure(), with a contrasting blue cap and tail."""
+    im = figure()
+    d = ImageDraw.Draw(im)
+    blue = (60, 120, 200)
+    d.rectangle([110, 20, 290, 96], fill=blue, outline=BLACK, width=10)
+    d.rectangle([85, 80, 128, 450], fill=blue)
+    return im
+
+
 def opaque_rows(im):
     a = im.getchannel("A")
     return [y for y in range(im.height) if any(a.getpixel((x, y)) for x in range(im.width))]
@@ -234,7 +280,7 @@ class HeroBuilderTest(unittest.TestCase):
     def test_build_writes_weapons(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
-            (t / "heroes.json").write_text('{"heroes": []}', encoding="utf-8")
+            (t / "heroes.json").write_text('{"faces": [], "hair": [], "bodies": []}', encoding="utf-8")
             (t / "weapons").mkdir()
             im = Image.new("RGB", (100, 400), MAGENTA)
             ImageDraw.Draw(im).rectangle([45, 20, 55, 380], fill=(150, 100, 60))
@@ -317,26 +363,235 @@ class HeroBuilderTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             figure().save(t / "a.png")
-            figure(0.8, 20).save(t / "b.png")
-            (t / "heroes.json").write_text(json.dumps({"heroes": [
-                {"id": "a", "file": "a.png", "job": "warrior"},
-                {"id": "b", "file": "b.png", "job": "archer", "long_hair": True}]}), encoding="utf-8")
+            figure(ponytail=True).save(t / "b.png")
+            with_hair_pic().save(t / "h1.png")
+            (t / "heroes.json").write_text(json.dumps({
+                "faces": [
+                    {"id": "a", "file": "a.png", "label": "ชาย", "gender": "m"},
+                    {"id": "b", "file": "b.png", "label": "หญิง", "gender": "f", "neck": 229},
+                ],
+                "hair": [
+                    {"id": "b_own", "face": "b"},
+                    {"id": "a_h1", "face": "a", "file": "h1.png"},
+                ],
+                "bodies": [
+                    {"id": "a", "file": "a.png", "job": "warrior"},
+                    {"id": "b", "file": "b.png", "job": "archer", "neck": 229},
+                ],
+            }), encoding="utf-8")
             out = t / "hero-sprites.js"
             BH.build(t, out, t / "preview.png")
             js = out.read_text(encoding="utf-8")
-            for name in ("hero_head_a", "hero_body_b", "hero_shadow", "window.DH.HEROES"):
+            for name in ("hero_face_a", "hero_face_b", "hero_hairb_b_own", "hero_hairf_a_h1", "hero_hairb_a_h1",
+                         "hero_body_b", "hero_shadow", "window.DH.HEROES"):
                 self.assertIn(name, js)
-            self.assertIn('"long": ["b"]', js)                       # long-hair heads (old long hairstyles map here)
             self.assertTrue((t / "preview.png").exists())
 
     def test_build_with_no_heroes(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
-            (t / "heroes.json").write_text('{"heroes": []}', encoding="utf-8")
+            (t / "heroes.json").write_text('{"faces": [], "hair": [], "bodies": []}', encoding="utf-8")
             BH.build(t, t / "h.js", None)
             js = (t / "h.js").read_text(encoding="utf-8")
-            self.assertIn('"heads": []', js)
+            self.assertIn('"faces": []', js)
             self.assertIn("hero_shadow", js)
+
+    def test_hair_aligned_to_base(self):
+        self.assertEqual(BH.align(bald(), with_hair(dx=1)), (-1, 0))
+
+    def test_face_stays_out_of_hair(self):
+        front, _ = BH.hair_layers(bald(), with_hair())
+        for y in range(5, 14):
+            for x in range(21, 43):
+                self.assertTrue(front.getpixel((x, y))[3], (x, y))
+        for y in range(15, 27):
+            for x in range(22, 42):
+                self.assertEqual(front.getpixel((x, y))[3], 0, (x, y))
+
+    def test_redrawn_face_bits_stay_out_of_hair(self):
+        # Gemini redraws the face too: a brow 1 px off touches the bangs but is no hair (it would turn hair-coloured)
+        brow = (150, 110, 120)
+        base, pic = bald(), with_hair()
+        base.putpixel((28, 15), brow + (255,))
+        pic.putpixel((29, 15), brow + (255,))
+        front, _ = BH.hair_layers(base, pic)
+        self.assertEqual(front.getpixel((29, 15))[3], 0)
+        self.assertTrue(front.getpixel((29, 14))[3])                 # the bangs right above stay
+
+    def test_holes_inside_the_hair_are_filled(self):
+        # hair the same colour as the bald head under it (its brown outline) is still hair when hair surrounds it
+        base, pic = bald(), with_hair()
+        base.putpixel((30, 9), HAIR + (255,))
+        front, _ = BH.hair_layers(base, pic)
+        self.assertTrue(front.getpixel((30, 9))[3])
+        self.assertEqual(front.getpixel((30, 20))[3], 0)               # the open face below stays out
+
+    def test_light_hair_edge_close_to_the_scalp_is_hair(self):
+        # light hair differs from the scalp under it by less than DIFF: a hair-coloured pixel next to the hair is hair
+        base, pic = bald(), with_hair()
+        base.putpixel((30, 15), (150, 110, 70, 255))
+        pic.putpixel((30, 15), HAIR + (255,))
+        front, _ = BH.hair_layers(base, pic)
+        self.assertTrue(front.getpixel((30, 15))[3])
+
+    def test_face_redrawn_two_px_off_stays_out_of_hair(self):
+        mouth = (120, 60, 70)
+        base, pic = bald(), with_hair()
+        for x in range(26, 32):
+            base.putpixel((x, 17), mouth + (255,))
+            pic.putpixel((x + 2, 15), mouth + (255,))              # moved 2 px, touching the bangs
+        front, _ = BH.hair_layers(base, pic)
+        self.assertEqual([x for x in range(28, 34) if front.getpixel((x, 15))[3]], [])
+
+    def test_tail_goes_behind(self):
+        front, back = BH.hair_layers(bald(), with_hair())
+        for y in range(27, 46):
+            for x in range(44, 48):
+                self.assertTrue(back.getpixel((x, y))[3], (x, y))
+                self.assertEqual(front.getpixel((x, y))[3], 0, (x, y))
+
+    def test_jitter_is_not_hair(self):
+        front, back = BH.hair_layers(bald(), with_hair(jitter=20))
+        for layer in (front, back):
+            reds = [p for p in layer.getdata() if p[3] and p[0] > 150 and p[1] < 90]
+            self.assertEqual(reds, [])
+
+    def test_build_faces_hair_bodies(self):
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "faces").mkdir()
+            (t / "hair").mkdir()
+            figure(ponytail=True).save(t / "faces" / "f1.png")
+            with_hair_pic().save(t / "hair" / "h_file.png")
+            figure().save(t / "body1.png")
+            (t / "heroes.json").write_text(json.dumps({
+                "faces": [{"id": "f1", "file": "faces/f1.png", "label": "หญิง", "gender": "f", "neck": 229}],
+                "hair": [
+                    {"id": "f1_own", "face": "f1"},
+                    {"id": "f1_alt", "face": "f1", "file": "hair/h_file.png", "neck": 229},
+                ],
+                "bodies": [{"id": "b1", "file": "body1.png", "job": "warrior"},
+                           {"id": "b2", "file": "body1.png", "job": "", "gender": "f"}],
+            }), encoding="utf-8")
+            out = t / "h.js"
+            BH.build(t, out, t / "preview.png")
+            js = out.read_text(encoding="utf-8")
+            self.assertIn('{"id": "b2", "job": "", "gender": "f"}', js)     # a uniform for one gender only
+            self.assertIn('{"id": "b1", "job": "warrior"}', js)
+            for k in ("hero_face_f1", "hero_hairb_f1_own", "hero_hairf_f1_alt", "hero_hairb_f1_alt", "hero_body_b1"):
+                self.assertIn(k, js)
+            for k in ('"faces"', '"hair"', '"bodies"'):
+                self.assertIn(k, js)
+            self.assertTrue((t / "preview.png").exists())
+
+    def test_near_same_skin_shades_share_a_level(self):
+        # the palette keeps several almost equal skin colours on a big bald scalp: they must not become 3 levels
+        face, shades = (252, 190, 147), [(252, 190, 147), (250, 191, 148), (251, 190, 148), (250, 188, 147)]
+        im = Image.new("RGBA", (64, 64))
+        px = im.load()
+        for y in range(6, 27):
+            for x in range(20, 44):
+                px[x, y] = shades[(x + 2 * y) % 4] + (255,)
+        for y in range(6, 27):
+            px[19, y] = px[44, y] = (182, 129, 110, 255)            # shaded edge
+        k = BH.to_keys(im, "head", {"hair": []}, face).load()
+        self.assertEqual(len({k[x, y] for y in range(6, 27) for x in range(20, 44)}), 1)
+        self.assertNotEqual(k[19, 10], k[30, 10])
+
+    def _layer(self, colors):
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        for i, c in enumerate(colors):
+            d.rectangle([20 + 4 * i, 6, 23 + 4 * i, 14], fill=c + (255,))
+        d.rectangle([18, 5, 19, 14], fill=(30, 10, 30, 255))          # outline
+        return im
+
+    def test_hair_layer_is_all_hair(self):
+        # every shade of a hairstyle picture recolours, even the dull browns far from the main hair colour
+        face = (252, 190, 147)
+        k = BH.key_hair(self._layer([(141, 71, 36), (141, 71, 36), (129, 88, 80), (79, 40, 36)]), None, face, {}).load()
+        hair_keys = {tuple(c) for c in KEYS6["hair"]}
+        for x in (21, 29, 33):
+            self.assertIn(k[x, 10][:3], hair_keys)
+        self.assertEqual(k[18, 10][:3], (30, 10, 30))                  # the outline stays
+
+    def test_hair_colour_is_the_middle_shade(self):
+        # a picture with a big highlight: the player's colour goes on the middle shade (by pixel count), so the
+        # hair does not come out paler than the colour the player picked
+        face = (252, 190, 147)
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([20, 4, 43, 9], fill=(200, 150, 90, 255))        # highlight: the most common shade (144 px)
+        d.rectangle([20, 10, 43, 13], fill=(150, 100, 50, 255))      # mid (96 px)
+        d.rectangle([20, 14, 43, 17], fill=(110, 70, 35, 255))       # shadow (96 px)
+        k = BH.key_hair(im, None, face, {}).load()
+        self.assertEqual(k[30, 11][:3], tuple(KEYS6["hair"][2]))
+        self.assertEqual(k[30, 5][:3], tuple(KEYS6["hair"][1]))
+
+    def test_hair_layer_fixed_colours_stay(self):
+        face = (252, 190, 147)
+        k = BH.key_hair(self._layer([(141, 71, 36), (141, 71, 36), (156, 29, 39), (123, 21, 36)]),
+                        {"fixed": [[156, 29, 39]]}, face, {}).load()
+        self.assertEqual(k[29, 10][:3], (156, 29, 39))                 # a red headband keeps its colour
+        self.assertEqual(k[33, 10][:3], (123, 21, 36))
+        self.assertIn(k[21, 10][:3], {tuple(c) for c in KEYS6["hair"]})
+
+    def test_hair_layer_skin_shading_follows_the_skin(self):
+        face, shade = (252, 190, 147), (189, 138, 119)
+        skin_lv = {(252, 190, 147): 2, (232, 173, 139): 3, (182, 129, 110): 4}
+        k = BH.key_hair(self._layer([(141, 71, 36), (141, 71, 36), shade]), None, face, skin_lv).load()
+        self.assertEqual(k[31, 10][:3], tuple(KEYS6["skin"][4]))       # at the edge, where the face shows: nearest face shade
+
+    def test_light_strand_inside_the_hair_stays_hair(self):
+        # a highlight of skin-like colour with hair all around is hair, not a hole showing skin
+        face, hl = (252, 190, 147), (189, 138, 119)
+        im = Image.new("RGBA", (64, 64))
+        ImageDraw.Draw(im).rectangle([20, 4, 40, 14], fill=(141, 71, 36, 255))
+        im.putpixel((30, 9), hl + (255,))
+        k = BH.key_hair(im, None, face, {(252, 190, 147): 2, (182, 129, 110): 4}).load()
+        self.assertIn(k[30, 9][:3], {tuple(c) for c in KEYS6["hair"]})
+
+    def test_blond_hair_layer_stays_hair(self):
+        face, blond = (252, 190, 147), (245, 211, 108)
+        k = BH.key_hair(self._layer([blond, blond, (225, 187, 99)]), None, face, {(252, 190, 147): 2}).load()
+        self.assertIn(k[21, 10][:3], {tuple(c) for c in KEYS6["hair"]})
+
+    def test_body_skin_level_follows_the_face(self):
+        # arms of the face's colour are level 2 even when darker arm shading has more pixels in the body piece
+        face = (250, 185, 144)
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([14, 30, 17, 44], fill=(214, 159, 133, 255))      # shaded arm: 60 px
+        d.rectangle([18, 30, 19, 44], fill=face + (255,))              # lit arm: 30 px
+        d.rectangle([24, 30, 40, 44], fill=(60, 90, 200, 255))         # shirt
+        k = BH.to_keys(im, "body", {"trim": []}, face).load()
+        self.assertEqual(k[18, 35][:3], tuple(KEYS6["skin"][2]))
+
+    def test_hair_and_bodies_use_the_face_neck(self):
+        # Gemini keeps the hero in place across pictures, but long hair fools the neck guess: hair pictures use
+        # their face's neck and bodies the first face's neck, unless their own entry sets one.
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            (t / "faces").mkdir()
+            (t / "hair").mkdir()
+            figure().save(t / "faces" / "f1.png")
+            with_hair_pic().save(t / "hair" / "h1.png")
+            figure().save(t / "body1.png")
+            figure().save(t / "body2.png")
+            (t / "heroes.json").write_text(json.dumps({
+                "faces": [{"id": "f1", "file": "faces/f1.png", "gender": "m"}],
+                "hair": [{"id": "h1", "face": "f1", "file": "hair/h1.png"}],
+                "bodies": [{"id": "b1", "file": "body1.png", "job": "warrior"},
+                           {"id": "b2", "file": "body2.png", "job": "mage", "neck": 200}],
+            }), encoding="utf-8")
+            calls, real = [], BH.normalise
+            BH.normalise = lambda im, neck=None: calls.append(neck) or real(im, neck)
+            try:
+                BH.build(t, t / "h.js")
+            finally:
+                BH.normalise = real
+            face_neck = BH.find_neck(BH.key_out(figure()))
+            self.assertEqual(calls, [None, face_neck, face_neck, 200])
 
 
 if __name__ == "__main__":

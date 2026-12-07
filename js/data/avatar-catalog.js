@@ -313,14 +313,23 @@ window.DH.AVATAR.normalize = function (look, job) {
 
   look = look || {};
   if (look.v === 4) {
-    // Hero redesign: one head + one body piece from js/data/hero-sprites.js (DH.HEROES).
-    var H = window.DH.HEROES || { heads: [], bodies: [] };
-    var heads = H.heads || [], bodies = (H.bodies || []).map(function (b) { return b.id; });
+    // Hero redesign: face + hair + body pieces from js/data/hero-sprites.js (DH.HEROES).
+    var H = window.DH.HEROES || { faces: [], hair: [], bodies: [] };
+    var faces = (H.faces || []).map(function (f) { return f.id; });
+    var bodies = (H.bodies || []).map(function (b) { return b.id; });
     var pick = function (v, list) { return list.indexOf(v) >= 0 ? v : (list[0] || String(v || "")); };
+    var face = pick(look.face, faces);
+    var hairs = A.hairFor(face);
+    var hair = hairs.indexOf(look.hair) >= 0 ? look.hair : (hairs[0] || "");
+    // a body made for one gender (student uniforms) only on a face of that gender
+    var wearable = A.bodiesFor(face);
+    var body = wearable.indexOf(look.body) >= 0 ? look.body
+      : ((H.bodies || []).filter(function (b) { return b.job === job && wearable.indexOf(b.id) >= 0; })[0] || {}).id || wearable[0] || pick(look.body, bodies);
     return {
       v: 4,
-      head: pick(look.head, heads),
-      body: pick(look.body, bodies),
+      face: face,
+      hair: hair,
+      body: body,
       skin: A.cleanHex(look.skin, dSkin, P.skin),
       hairColor: A.cleanHex(look.hairColor, dHair, P.hair),
       eyeColor: A.cleanHex(look.eyeColor, dEye, P.eye),
@@ -441,22 +450,35 @@ window.DH.AVATAR.normalize = function (look, job) {
   };
 };
 
-// Old looks (v1-v3) -> a new v4 hero (head + body). Only the creator does this, so NPCs keep their old looks.
-// Long hairstyles take a head marked long_hair in art/heroes/heroes.json; the body is the first one of the job.
+// Old looks (v1-v3) -> a new v4 hero (face + hair + body). Only the creator does this, so NPCs keep their old looks.
+// Long hairstyles take the first female face; others take the first male face; the body is the first one of the job.
 window.DH.AVATAR.LONG_HAIR = ["long", "ponytail", "twintails", "bun", "braid", "wavy", "hime", "drills"];
+window.DH.AVATAR.hairFor = function (face) {
+  var H = window.DH.HEROES;
+  return (H && H.hair || []).filter(function (h) { return h.face === face; }).map(function (h) { return h.id; });
+};
+// Bodies a face can wear: all bodies except those made for the other gender (heroes.json "gender": "m" | "f").
+window.DH.AVATAR.bodiesFor = function (face) {
+  var H = window.DH.HEROES || {};
+  var f = (H.faces || []).filter(function (x) { return x.id === face; })[0];
+  return (H.bodies || []).filter(function (b) { return !b.gender || !f || !f.gender || b.gender === f.gender; })
+    .map(function (b) { return b.id; });
+};
 window.DH.AVATAR.hasHeroes = function () {
   var H = window.DH.HEROES;
-  return !!(H && H.heads && H.heads.length && H.bodies && H.bodies.length);
+  return !!(H && H.faces && H.faces.length && H.bodies && H.bodies.length);
 };
 window.DH.AVATAR.toV4 = function (look, job) {
   var A = window.DH.AVATAR, H = window.DH.HEROES;
   look = look || {};
   if (look.v === 4 || !A.hasHeroes()) return A.normalize(look, job);
   var old = A.normalize(look, job);
-  var shortHeads = H.heads.filter(function (h) { return (H.long || []).indexOf(h) < 0; });
-  var head = A.LONG_HAIR.indexOf(old.hair) >= 0 && H.long && H.long.length ? H.long[0] : (shortHeads[0] || H.heads[0]);
+  var byGender = function (g) { return H.faces.filter(function (f) { return f.gender === g; })[0]; };
+  var want = A.LONG_HAIR.indexOf(old.hair) >= 0 ? byGender("f") : byGender("m");
+  var face = (want || H.faces[0]).id;
+  var hair = A.hairFor(face)[0] || "";
   var body = (H.bodies.filter(function (b) { return b.job === job; })[0] || H.bodies[0]).id;
-  return A.normalize({ v: 4, head: head, body: body, skin: old.skin, hairColor: old.hairColor, eyeColor: old.eyeColor,
+  return A.normalize({ v: 4, face: face, hair: hair, body: body, skin: old.skin, hairColor: old.hairColor, eyeColor: old.eyeColor,
     main: old.main, trim: old.trim, weapons: old.weapons }, job);
 };
 
@@ -468,8 +490,9 @@ window.DH.AVATAR.random = function (job, isUnlocked) {
     var H = window.DH.HEROES, pal = function (list, fb) { return A.palHex(list, Math.floor(Math.random() * (list ? list.length : 1)), fb); };
     var wp = {};
     if (A.weapons[job]) wp[job] = pick(A.weapons[job]).id;
-    var own = H.bodies.filter(function (b) { return b.job === job; });
-    return A.normalize({ v: 4, head: pick(H.heads), body: (own.length && Math.random() < 0.7 ? pick(own) : pick(H.bodies)).id,
+    var face = pick(H.faces).id, hairs = A.hairFor(face), wearable = A.bodiesFor(face);
+    var own = H.bodies.filter(function (b) { return b.job === job && wearable.indexOf(b.id) >= 0; }).map(function (b) { return b.id; });
+    return A.normalize({ v: 4, face: face, hair: hairs.length ? pick(hairs) : "", body: own.length && Math.random() < 0.7 ? pick(own) : pick(wearable),
       skin: pal(P.skin, "#fde2c8"), hairColor: pal(P.hair, "#2c344a"), main: pal(P.cloth, "#d62c2c"), trim: pal(P.cloth, "#e6b333"),
       weapons: wp }, job);
   }

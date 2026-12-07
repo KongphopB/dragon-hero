@@ -113,7 +113,7 @@
     return (h[0] / 64 * 100).toFixed(2) + "% " + (h[1] / 64 * 100).toFixed(2) + "%";
   }
 
-  // v4 heroes (head + body pieces): shadow, [old weapon back], body, head, weapon. No walk frames or blink yet.
+  // v4 heroes (face + hair + body pieces): shadow, hair back, [old weapon back], body, face, hair front, weapon. No walk frames or blink yet.
   function heroLayers(look, job) {
     var hw = heroWeaponKey(look, job), wKey = hw || weaponKey(look, job), L = [];
     function add(name, cls, extra) {
@@ -121,10 +121,12 @@
       L.push(Object.assign({ name: name, cls: cls }, extra || {}));
     }
     add("hero_shadow", "lyr-shadow");
+    if (look.hair) add("hero_hairb_" + look.hair, "px-bob lyr-hhead");
     if (!hw) add(wKey + "_back", "px-bob lyr-torso");
     // own idle classes (css/anim-hero.css): the one-piece body breathes from the feet up, so the feet stay planted
     add("hero_body_" + look.body, "px-bob lyr-hbody");
-    add("hero_head_" + look.head, "px-bob lyr-hhead");
+    add("hero_face_" + look.face, "px-bob lyr-hhead");
+    if (look.hair) add("hero_hairf_" + look.hair, "px-bob lyr-hhead");
     add(wKey, "px-bob lyr-weapon", { weapon: true });
     return L;
   }

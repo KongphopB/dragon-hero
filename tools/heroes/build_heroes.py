@@ -1,22 +1,14 @@
 """
-Hero builder: turns the owner's Gemini pictures (art/heroes/) into recolourable head and body sprites.
-
-One picture = one whole hero, front view, on flat magenta. The tool keys out the background, scales the figure
-onto the 64x64 hero grid (neck on row 27, feet on row 58, neck centred on x 32), cuts down to a small palette,
-splits it at the neck into a head (face + hair, long hair included) and a body, and repaints skin / hair /
-clothes with the recolour keys of tools/avatar/shade.py so js/ui/avatar-color.js recolours them in the game.
-
-    python tools/heroes/build_heroes.py [--preview]
+Hero builder: turns the owner's Gemini pictures (art/heroes/) into recolourable face, hair and body sprites.
 
 Reads art/heroes/heroes.json:
-  {"heroes": [{"id": "boy_spiky", "file": "boy_spiky.png", "job": "warrior",
-               "long_hair": false,  # optional: old long hairstyles (ponytail, long, ...) map to this head
-               "neck": null,        # optional: source row of the neck when the guess is wrong
-               "colors": null}]}    # optional: {"skin"|"hair"|"main"|"trim": [[r,g,b], ...]} source colours
+  {"faces":  [{"id", "file", "label", "gender": "m"|"f", "neck"?, "colors"?}],
+   "hair":   [{"id", "face", "file"?, "neck"?, "colors"?}],   # omit "file" to use the face picture's own hair
+   "bodies": [{"id", "file", "job", "gender"?, "neck"?, "colors"?}]}   # gender: only for faces of that gender
 Weapons: art/weapons/<job>_<id>.png, one upright weapon on magenta; optional art/weapons/weapons.json
   {"warrior_sword": {"angle": -40, "length": 28, "grip": 0.82}} -> sprite hero_weapon_<job>_<id>, grip on HAND.
 Writes js/data/hero-sprites.js (GENERATED: never edit by hand) and, with --preview, tools/heroes/preview.png.
-Design: docs/superpowers/specs/2026-12-07-hero-redesign-design.md
+Design: docs/superpowers/specs/2026-12-07-hero-face-hair-design.md
 """
 import base64
 import colorsys
@@ -37,6 +29,7 @@ NECK = 27            # first row of the body piece
 FEET = 58            # lowest row of the figure
 NECK_X = 32.0        # continuous x of the neck centre (pixel centre 31.5, like the old body)
 COLORS = 32          # enough that skin, blond hair and leather stay separate colours
+DIFF = 60            # channel distance above which a shifted pixel counts as changed (hair vs base)
 DARK_V = 0.18
 HUE_GROUP = 0.06
 SAT_GROUP = 0.15
@@ -218,6 +211,156 @@ def split(im):
     return h_im, b_im
 
 
+def _row_slice(im, y0, y1):
+    out = Image.new("RGBA", im.size)
+    sp, op = im.load(), out.load()
+    for y in range(max(0, y0), min(im.height, y1)):
+        for x in range(im.width):
+            if sp[x, y][3]:
+                op[x, y] = sp[x, y]
+    return out
+
+
+def align(base, other):
+    """Shift (dx, dy) in -2..2 applied to `other` that minimises mean colour dist on base skin rows 10-26."""
+    bp, op = base.load(), other.load()
+    skin_pts = [(x, y) for y in range(10, NECK) for x in range(GRID) if bp[x, y][3] and is_skin(bp[x, y][:3])]
+    best_score, best_shift = None, (0, 0)
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            total, n = 0, 0
+            for x, y in skin_pts:
+                sx, sy = x - dx, y - dy
+                if 0 <= sx < GRID and 0 <= sy < GRID and op[sx, sy][3]:
+                    total += dist(bp[x, y][:3], op[sx, sy][:3])
+                    n += 1
+            if not n:
+                continue
+            score = (total / n, abs(dx) + abs(dy))
+            if best_score is None or score < best_score:
+                best_score, best_shift = score, (dx, dy)
+    return best_shift
+
+
+def _redrawn(bp, x, y, p):
+    """A light pixel over the base's head that the base has up to 2 px away in the same colour, a colour that is
+    not skin: the face redrawn off by Gemini (brows, eye whites, mouth), not hair. Dark pixels (outlines) are left
+    to the outline step; skin-coloured ones to key_hair."""
+    if is_dark(p[:3]) or not bp[x, y][3]:
+        return False
+    for dx in range(-2, 3):
+        for dy in range(-2, 3):
+            if 0 <= x + dx < GRID and 0 <= y + dy < GRID:
+                b = bp[x + dx, y + dy]
+                if b[3] and not is_skin(b[:3]) and dist(p[:3], b[:3]) <= DIFF / 2:
+                    return True
+    return False
+
+
+def hair_layers(base, pic):
+    """Unkeyed (front, back) 64x64 hair layers cut from `pic` aligned to `base`."""
+    dx, dy = align(base, pic)
+    shifted = Image.new("RGBA", (GRID, GRID))
+    _paste(shifted, pic, dx, dy)
+    bp, sp = base.load(), shifted.load()
+    diff = set()
+    for y in range(GRID):
+        for x in range(GRID):
+            p = sp[x, y]
+            if p[3] and (not bp[x, y][3] or dist(p[:3], bp[x, y][:3]) > DIFF) and not _redrawn(bp, x, y, p):
+                diff.add((x, y))
+    keep = {p for p in diff if p[1] < NECK}
+    q = deque(keep)
+    while q:
+        x, y = q.popleft()
+        for nx in range(x - 1, x + 2):
+            for ny in range(y - 1, y + 2):
+                if (nx, ny) in diff and (nx, ny) not in keep:
+                    keep.add((nx, ny))
+                    q.append((nx, ny))
+    # light hair is close to the scalp under it: grow into neighbours of the hair's own colours that still differ
+    cols = {sp[x, y][:3] for x, y in keep if y < NECK and not is_dark(sp[x, y][:3])}
+    q = deque(keep)
+    while q:
+        x, y = q.popleft()
+        for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            nx, ny = n
+            if 0 <= nx < GRID and 0 <= ny < NECK and n not in keep and sp[nx, ny][3] and sp[nx, ny][:3] in cols and                     (not bp[nx, ny][3] or dist(sp[nx, ny][:3], bp[nx, ny][:3]) > DIFF / 2):
+                keep.add(n)
+                q.append(n)
+    outline = set()
+    for x, y in keep:
+        if not is_dark(sp[x, y][:3]):
+            for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if 0 <= nx < GRID and 0 <= ny < GRID and sp[nx, ny][3] and is_dark(sp[nx, ny][:3]):
+                    outline.add((nx, ny))
+    keep |= outline
+    # holes: pixels of the picture that the hair closes in on every side (hair the colour of the head under it)
+    out, q = set(), deque((x, y) for y in range(GRID) for x in (0, GRID - 1))
+    q.extend((x, y) for x in range(GRID) for y in (0, GRID - 1))
+    while q:
+        p = q.popleft()
+        if p in out or p in keep:
+            continue
+        out.add(p)
+        x, y = p
+        q.extend(n for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)) if 0 <= n[0] < GRID and 0 <= n[1] < GRID)
+    keep |= {(x, y) for y in range(GRID) for x in range(GRID) if (x, y) not in out and sp[x, y][3]}
+    front, back = Image.new("RGBA", (GRID, GRID)), Image.new("RGBA", (GRID, GRID))
+    fp, kbp = front.load(), back.load()
+    for x, y in keep:
+        (fp if y < NECK else kbp)[x, y] = sp[x, y]
+    return front, back
+
+
+FIXED_HUE = 0.03     # a "fixed" colour in a hairstyle's colours keeps this close a hue (and SAT_GROUP saturation)
+
+
+def key_hair(im, override, face, skin_lv):
+    """Recolour keys for a hair layer: it holds only hair, so every non-dark colour is hair, except
+    - skin shading by the face (skin-like, the face's hue, at the layer's edge where the face shows): the skin level
+      of the face shade nearest in brightness (skin_lv {colour: level} of the face), unless the hair is blond;
+    - colours of an accessory listed in override {"fixed": [[r,g,b], ...]} and their close shades (a headband)."""
+    count = Counter(p[:3] for p in im.getdata() if p[3])
+    light = [c for c, _ in count.most_common() if not is_dark(c)]
+    fixed = set()
+    for f in (override or {}).get("fixed", []):
+        for c in light:
+            if _hue_dist(c, f) <= FIXED_HUE and abs(hsv(c)[1] - hsv(f)[1]) <= SAT_GROUP:
+                fixed.add(c)
+    skin_like = lambda c: face is not None and is_skin(c) and hue_near(c, face)  # noqa: E731
+    blond = bool(light) and skin_like(light[0])
+    mats = {c: "hair" for c in light if c not in fixed}
+    level = _levels(im, mats)
+    px = im.load()
+    out = Image.new("RGBA", im.size)
+    op = out.load()
+    w, h = im.size
+    for y in range(h):
+        for x in range(w):
+            p = px[x, y]
+            c = p[:3]
+            if not p[3] or c not in level:
+                op[x, y] = p
+            elif skin_lv and not blond and skin_like(c) and any(
+                    not (0 <= x + dx < w and 0 <= y + dy < h) or not px[x + dx, y + dy][3]
+                    for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                # skin-like at the layer's edge, where the face shows through: shading on the face
+                ref = min(skin_lv, key=lambda o: abs(lum(o) - lum(c)))
+                op[x, y] = tuple(KEYS6["skin"][skin_lv[ref]]) + (255,)
+            else:
+                op[x, y] = level[c] + (255,)
+    return out
+
+
+def skin_levels(head, override, face):
+    """{skin colour: level} of a keyed face, for key_hair."""
+    mats = materials(head, "head", override, face)
+    lv = _levels(head, mats, face)
+    keys = [tuple(k) for k in KEYS6["skin"]]
+    return {c: keys.index(lv[c]) for c, m in mats.items() if m == "skin"}
+
+
 def face_color(im):
     """The face's skin colour: the most common skin-like colour in the middle of the face (rows 12-26)."""
     px = im.load()
@@ -269,15 +412,43 @@ def materials(im, part, override=None, face=None):
     return mats
 
 
+LEVEL_GAP = 6        # colours of one material this close in brightness share a shade level (palette near-twins)
+
+
+def _levels(im, mats, face=None):
+    """Shade level per material colour: colours sorted light to dark are grouped while within LEVEL_GAP of the
+    group's lightest; the biggest group (for hair: the middle one by pixel count) is level 2 (the player's colour),
+    the others step away."""
+    count = Counter(p[:3] for p in im.getdata() if p[3])
+    level = {}
+    for mat in set(mats.values()):
+        groups = []
+        for c in sorted([c for c, m in mats.items() if m == mat], key=lum, reverse=True):
+            if groups and lum(groups[-1][0]) - lum(c) <= LEVEL_GAP:
+                groups[-1].append(c)
+            else:
+                groups.append([c])
+        sizes = [sum(count[c] for c in cs) for cs in groups]
+        main = max(range(len(groups)), key=lambda g: sizes[g])
+        if mat == "skin" and face is not None:  # skin: the face's own colour is the player's skin colour
+            main = min(range(len(groups)), key=lambda g: min(dist(c, face) for c in groups[g]))
+        elif mat == "hair":                       # hair pictures have big highlights: the middle shade by pixel count
+            run = 0
+            for g, n in enumerate(sizes):
+                run += n
+                if 2 * run >= sum(sizes):
+                    main = g
+                    break
+        for g, cs in enumerate(groups):
+            for c in cs:
+                level[c] = tuple(KEYS6[mat][max(0, min(5, 2 + g - main))])
+    return level
+
+
 def to_keys(im, part, override=None, face=None):
     """Repaint skin / hair / main / trim colours with the recolour keys (6 levels, middle colour on level 2)."""
     mats = materials(im, part, override, face)
-    level = {}
-    for mat in set(mats.values()):
-        cs = sorted([c for c, m in mats.items() if m == mat], key=lum, reverse=True)
-        mid = (len(cs) - 1) // 2
-        for i, c in enumerate(cs):
-            level[c] = tuple(KEYS6[mat][max(0, min(5, 2 + i - mid))])
+    level = _levels(im, mats, face)
     px = im.load()
     out = Image.new("RGBA", im.size)
     op = out.load()
@@ -538,18 +709,57 @@ def build(src, out_js, preview=None, weapons=None):
     src = Path(src)
     spec = json.loads((src / "heroes.json").read_text(encoding="utf-8"))
     sprites = {"hero_shadow": shadow()}
-    heads, bodies, long_heads = [], [], []
-    for h in spec.get("heroes", []):
-        im = key_out(Image.open(src / h["file"]))
-        n = palettize(normalise(im, h.get("neck")))
-        face = face_color(n)
-        head, body = split(n)
-        sprites["hero_head_" + h["id"]] = to_keys(head, "head", h.get("colors"), face)
-        sprites["hero_body_" + h["id"]] = to_keys(body, "body", h.get("colors"), face)
-        heads.append(h["id"])
-        if h.get("long_hair"):
-            long_heads.append(h["id"])
-        bodies.append({"id": h["id"], "job": h.get("job", "")})
+    faces, hair, bodies = [], [], []
+    base_info, own_back, src_neck, skin_lv = {}, {}, {}, {}
+    hair_entries = spec.get("hair", [])
+    own_hair_faces = {h["face"] for h in hair_entries if not h.get("file")}
+    for f in spec.get("faces", []):
+        im = key_out(Image.open(src / f["file"]))
+        base_n = palettize(normalise(im, f.get("neck")))
+        fc = face_color(base_n)
+        base_info[f["id"]] = (f, base_n, fc)
+        # Gemini keeps the hero in place across pictures: hair and body pictures reuse this neck (long hair fools
+        # the guess), unless their own entry sets one
+        src_neck.setdefault(f["id"], f.get("neck") or find_neck(im))
+        if f["id"] in own_hair_faces:
+            head, _ = split(base_n)
+            keyed_head = to_keys(head, "head", f.get("colors"), fc)
+            face_im = _row_slice(keyed_head, 0, NECK)
+            own_back[f["id"]] = _row_slice(keyed_head, NECK, GRID)
+        else:
+            ov = {"hair": [], **(f.get("colors") or {})}
+            face_im = to_keys(_row_slice(base_n, 0, NECK), "head", ov, fc)
+            skin_lv[f["id"]] = skin_levels(_row_slice(base_n, 0, NECK), ov, fc)
+        if opaque_rows(face_im):
+            sprites["hero_face_" + f["id"]] = face_im
+        faces.append({"id": f["id"], "label": f.get("label", f["id"]), "gender": f.get("gender", "m")})
+    for h in hair_entries:
+        hid, fid = h["id"], h["face"]
+        if not h.get("file"):
+            back = own_back.get(fid)
+            if back is not None and opaque_rows(back):
+                sprites["hero_hairb_" + hid] = back
+        else:
+            _, base_n, fc = base_info[fid]
+            pic_n = palettize(normalise(key_out(Image.open(src / h["file"])), h.get("neck") or src_neck[fid]))
+            front, back = hair_layers(base_n, pic_n)
+            both = Image.alpha_composite(back, front)
+            keyed = key_hair(both, h.get("colors"), fc, skin_lv.get(fid, {}))
+            kf, kb = _row_slice(keyed, 0, NECK), _row_slice(keyed, NECK, GRID)
+            if opaque_rows(kf):
+                sprites["hero_hairf_" + hid] = kf
+            if opaque_rows(kb):
+                sprites["hero_hairb_" + hid] = kb
+        hair.append({"id": hid, "face": fid})
+    for b in spec.get("bodies", []):
+        im = key_out(Image.open(src / b["file"]))
+        n = palettize(normalise(im, b.get("neck") or next(iter(src_neck.values()), None)))
+        fc = face_color(n)
+        _, body = split(n)
+        body_im = to_keys(body, "body", b.get("colors"), fc)
+        if opaque_rows(body_im):
+            sprites["hero_body_" + b["id"]] = body_im
+        bodies.append(dict({"id": b["id"], "job": b.get("job", "")}, **({"gender": b["gender"]} if b.get("gender") else {})))
     wdir = Path(weapons) if weapons else None
     wopt = json.loads((wdir / "weapons.json").read_text(encoding="utf-8")) if wdir and (wdir / "weapons.json").exists() else {}
     for f in sorted(wdir.glob("*.png")) if wdir and wdir.exists() else []:
@@ -558,18 +768,25 @@ def build(src, out_js, preview=None, weapons=None):
           "window.DH = window.DH || {};\n"
           "window.DH.AVATAR_SPRITES = Object.assign(window.DH.AVATAR_SPRITES || {}, " +
           json.dumps({k: data_url(v) for k, v in sorted(sprites.items())}, indent=0) + ");\n"
-          "window.DH.HEROES = " + json.dumps({"heads": heads, "bodies": bodies, "long": long_heads, "hand": list(HAND)}) + ";\n")
+          "window.DH.HEROES = " + json.dumps({"faces": faces, "hair": hair, "bodies": bodies, "hand": list(HAND)}) + ";\n")
     Path(out_js).write_text(js, encoding="utf-8")
-    print("wrote %d heroes to %s (%d KB)" % (len(heads), out_js, len(js) // 1024))
+    print("wrote %d faces, %d hair, %d bodies to %s (%d KB)" % (len(faces), len(hair), len(bodies), out_js, len(js) // 1024))
     if preview:
         z = 4
-        n = max(1, len(heads))
-        sheet = Image.new("RGBA", (n * GRID * z, max(1, len(bodies)) * GRID * z), (196, 214, 196, 255))
+        combos = [(f["id"], h["id"]) for f in faces for h in ([x for x in hair if x["face"] == f["id"]] or [{"id": None}])]
+        cols, rows = max(1, len(combos)), max(1, len(bodies))
+        sheet = Image.new("RGBA", (cols * GRID * z, rows * GRID * z), (196, 214, 196, 255))
         for j, b in enumerate(bodies):
-            for i, hid in enumerate(heads):
+            for i, (fid, hid) in enumerate(combos):
                 tile = sprites["hero_shadow"].copy()
-                tile.alpha_composite(recolour(sprites["hero_body_" + b["id"]]))
-                tile.alpha_composite(recolour(sprites["hero_head_" + hid]))
+                if hid and ("hero_hairb_" + hid) in sprites:
+                    tile.alpha_composite(recolour(sprites["hero_hairb_" + hid]))
+                if ("hero_body_" + b["id"]) in sprites:
+                    tile.alpha_composite(recolour(sprites["hero_body_" + b["id"]]))
+                if ("hero_face_" + fid) in sprites:
+                    tile.alpha_composite(recolour(sprites["hero_face_" + fid]))
+                if hid and ("hero_hairf_" + hid) in sprites:
+                    tile.alpha_composite(recolour(sprites["hero_hairf_" + hid]))
                 wk = next((k for k in sorted(sprites) if k.startswith("hero_weapon_" + b["job"] + "_")), None)
                 if wk:
                     tile.alpha_composite(sprites[wk])

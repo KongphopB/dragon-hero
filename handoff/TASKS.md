@@ -29,7 +29,7 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
-## T63 [ ] (dev, owner asked 2026-12-07) Hero faces and hairstyles as separate pieces (size L) — do this before T61
+## T63 [x] (dev, owner asked 2026-12-07) Hero faces and hairstyles as separate pieces (size L) — do this before T61
 The owner wants players to pick a face (ชาย / หญิง) first and then a hairstyle on top, so new hairstyles and
 clothes can be mixed. This is dev work the owner chose to give you as a try-out.
 - **Design (why, what):** `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`.
