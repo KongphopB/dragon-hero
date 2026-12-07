@@ -4,6 +4,37 @@ Design: `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`. Heroes are
 **face** (a bald base head), **hairstyle** (front over the face + back behind the body) and **body** (clothes,
 arms, legs, shoes), so players pick job → face → hairstyle → clothes → colours.
 
+## Walking sheets drawn at the game's pixel size (owner + lead, 2026-12-07) — the new way
+The game draws heroes on a **64×64 pixel grid**. A high-detail picture shrunk that far loses its eyes and lines, and
+one front picture cannot walk. So every piece is now drawn **as pixel art at the game's size, as a walking sheet**,
+in the style of the owner's reference (simple eyes of a few pixels, 1-pixel dark outline, head about a third of
+the hero). Everything is our own drawing: the reference is only the style.
+
+**Sheet layout** (template: `art/heroes/template/`, made by `python tools/heroes/make_template.py`)
+- 3 × 3 frames of 64×64 → a **192×192** picture (or the same blown up evenly, e.g. 960×960 = 5×5 blocks).
+- Columns: **left step · stand · right step**. Rows: **front · back · side facing right**
+  (the game mirrors the side row for walking left).
+- In every frame: head top on row 8, chin on row 25, neck row 26, body from row 27, **feet on row 58**, body centred
+  on columns 31–32. The front stand frame's right fist (viewer's right) is at about (43, 43): weapons go there.
+- `sheet_guide.png` = the guide lines on a transparent layer: put it under the drawing, hide it before export.
+  `sheet_blank.png` = an empty magenta canvas. `sheet_preview.png` = the guide with Thai labels, for reading.
+- Flat magenta background (#FF00FF) or transparent. No purple or pink in the hero (it is cut out with the background).
+
+**Pieces** — one sheet each, all with the same 9 poses so they stack exactly:
+1. **Bald base** (`faces/<face>.png`): bald head, face, ears, plain body in simple underwear. Make this first and
+   get all 9 frames right: every other piece is drawn on top of it.
+2. **Hairstyle** (`hair/<face>_<style>.png`): only the hair, drawn on a layer over the base, then export the hair
+   layer alone. Hair behind the head (ponytail, long hair) is drawn too: the tool puts what is below the neck
+   behind the body.
+3. **Clothes** (`bodies/<id>.png`): only the clothes (and shoes), drawn on a layer over the base; export that layer.
+
+**Best way to keep frames lined up:** draw in a pixel editor with layers (Aseprite, Piskel or Pixilart): the
+guide layer, the base layer, then one layer per hairstyle and outfit. Gemini can help with a rough first base
+sheet (attach `sheet_preview.png` and the style reference), but clean it in the editor before drawing on it.
+
+**Start small:** one base, one hairstyle, one outfit. The lead makes the game walk with those first, then the
+rest are drawn.
+
 ## Where pictures go (`art/heroes/`)
 - **Faces (bald base):** save as `art/heroes/faces/<face>.png` (e.g. `boy.png`, `girl.png`).
   Add to `"faces"` in `art/heroes/heroes.json`:
@@ -20,51 +51,40 @@ arms, legs, shoes), so players pick job → face → hairstyle → clothes → c
 ## Rules for every picture
 - One hero only, **straight front view**, standing straight, arms relaxed and a little away from the body,
   **empty hands**, feet slightly apart.
-- **Flat magenta background (#FF00FF)**, no ground shadow, no text, no frame. The hero fills about 80% of the height.
+- **Flat magenta background (#FF00FF)**, no ground shadow, no text, no frame. Size and place as in the size rule above.
 - **No purple or pink clothes or hair** (they would be cut out with the background).
 - **Important rule for hair pictures:** every hair picture **must** use its bald face picture (`faces/<face>.png`) as the
   reference image and keep the **exact same pose, face, proportions and size**. The tool aligns each hair picture to
   its bald base and keeps only what changed as the hair.
 - Make every hero in the **same Gemini chat** so the style, size and pose stay the same.
 
-## Prompt 1 — Bald base hero (boy / girl, `faces/<face>.png`)
+## Gemini prompt — rough bald base sheet (attach `template/sheet_preview.png` + the style reference)
 ```
-Pixel-art game character, full body, straight front view facing the viewer, standing straight, arms relaxed and
-slightly away from the body, empty hands, feet slightly apart. Completely bald head with no hair on top or sides
-(smooth bare skull, ears and clean face visible). Chibi fantasy RPG style, about 2.5 heads tall, clean dark outline,
-simple soft shading, limited colours. One character only, centred, filling about 80% of the picture height. Flat solid
-magenta background (#FF00FF), no ground shadow, no text, no frame.
+Pixel-art RPG character walking sprite sheet, my own original character in the style of the attached reference
+(simple pixel eyes of a few pixels with one white highlight pixel, 1-pixel dark outline, flat colours with 1-2
+shading steps, head about one third of the body height). Follow the attached layout exactly: 3 columns (left step,
+stand, right step) x 3 rows (facing front, facing back, facing right). Each frame is 64x64 pixels; every pixel is a
+clean square block, no anti-aliasing, no blur. Same character, same size and the same feet line in every frame.
+Bald smooth head, plain simple underwear, empty hands. Flat solid magenta background (#FF00FF), no guide lines, no
+text, no frame.
 Character: <description>
 ```
-
-## Prompt 2 — Add hairstyle to a bald base (`hair/<face>_<style>.png`, attach `<face>.png` as reference)
-```
-Use the attached character image as the exact base: keep the same character, exact same pose, same body, same clothes,
-same face, eyes, size and flat magenta background (#FF00FF). Only add a hairstyle on top of the head without shifting
-or redrawing the body or face.
-Hairstyle: <description>
-```
-
-## Prompt 3 — Full hero for new clothes (`bodies/<id>.png`)
-```
-Same style, same size, same pose, empty hands and same flat solid magenta background (#FF00FF) as the previous
-character; no ground shadow, no text, no frame.
-Character: <description>
-```
+Hairstyles and clothes are drawn on layers over the cleaned base in the pixel editor (see the walking sheets
+section). The `<description>` texts below still describe what each one should look like.
 
 ## Detailed `<description>` library (ready to paste into the `<description>` slot)
 
 > Colour rule for `build_heroes.py`: avoid purple, violet, hot pink (keyed out with `#FF00FF`) and pitch black hair
-> (mixed with outlines). Use warm chestnut brown `(120, 76, 36)` or golden blonde hair in Prompt 2, and vibrant
-> non-skin main cloth colours (crimson, forest green, royal blue, cobalt, teal, white/gold) in Prompt 3.
+> (mixed with outlines). Use warm chestnut brown `(120, 76, 36)` or golden blonde hair, and vibrant
+> non-skin main cloth colours (crimson, forest green, royal blue, cobalt, teal, white/gold).
 
-### 1. Bald base faces — paste into **Prompt 1** (`art/heroes/faces/<id>.png`)
+### 1. Bald base faces — for the base sheet (`art/heroes/faces/<id>.png`)
 | file | id / label | ready `<description>` |
 | --- | --- | --- |
 | `faces/boy.png` | `boy` ("ชาย") | a young boy RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, big bright navy-blue anime pixel eyes, thin dark eyebrows, cheerful confident little smile, clear visible slender neck, wearing a plain simple bright-red adventurer tunic with a brown belt, grey trousers and dark brown boots |
 | `faces/girl.png` | `girl` ("หญิง") | a young girl RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, large sparkling emerald-green anime pixel eyes with subtle eyelashes, soft gentle smile, clear visible slender neck, wearing a plain simple forest-green tunic with a brown leather vest, dark leggings and brown boots |
 
-### 2. Hairstyles — attach `<face>.png` as reference and paste into **Prompt 2** (`art/heroes/hair/<id>.png`)
+### 2. Hairstyles — draw over the base (`art/heroes/hair/<id>.png`)
 *(Always ask for long hair falling **behind the shoulders/back** so it layers cleanly behind the body; avoid hair draped in front of the chest or near the hands.)*
 
 | file | face | style | ready `<description>` |
@@ -81,7 +101,7 @@ Character: <description>
 | `hair/girl_braid.png` | `girl` | เปีย | rich warm brown hair with parted wispy bangs and a thick neat single braid hanging down **behind** the back past the waist (never crossing in front of the chest) |
 | `hair/girl_bun.png` | `girl` | มวยคู่ | rich warm brown hair with cute wispy bangs above the eyebrows and two neat round space-buns sitting symmetrically high on top of the head |
 
-### 3. Bodies / Jobs — paste into **Prompt 3** (`art/heroes/bodies/<id>.png`)
+### 3. Bodies / Jobs — draw over the base (`art/heroes/bodies/<id>.png`)
 *(Only the body from neck row down is kept in game; using a bold solid main colour lets players recolour the outfit cleanly in the creator.)*
 
 | file | job | ready `<description>` |

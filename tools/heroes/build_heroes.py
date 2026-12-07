@@ -29,6 +29,7 @@ NECK = 27            # first row of the body piece
 FEET = 58            # lowest row of the figure
 NECK_X = 32.0        # continuous x of the neck centre (pixel centre 31.5, like the old body)
 COLORS = 32          # enough that skin, blond hair and leather stay separate colours
+PAL_KEEP = 40        # a pixel this far from its palette colour keeps its own colour (eye whites, highlights)
 DIFF = 60            # channel distance above which a shifted pixel counts as changed (hair vs base)
 DARK_V = 0.18
 HUE_GROUP = 0.06
@@ -92,6 +93,61 @@ def key_out(im):
     return res
 
 
+def native_grid(im):
+    """Block size k when the picture is pixel art drawn on the game's 64 grid (square, side 64*k, colours change
+    only at block borders), else None. Such pictures are read 1:1 (from_grid) instead of being shrunk."""
+    w, h = im.size
+    if w != h or w % GRID:
+        return None
+    k = w // GRID
+    if k == 1:
+        return 1
+    px = list(im.convert("RGB").getdata())
+    edge = 1 if k >= 4 else 0
+
+    def on_border(b):                        # b: index of the second pixel of a pair
+        r = b % k
+        return min(r, k - r) <= edge
+    inner = total = 0
+    for y in range(h):
+        row = px[y * w:(y + 1) * w]
+        for x in range(w - 1):
+            if dist(row[x], row[x + 1]) > 24:
+                total += 1
+                inner += not on_border(x + 1)
+        if y + 1 < h:
+            nxt = px[(y + 1) * w:(y + 2) * w]
+            if not on_border(y + 1):
+                inner += sum(1 for x in range(0, w, max(1, k // 4)) if dist(row[x], nxt[x]) > 24)
+    return k if inner <= 0.1 * max(total, 1) else None
+
+
+def from_grid(im, k):
+    """64x64 picture from pixel art blown up k times: each block -> its most common colour (borders skipped)."""
+    src = im.convert("RGBA")
+    px = src.load()
+    out = Image.new("RGBA", (GRID, GRID))
+    op = out.load()
+    m = 1 if k >= 4 else 0
+    for by in range(GRID):
+        for bx in range(GRID):
+            cs = Counter(px[bx * k + x, by * k + y] for y in range(m, k - m) for x in range(m, k - m))
+            op[bx, by] = cs.most_common(1)[0][0]
+    return out
+
+
+def load_pic(path):
+    """(keyed picture, on_grid): a 64-grid pixel-art picture comes back already 64x64."""
+    im = Image.open(path)
+    k = native_grid(im)
+    return (key_out(from_grid(im, k)), True) if k else (key_out(im), False)
+
+
+def fit(im, on_grid, neck=None):
+    """Picture -> palettized 64x64 hero: grid pictures stay as drawn, others are scaled and placed."""
+    return palettize(im if on_grid else normalise(im, neck))
+
+
 def find_neck(im):
     """Source row of the neck: the narrowest row between 18% and 50% of the figure height (ties -> lower row).
     Chibi heroes have big heads: the neck sits at about 43-45% of the height."""
@@ -144,7 +200,9 @@ def palettize(im, n=COLORS):
     rgb.putdata([p[:3] if p[3] else fill for p in px])
     q = rgb.quantize(colors=n, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert("RGB")
     out = Image.new("RGBA", im.size)
-    out.putdata([(c[0], c[1], c[2], 255) if p[3] else (0, 0, 0, 0) for c, p in zip(q.getdata(), px)])
+    # a few-pixel colour far from every palette colour (eye whites) is a detail, not noise: it keeps its colour
+    out.putdata([((c if dist(c, p[:3]) <= PAL_KEEP else p[:3]) + (255,)) if p[3] else (0, 0, 0, 0)
+                 for c, p in zip(q.getdata(), px)])
     return out
 
 
@@ -413,6 +471,7 @@ def materials(im, part, override=None, face=None):
 
 
 LEVEL_GAP = 6        # colours of one material this close in brightness share a shade level (palette near-twins)
+SKIN_STEPS = (1.30, 1.14, 1.00, 0.78, 0.58, 0.34)  # brightness of each skin key's ramp colour vs the base (shade.ramp)
 
 
 def _levels(im, mats, face=None):
@@ -430,9 +489,16 @@ def _levels(im, mats, face=None):
                 groups.append([c])
         sizes = [sum(count[c] for c in cs) for cs in groups]
         main = max(range(len(groups)), key=lambda g: sizes[g])
-        if mat == "skin" and face is not None:  # skin: the face's own colour is the player's skin colour
-            main = min(range(len(groups)), key=lambda g: min(dist(c, face) for c in groups[g]))
-        elif mat == "hair":                       # hair pictures have big highlights: the middle shade by pixel count
+        if mat == "skin" and face is not None:
+            # skin: the face's own colour is the player's skin colour, and each shade takes the key whose ramp
+            # step is as dark as the shade really is (counting steps made soft eyebrows the darkest key)
+            for cs in groups:
+                ratio = lum(cs[0]) / max(1.0, lum(face))
+                lv = min(range(6), key=lambda i: abs(SKIN_STEPS[i] - ratio))
+                for c in cs:
+                    level[c] = tuple(KEYS6[mat][lv])
+            continue
+        if mat == "hair":                       # hair pictures have big highlights: the middle shade by pixel count
             run = 0
             for g, n in enumerate(sizes):
                 run += n
@@ -714,13 +780,13 @@ def build(src, out_js, preview=None, weapons=None):
     hair_entries = spec.get("hair", [])
     own_hair_faces = {h["face"] for h in hair_entries if not h.get("file")}
     for f in spec.get("faces", []):
-        im = key_out(Image.open(src / f["file"]))
-        base_n = palettize(normalise(im, f.get("neck")))
+        im, grid = load_pic(src / f["file"])
+        base_n = fit(im, grid, f.get("neck"))
         fc = face_color(base_n)
         base_info[f["id"]] = (f, base_n, fc)
         # Gemini keeps the hero in place across pictures: hair and body pictures reuse this neck (long hair fools
         # the guess), unless their own entry sets one
-        src_neck.setdefault(f["id"], f.get("neck") or find_neck(im))
+        src_neck.setdefault(f["id"], None if grid else (f.get("neck") or find_neck(im)))
         if f["id"] in own_hair_faces:
             head, _ = split(base_n)
             keyed_head = to_keys(head, "head", f.get("colors"), fc)
@@ -741,7 +807,7 @@ def build(src, out_js, preview=None, weapons=None):
                 sprites["hero_hairb_" + hid] = back
         else:
             _, base_n, fc = base_info[fid]
-            pic_n = palettize(normalise(key_out(Image.open(src / h["file"])), h.get("neck") or src_neck[fid]))
+            pic_n = fit(*load_pic(src / h["file"]), h.get("neck") or src_neck[fid])
             front, back = hair_layers(base_n, pic_n)
             both = Image.alpha_composite(back, front)
             keyed = key_hair(both, h.get("colors"), fc, skin_lv.get(fid, {}))
@@ -752,8 +818,7 @@ def build(src, out_js, preview=None, weapons=None):
                 sprites["hero_hairb_" + hid] = kb
         hair.append({"id": hid, "face": fid})
     for b in spec.get("bodies", []):
-        im = key_out(Image.open(src / b["file"]))
-        n = palettize(normalise(im, b.get("neck") or next(iter(src_neck.values()), None)))
+        n = fit(*load_pic(src / b["file"]), b.get("neck") or next(iter(src_neck.values()), None))
         fc = face_color(n)
         _, body = split(n)
         body_im = to_keys(body, "body", b.get("colors"), fc)

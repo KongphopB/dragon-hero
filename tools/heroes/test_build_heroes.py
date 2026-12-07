@@ -90,6 +90,29 @@ def with_hair_pic():
     return im
 
 
+def on_grid(im, k, noise=False):
+    """A 64x64 hero drawn as pixel art on magenta, blown up k times (each pixel a k x k block), the way the owner
+    makes heroes now. noise: the block borders get in-between colours, like an AI picture."""
+    flat = Image.new("RGBA", im.size, MAGENTA + (255,))
+    flat.alpha_composite(im)
+    big = flat.convert("RGB").resize((im.width * k, im.height * k), Image.NEAREST)
+    if noise:
+        px = big.load()
+        for y in range(0, big.height, k):
+            for x in range(big.width):
+                p, q = px[x, y], px[x, max(0, y - 1)]
+                px[x, y] = tuple((a + b) // 2 for a, b in zip(p, q))
+    return big
+
+
+def read_sprites(js):
+    import base64
+    import io
+    import re
+    return {k: Image.open(io.BytesIO(base64.b64decode(v.split(",")[1]))).convert("RGBA")
+            for k, v in re.findall(r'"(hero_[a-z0-9_]+)": "(data:image/png;base64,[^"]+)"', js)}
+
+
 def opaque_rows(im):
     a = im.getchannel("A")
     return [y for y in range(im.height) if any(a.getpixel((x, y)) for x in range(im.width))]
@@ -555,6 +578,72 @@ class HeroBuilderTest(unittest.TestCase):
         face, blond = (252, 190, 147), (245, 211, 108)
         k = BH.key_hair(self._layer([blond, blond, (225, 187, 99)]), None, face, {(252, 190, 147): 2}).load()
         self.assertIn(k[21, 10][:3], {tuple(c) for c in KEYS6["hair"]})
+
+    def test_pixel_grid_found(self):
+        # a picture drawn on the game's 64 grid (any clean block size) is read 1:1; a normal picture is not
+        self.assertEqual(BH.native_grid(on_grid(bald(), 10)), 10)
+        self.assertEqual(BH.native_grid(on_grid(bald(), 16, noise=True)), 16)
+        self.assertEqual(BH.native_grid(on_grid(bald(), 1)), 1)
+        self.assertIsNone(BH.native_grid(figure()))
+        smooth = Image.new("RGB", (640, 640))
+        smooth.putdata([(x % 256, y % 256, (x * y) % 256) for y in range(640) for x in range(640)])
+        self.assertIsNone(BH.native_grid(smooth))
+
+    def test_grid_picture_read_one_to_one(self):
+        # every block becomes exactly its own pixel: no shrinking blur, nothing moved
+        want = bald()
+        got = BH.key_out(BH.from_grid(on_grid(want, 10, noise=True), 10))
+        self.assertEqual(list(got.getdata()), [p if p[3] else (0, 0, 0, 0) for p in want.getdata()])
+
+    def test_build_reads_grid_pictures(self):
+        # faces, hair and bodies drawn on the 64 grid keep every pixel where it was drawn: eye whites stay
+        face = bald()
+        face.putpixel((26, 19), (255, 255, 255, 255))
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            on_grid(face, 8).save(t / "f.png")
+            on_grid(with_hair(), 8).save(t / "h.png")
+            on_grid(bald(), 8).save(t / "b.png")
+            (t / "heroes.json").write_text(json.dumps({
+                "faces": [{"id": "f", "file": "f.png", "label": "ชาย", "gender": "m"}],
+                "hair": [{"id": "h", "face": "f", "file": "h.png"}],
+                "bodies": [{"id": "b", "file": "b.png", "job": "warrior"}],
+            }), encoding="utf-8")
+            BH.build(t, t / "h.js")
+            spr = read_sprites((t / "h.js").read_text(encoding="utf-8"))
+        f = spr["hero_face_f"]
+        self.assertEqual(f.getpixel((26, 19)), (255, 255, 255, 255))
+        self.assertEqual(f.getpixel((27, 18)), BLACK + (255,))
+        self.assertEqual(opaque_rows(f)[0], 7)
+        self.assertEqual(opaque_rows(spr["hero_hairf_h"])[0], 4)
+        self.assertEqual(opaque_rows(spr["hero_body_b"])[-1], 58)
+
+    def test_palette_keeps_small_eye_whites(self):
+        # eye whites are only 2-4 pixels on the 64 grid: cutting to 32 colours must not melt them into the skin
+        im = Image.new("RGBA", (64, 64))
+        px = im.load()
+        for y in range(64):
+            for x in range(64):
+                px[x, y] = (150 + x + (y % 8) * 4, 110 + x, 80 + y, 255)   # many skin-like shades
+        px[26, 21] = px[37, 21] = (225, 215, 211, 255)                     # eye whites
+        out = BH.palettize(im).load()
+        self.assertLessEqual(BH.dist(out[26, 21][:3], (225, 215, 211)), 10)
+        self.assertLessEqual(BH.dist(out[37, 21][:3], (225, 215, 211)), 10)
+
+    def test_light_face_shading_stays_light(self):
+        # soft eyebrows and eye shadows a little darker than the face must stay near the face colour: counting
+        # shade steps turned them into the darkest skin key, so a pale face got grey rings round the eyes
+        face = (240, 190, 150)
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([20, 8, 43, 26], fill=face + (255,))
+        d.rectangle([22, 16, 25, 16], fill=(232, 182, 142, 255))      # 4% darker
+        d.rectangle([22, 17, 25, 17], fill=(222, 172, 132, 255))      # 9% darker
+        d.rectangle([22, 18, 25, 18], fill=(210, 160, 120, 255))      # 15% darker: one step, not three
+        k = BH.to_keys(im, "head", {"hair": []}, face).load()
+        self.assertEqual(k[23, 16][:3], tuple(KEYS6["skin"][2]))
+        self.assertEqual(k[23, 17][:3], tuple(KEYS6["skin"][2]))
+        self.assertEqual(k[23, 18][:3], tuple(KEYS6["skin"][3]))
 
     def test_body_skin_level_follows_the_face(self):
         # arms of the face's colour are level 2 even when darker arm shading has more pixels in the body piece
