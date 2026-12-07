@@ -1482,7 +1482,9 @@ suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js"
   const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
   const longFace = (H.faces.filter((f) => f.gender === "f")[0] || H.faces[0]).id;
   const shortFace = (H.faces.filter((f) => f.gender === "m")[0] || H.faces[0]).id;
-  const archerBody = H.bodies.filter((b) => b.job === "archer")[0].id, warriorFor = (f) => H.bodies.filter((b) => b.job === "warrior" && A.bodiesFor(f).indexOf(b.id) >= 0)[0].id;
+  // the outfit a face wears for a job: that job's own outfit if the face can wear one, else the face's first outfit
+  const jobBody = (f, job) => (H.bodies.filter((b) => b.job === job && A.bodiesFor(f).indexOf(b.id) >= 0)[0] || { id: A.bodiesFor(f)[0] }).id;
+  const archerBody = jobBody(longFace, "archer"), warriorFor = (f) => jobBody(f, "warrior");
   const a = A.toV4({ v: 3, hair: "ponytail", skin: "#8d5a3b", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" } }, "archer");
   ok(a.v === 4 && a.face === longFace && a.hair === (A.hairFor(longFace)[0] || "") && a.body === archerBody && a.skin === "#8d5a3b" && a.hairColor === "#123456" && a.main === "#2f5fb3" && a.weapons.archer === "bow",
     "Creator v4: an old long-hair archer becomes the female face + its hair on the archer body, colours and weapon kept");

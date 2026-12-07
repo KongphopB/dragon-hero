@@ -1,9 +1,13 @@
 {
-  "faces": [
+  "_retired": "2026-12-08: the owner took the one-picture heroes (ชาย, หญิง) out of the game: not complete. The builder reads only faces/hair/bodies; rename retired_* back to bring them back.",
+  "faces": [],
+  "hair": [],
+  "bodies": [],
+  "retired_faces": [
     {"id": "boy", "file": "faces/boy.png", "label": "ชาย", "gender": "m"},
     {"id": "girl", "file": "faces/girl.png", "label": "หญิง", "gender": "f"}
   ],
-  "hair": [
+  "retired_hair": [
     {"id": "boy_short", "face": "boy", "file": "hair/boy_short.png"},
     {"id": "boy_spiky", "face": "boy", "file": "hair/boy_spiky.png"},
     {"id": "boy_messy", "face": "boy", "file": "hair/boy_messy.png"},
@@ -16,7 +20,7 @@
     {"id": "girl_braid", "face": "girl", "file": "hair/girl_braid.png"},
     {"id": "girl_twintails", "face": "girl", "file": "hair/girl_twintails.png"}
   ],
-  "bodies": [
+  "retired_bodies": [
     {"id": "warrior_tunic", "file": "bodies/warrior_tunic.png", "job": "warrior"},
     {"id": "knight_armor", "file": "bodies/knight_armor.png", "job": "knight"},
     {"id": "archer_ranger", "file": "bodies/archer_ranger.png", "job": "archer"},

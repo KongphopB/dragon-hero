@@ -860,7 +860,7 @@ async function soloRulesTest() {
   const RM = require("./rooms");
   ok(RM.cleanName("หีบสมบัติ").name === "หีบสมบัติ", "name filter allows หีบสมบัติ");
   const H = DH.HEROES, A = DH.AVATAR;
-  const f1 = H.faces[1].id, hFor1 = A.hairFor(f1), hOther = H.hair.filter((h) => h.face !== f1)[0];
+  const f1 = H.faces[H.faces.length - 1].id, hFor1 = A.hairFor(f1), hOther = H.hair.filter((h) => h.face !== f1)[0];
   const b1 = A.bodiesFor(f1)[0];   // walking-sheet bases and one-picture faces each wear their own kind of body
   const cl4 = RM.cleanLook({ v: 4, face: f1, hair: hFor1[0] || "", body: b1, skin: "#8D5A3B", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" }, race: "dragon" }, "archer");
   ok(cl4.v === 4 && cl4.face === f1 && cl4.hair === (hFor1[0] || "") && cl4.body === b1 && cl4.skin === "#8d5a3b" && cl4.weapons.archer === "bow" && cl4.race === undefined,
@@ -873,6 +873,9 @@ async function soloRulesTest() {
   const bad4 = RM.cleanLook({ v: 4, face: "<script>", hair: "<bad>", body: 7, skin: "red;}", main: null, weapons: { archer: "nuke", x: 1 } }, "archer");
   ok(bad4.v === 4 && H.faces.some((f) => f.id === bad4.face) && (A.hairFor(bad4.face).length ? A.hairFor(bad4.face).indexOf(bad4.hair) >= 0 : bad4.hair === "") && H.bodies.some((b) => b.id === bad4.body) && /^#[0-9a-f]{6}$/.test(bad4.skin) && /^#[0-9a-f]{6}$/.test(bad4.main) && JSON.stringify(bad4.weapons) === "{}",
     "cleanLook cleans a tampered v4 hero (unknown face/hair, bad colours, unknown weapon)");
+  const oldBoy = RM.cleanLook({ v: 4, face: "boy", hair: "boy_short", body: "warrior_tunic" }, "warrior");
+  ok(oldBoy.face === H.faces[0].id && oldBoy.hair === (A.hairFor(oldBoy.face)[0] || "") && A.bodiesFor(oldBoy.face).indexOf(oldBoy.body) >= 0,
+    "a saved hero with a removed face (old ชาย) becomes the first hero, with its hair and an outfit it can wear");
   ok(!!RM.cleanName("หี").error && !!RM.cleanName("หีบหี").error && !!RM.cleanName("เหี้ย").error, "name filter refuses หี alone and bad words");
   ok(T.isSweep(1, 1) && !T.isSweep(1, 2) && T.isSweep(2, 2) && !T.isSweep(2, 3) && T.isSweep(3, 3), "isSweep fires on every monster's last question (counts 1..3)");
   ok(!T.isSweep(3, 4) && T.isSweep(4, 4) && T.isSweep(3, 5) && !T.isSweep(4, 5) && T.isSweep(5, 5), "isSweep fires on q3 & q5 of 5q stage and skips q3 of 4q stage (never two sweeps in a row)");
