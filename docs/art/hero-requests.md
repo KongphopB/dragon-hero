@@ -1,93 +1,112 @@
-# New heroes from Gemini (owner makes them, lead 2026-12-07)
+# ตัวละครแบบใหม่: วาดเองเป็น pixel art แผ่นเดิน (เจ้าของโปรเจกต์วาด, lead เขียน 2026-12-07)
 
-Design: `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`. Heroes are built from separate pieces:
-**face** (a bald base head), **hairstyle** (front over the face + back behind the body) and **body** (clothes,
-arms, legs, shoes), so players pick job → face → hairstyle → clothes → colours.
+ตัวละครประกอบจากชิ้นแยกกัน: **ตัวเปล่าหัวโล้น** (หน้า หู ตัว) → **ทรงผม** → **ชุด** → สี
+ผู้เล่นเลือก อาชีพ → หน้า → ทรงผม → ชุด → สี ในหน้าสร้างตัวละคร
+(ที่มาของแบบ: `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`)
 
-## Walking sheets drawn at the game's pixel size (owner + lead, 2026-12-07) — the new way
-The game draws heroes on a **64×64 pixel grid**. A high-detail picture shrunk that far loses its eyes and lines, and
-one front picture cannot walk. So every piece is now drawn **as pixel art at the game's size, as a walking sheet**,
-in the style of the owner's reference (simple eyes of a few pixels, 1-pixel dark outline, head about a third of
-the hero). Everything is our own drawing: the reference is only the style.
+## ทำไมต้องวาดเป็นแผ่นเดินขนาดจริง
+- ในเกม ตัวละครวาดบนตาราง **64×64 ช่อง** ต่อเฟรม รูปละเอียดสูงพอย่อลงมาขนาดนี้ ตาและเส้นจะเละ
+- รูปหน้าตรงรูปเดียวทำท่าเดินไม่ได้
+- เลยวาด **เป็น pixel art ขนาดเท่าในเกมเลย และเป็นแผ่นเดิน** ตามสไตล์รูป ref (ตาเป็นก้อนสีไม่กี่ช่อง เส้นขอบเข้ม 1 ช่อง หัวราว 1 ใน 3 ของตัว)
+- ทุกตัววาดเองทั้งหมด รูป ref ใช้ดูแค่สไตล์ ห้ามลอกตัวละครในรูป
 
-**Sheet layout** (template: `art/heroes/template/`, made by `python tools/heroes/make_template.py`)
-- 3 × 3 frames of 64×64 → a **192×192** picture (or the same blown up evenly, e.g. 960×960 = 5×5 blocks).
-- Columns: **left step · stand · right step**. Rows: **front · back · side facing right**
-  (the game mirrors the side row for walking left).
-- In every frame: head top on row 8, chin on row 25, neck row 26, body from row 27, **feet on row 58**, body centred
-  on columns 31–32. The front stand frame's right fist (viewer's right) is at about (43, 43): weapons go there.
-- `sheet_guide.png` = the guide lines on a transparent layer: put it under the drawing, hide it before export.
-  `sheet_blank.png` = an empty magenta canvas. `sheet_preview.png` = the guide with Thai labels, for reading.
-- Flat magenta background (#FF00FF) or transparent. No purple or pink in the hero (it is cut out with the background).
+## วิธีแบบ Stardew: เดินแค่ตัวเปล่า ชิ้นอื่นขยับตาม
+ดูจากไฟล์ของ Stardew ที่ส่งมา (ดูแค่วิธี ห้ามเอารูปของเขามาใช้หรือลอกลาย):
+- **ตัวเปล่าเท่านั้นที่วาดครบทุกเฟรม** (ตัว แขน ขา กางเกงพื้นฐาน รองเท้า)
+- **ผมกับเสื้อวาดแค่ 4 รูปในท่ายืน** (หน้า / หลัง / ขวา / ซ้าย) เกมเลื่อนขึ้นลงตามหัวและไหล่ของตัวเปล่าในแต่ละเฟรมให้เอง
+  (เครื่องมือหาระยะเลื่อนจากตัวเปล่าเอง ไม่ต้องตั้งค่า)
+- **แขนเสื้ออยู่บนตัวเปล่า:** ตัวเปล่าใส่เสื้อยืดสีขาว (มีแขนเสื้อสั้น) เกมจะเปลี่ยนสีขาวนี้เป็นสีเสื้อที่ใส่อยู่ให้เอง
+  (แขนแกว่งตอนเดิน แขนเสื้อจึงต้องอยู่กับแขน ไม่อยู่ในรูปเสื้อ)
+- สีผิว สีผม และสีเสื้อ ผู้เล่นเลือกเอง เกมสลับสีให้ (แบบตารางสีของ Stardew)
 
-**Pieces** — one sheet each, all with the same 9 poses so they stack exactly:
-1. **Bald base** (`faces/<face>.png`): bald head, face, ears, plain body in simple underwear. Make this first and
-   get all 9 frames right: every other piece is drawn on top of it.
-2. **Hairstyle** (`hair/<face>_<style>.png`): only the hair, drawn on a layer over the base, then export the hair
-   layer alone. Hair behind the head (ponytail, long hair) is drawn too: the tool puts what is below the neck
-   behind the body.
-3. **Clothes** (`bodies/<id>.png`): only the clothes (and shoes), drawn on a layer over the base; export that layer.
+## ตัวเปล่าชายตัวแรก: `art/heroes/sheets/boy_base.png` (จาก Gemini, lead เก็บงานแล้ว: อ่านทีละก้อน pixel,
+ล้างสีม่วงที่ขอบ, ทุกเฟรมสูงเท่ากัน) ใช้เป็นมาตรฐานของขนาดทุกชิ้น
+**ยังต้องแก้:** แผ่นนี้มีแค่ 3 แถว และเดินหน้า / เดินหลังยังเดินเฉียง ต้องวาดใหม่ตาม template 3 × 4 (เดินตรง + แถวหันซ้าย)
 
-**Best way to keep frames lined up:** draw in a pixel editor with layers (Aseprite, Piskel or Pixilart): the
-guide layer, the base layer, then one layer per hairstyle and outfit. Gemini can help with a rough first base
-sheet (attach `sheet_preview.png` and the style reference), but clean it in the editor before drawing on it.
+## Template (อยู่ที่ `art/heroes/template/` สร้างด้วย `python tools/heroes/make_template.py`)
+**1) แผ่นตัวเปล่า** 3 × 4 เฟรม เฟรมละ 64×64 → รูป **192×256**
+- คอลัมน์: **ก้าวเท้าซ้าย · ยืน · ก้าวเท้าขวา**
+- แถว: **หันหน้า · หันหลัง · หันขวา · หันซ้าย** (แถวซ้ายวาดเอง ไม่ใช่พลิกภาพ ผมแสกข้างหรือของที่อยู่ข้างเดียวจะได้ไม่สลับข้าง)
+- **เดินหน้า / เดินหลัง ต้องเดินตรงเข้าหากล้อง / ออกจากกล้อง:** ตัวตั้งตรงไม่เอียง ขาสลับกันก้าว (ขาที่ก้าวยาวลงมา 1–2 ช่อง)
+  แขนแกว่งสวนกับขา หัวยุบลง 1 ช่องในเฟรมก้าว ห้ามเดินเฉียง
+- `sheet_guide.png` = เส้นไกด์บนพื้นใส · `sheet_blank.png` = ผ้าใบเปล่าสีม่วงแดง
 
-**Start small:** one base, one hairstyle, one outfit. The lead makes the game walk with those first, then the
-rest are drawn.
+**2) แถบผม / เสื้อ** 4 เฟรม ท่ายืน → รูป **256×64**
+- เรียง: **หันหน้า · หันหลัง · หันขวา · หันซ้าย**
+- `piece_guide.png` = เส้นไกด์บนพื้นใส · `piece_blank.png` = ผ้าใบเปล่าสีม่วงแดง
 
-## Where pictures go (`art/heroes/`)
-- **Faces (bald base):** save as `art/heroes/faces/<face>.png` (e.g. `boy.png`, `girl.png`).
-  Add to `"faces"` in `art/heroes/heroes.json`:
+**ทั้งสองแบบ**
+- จะขยายเท่ากันทุกช่องก็ได้ เช่น 960×1280 = 1 ช่องเป็นก้อน 5×5
+- ทุกเฟรม (วัดจากตัวเปล่าชายตัวแรก `art/heroes/sheets/boy_base.png`): ตัวสูง 41 ช่อง หัวเริ่มแถว 18, คางแถว 36,
+  เสื้อเริ่มแถว 37, **เท้าแตะแถว 58**, หัวอยู่กึ่งกลาง (คอลัมน์ 22–41)
+- ท่ายืนหันหน้า กำมือขวา (ฝั่งขวาของภาพ) อยู่ราวตำแหน่ง (41, 47) อาวุธจะถือตรงนี้
+- เส้นไกด์ใช้เป็น layer ล่างสุด แล้ว **ซ่อนก่อน export**
+- `sheet_preview.png` = รูปอธิบายทั้งสองแบบ มีป้ายภาษาไทย (ไว้ดู ไม่ใช่ไว้วาดทับ)
+- พื้นหลังสีม่วงแดงเรียบ (#FF00FF) หรือพื้นใส
+- **ห้ามมีสีม่วงหรือชมพูในตัวละคร** เพราะจะโดนตัดทิ้งไปพร้อมพื้นหลัง
+
+## ชิ้นที่ต้องวาด
+1. **ตัวเปล่าหัวโล้น** (`faces/<หน้า>.png` เช่น `faces/boy.png`) แผ่น 3×4:
+   หัวโล้น หน้า หู ตัว แขน เสื้อยืดสีขาว ขา กางเกงเรียบๆ รองเท้า
+   **ทำชิ้นนี้ก่อนและให้ครบทั้ง 12 เฟรม** เพราะชิ้นอื่นทั้งหมดวาดทับชิ้นนี้
+2. **ทรงผม** (`hair/<หน้า>_<ทรง>.png` เช่น `hair/boy_spiky.png`) แถบ 4 รูป:
+   วาดเฉพาะผมใน layer ทับท่ายืนของตัวเปล่า แล้ว export เฉพาะ layer ผม
+   ผมด้านหลัง (หางม้า ผมยาว) วาดด้วย ส่วนที่ต่ำกว่าคอ เครื่องมือจะเอาไปไว้หลังตัวให้เอง
+3. **เสื้อ** (`bodies/<ชื่อ>.png` เช่น `bodies/warrior_tunic.png`) แถบ 4 รูป:
+   วาดเฉพาะลำตัวของเสื้อ (ไม่ต้องวาดแขน) ทับท่ายืนของตัวเปล่า แล้ว export layer นั้น
+   - ชุดที่คลุมขา เช่น เสื้อคลุมยาวของนักเวทหรือกระโปรง ขาขยับตอนเดิน จึงต้องวาด **แผ่น 3×4 เต็ม** เหมือนตัวเปล่า
+
+**วิธีให้ทุกเฟรมตรงกัน:** วาดในโปรแกรม pixel ที่มี layer (Aseprite, Piskel หรือ Pixilart)
+เรียง layer: ไกด์ → ตัวเปล่า → ผมแต่ละทรง / เสื้อแต่ละแบบ ทรงละ 1 layer
+จะให้ Gemini ช่วยร่างตัวเปล่ารอบแรกก็ได้ (แนบ `sheet_preview.png` กับรูป ref) แต่ต้องเก็บงานในโปรแกรมก่อนวาดชิ้นอื่นทับ
+
+**เริ่มเล็กๆ ก่อน:** ตัวเปล่า 1 ตัว ผม 1 ทรง เสื้อ 1 แบบ ส่งมาให้ lead ทำให้เดินในเกมได้ก่อน แล้วค่อยวาดที่เหลือ
+
+## เซฟไฟล์ไว้ไหน และเพิ่มชื่อใน `art/heroes/heroes.json`
+- **ตัวเปล่า:** `art/heroes/faces/<หน้า>.png` → เพิ่มในรายการ `"faces"`:
   `{"id": "boy", "file": "faces/boy.png", "label": "ชาย", "gender": "m"}`
-- **Hairstyles:** save as `art/heroes/hair/<face>_<style>.png` (using `<face>.png` as the Gemini reference image).
-  Add to `"hair"` in `art/heroes/heroes.json`:
+- **ทรงผม:** `art/heroes/hair/<หน้า>_<ทรง>.png` → เพิ่มในรายการ `"hair"`:
   `{"id": "boy_spiky", "face": "boy", "file": "hair/boy_spiky.png"}`
-- **Bodies (new clothes):** save as `art/heroes/<id>.png` (or `art/heroes/bodies/<id>.png`).
-  Add to `"bodies"` in `art/heroes/heroes.json`:
+- **เสื้อ / ชุด:** `art/heroes/bodies/<ชื่อ>.png` → เพิ่มในรายการ `"bodies"`:
   `{"id": "knight_plate", "file": "bodies/knight_plate.png", "job": "knight"}`
-  (`job` = the job whose outfit the body is: `warrior`, `archer`, `mage`, `knight`, `priest` or `casual`).
-- Tell the lead when pictures arrive (it runs `python tools/heroes/build_heroes.py --preview`).
+  (`job` = อาชีพของชุดนี้: `warrior`, `archer`, `mage`, `knight`, `priest` หรือ `""` ถ้าเป็นชุดทั่วไป;
+  ใส่ `"gender": "m"` หรือ `"f"` ถ้าเป็นชุดของเพศเดียว เช่นชุดนักเรียน)
+- รูปมาแล้วบอก lead (lead จะรัน `python tools/heroes/build_heroes.py --preview`)
+- หมายเหตุ: ตอนนี้เครื่องมือยังอ่านไฟล์แบบแผ่นเดินไม่ได้ lead จะทำตอนรูปชุดแรกมาถึง
 
-## Rules for every picture
-- One hero only, **straight front view**, standing straight, arms relaxed and a little away from the body,
-  **empty hands**, feet slightly apart.
-- **Flat magenta background (#FF00FF)**, no ground shadow, no text, no frame. Size and place as in the size rule above.
-- **No purple or pink clothes or hair** (they would be cut out with the background).
-- **Important rule for hair pictures:** every hair picture **must** use its bald face picture (`faces/<face>.png`) as the
-  reference image and keep the **exact same pose, face, proportions and size**. The tool aligns each hair picture to
-  its bald base and keeps only what changed as the hair.
-- Make every hero in the **same Gemini chat** so the style, size and pose stay the same.
-
-## Gemini prompt — rough bald base sheet (attach `template/sheet_preview.png` + the style reference)
+## Prompt ให้ Gemini ร่างตัวเปล่า (แนบ `template/sheet_preview.png` กับรูป ref)
 ```
 Pixel-art RPG character walking sprite sheet, my own original character in the style of the attached reference
 (simple pixel eyes of a few pixels with one white highlight pixel, 1-pixel dark outline, flat colours with 1-2
 shading steps, head about one third of the body height). Follow the attached layout exactly: 3 columns (left step,
-stand, right step) x 3 rows (facing front, facing back, facing right). Each frame is 64x64 pixels; every pixel is a
+stand, right step) x 4 rows (facing front, facing back, facing right, facing left). The front and back rows walk
+straight toward / away from the viewer: body upright and square, legs alternate, arms swing opposite the legs,
+head 1 pixel lower in the step frames, no diagonal or turned poses. The left row is drawn facing left, not a
+mirror of the right row. Each frame is 64x64 pixels; every pixel is a
 clean square block, no anti-aliasing, no blur. Same character, same size and the same feet line in every frame.
-Bald smooth head, plain simple underwear, empty hands. Flat solid magenta background (#FF00FF), no guide lines, no
+Bald smooth head, plain white undershirt, plain trousers and simple shoes, empty hands. Flat solid magenta background (#FF00FF), no guide lines, no
 text, no frame.
 Character: <description>
 ```
-Hairstyles and clothes are drawn on layers over the cleaned base in the pixel editor (see the walking sheets
-section). The `<description>` texts below still describe what each one should look like.
+ทรงผมกับชุดวาดเป็น layer ทับตัวเปล่าในโปรแกรมวาด ข้อความ `<description>` ด้านล่างใช้บอกหน้าตาของแต่ละแบบ
+(จะเอาไปใส่ prompt ให้ Gemini ช่วยร่างก็ได้)
 
-## Detailed `<description>` library (ready to paste into the `<description>` slot)
+## คลังคำบรรยาย `<description>` (ก๊อปไปใส่ช่อง `<description>` ได้เลย)
 
-> Colour rule for `build_heroes.py`: avoid purple, violet, hot pink (keyed out with `#FF00FF`) and pitch black hair
-> (mixed with outlines). Use warm chestnut brown `(120, 76, 36)` or golden blonde hair, and vibrant
-> non-skin main cloth colours (crimson, forest green, royal blue, cobalt, teal, white/gold).
+> เรื่องสี: เลี่ยงม่วง ม่วงอมน้ำเงิน และชมพูสด (โดนตัดไปพร้อมพื้นหลัง #FF00FF) และผมดำสนิท (จะปนกับเส้นขอบ)
+> ผมใช้น้ำตาลเกาลัด `(120, 76, 36)` หรือบลอนด์ทอง ชุดใช้สีสดที่ไม่ใช่สีผิว (แดงเข้ม เขียวป่า น้ำเงิน ฟ้าเข้ม เขียวอมฟ้า ขาว/ทอง)
+> ผู้เล่นเปลี่ยนสีผม สีผิว และสีเสื้อเองได้ในเกม สีในรูปจึงเป็นแค่สีตั้งต้น
 
-### 1. Bald base faces — for the base sheet (`art/heroes/faces/<id>.png`)
-| file | id / label | ready `<description>` |
+### 1. ตัวเปล่า (`art/heroes/faces/<id>.png`)
+| ไฟล์ | id / ชื่อในเกม | `<description>` พร้อมใช้ |
 | --- | --- | --- |
-| `faces/boy.png` | `boy` ("ชาย") | a young boy RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, big bright navy-blue anime pixel eyes, thin dark eyebrows, cheerful confident little smile, clear visible slender neck, wearing a plain simple bright-red adventurer tunic with a brown belt, grey trousers and dark brown boots |
-| `faces/girl.png` | `girl` ("หญิง") | a young girl RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, large sparkling emerald-green anime pixel eyes with subtle eyelashes, soft gentle smile, clear visible slender neck, wearing a plain simple forest-green tunic with a brown leather vest, dark leggings and brown boots |
+| `faces/boy.png` | `boy` ("ชาย") | a young boy RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, big bright navy-blue anime pixel eyes, thin dark eyebrows, cheerful confident little smile, clear visible slender neck, wearing a plain white undershirt, plain trousers and simple shoes |
+| `faces/girl.png` | `girl` ("หญิง") | a young girl RPG adventurer with a completely bald smooth scalp (zero hair), warm fair peach skin, large sparkling emerald-green anime pixel eyes with subtle eyelashes, soft gentle smile, clear visible slender neck, wearing a plain white undershirt, plain trousers and simple shoes |
 
-### 2. Hairstyles — draw over the base (`art/heroes/hair/<id>.png`)
-*(Always ask for long hair falling **behind the shoulders/back** so it layers cleanly behind the body; avoid hair draped in front of the chest or near the hands.)*
+### 2. ทรงผม — วาดทับตัวเปล่า (`art/heroes/hair/<id>.png`)
+*(ผมยาวให้ไปอยู่ **หลังไหล่หรือหลังตัว** จะได้ซ้อนหลังตัวได้สวย อย่าให้ผมพาดหน้าอกหรือใกล้มือ)*
 
-| file | face | style | ready `<description>` |
+| ไฟล์ | หน้า | ทรง | `<description>` พร้อมใช้ |
 | --- | --- | --- | --- |
 | `hair/boy_spiky.png` | `boy` | ผมชี้ | warm chestnut-brown medium short spiky anime adventurer hair, energetic messy spiky bangs slightly above the eyebrows without covering the eyes, neatly framing the ears |
 | `hair/boy_short.png` | `boy` | ผมสั้นเรียบ | warm chestnut-brown neat short rounded hair with soft parted fringe on the forehead and short tapered sideburns neatly above the ears |
@@ -101,10 +120,10 @@ section). The `<description>` texts below still describe what each one should lo
 | `hair/girl_braid.png` | `girl` | เปีย | rich warm brown hair with parted wispy bangs and a thick neat single braid hanging down **behind** the back past the waist (never crossing in front of the chest) |
 | `hair/girl_bun.png` | `girl` | มวยคู่ | rich warm brown hair with cute wispy bangs above the eyebrows and two neat round space-buns sitting symmetrically high on top of the head |
 
-### 3. Bodies / Jobs — draw over the base (`art/heroes/bodies/<id>.png`)
-*(Only the body from neck row down is kept in game; using a bold solid main colour lets players recolour the outfit cleanly in the creator.)*
+### 3. ชุดตามอาชีพ — วาดทับตัวเปล่า (`art/heroes/bodies/<id>.png`)
+*(เกมใช้แค่ส่วนตั้งแต่คอลงมา ชุดที่มีสีหลักสีเดียวชัดๆ ผู้เล่นจะเปลี่ยนสีได้สวย)*
 
-| file | job | ready `<description>` |
+| ไฟล์ | อาชีพ | `<description>` พร้อมใช้ |
 | --- | --- | --- |
 | `bodies/warrior_tunic.png` | `warrior` | bold young RPG warrior with simple bald head, wearing a vibrant crimson-red sleeved adventurer tunic with rolled cuffs, wide dark-brown leather waist belt with brass buckle, sturdy charcoal trousers and cuffed brown leather combat boots |
 | `bodies/archer_ranger.png` | `archer` | nimble RPG forest archer with simple bald head, wearing an emerald-green hooded ranger tunic (hood folded down on shoulders), dark-brown leather chest strap and bracers, dark olive leggings and tall lace-up brown boots |
@@ -113,18 +132,18 @@ section). The `<description>` texts below still describe what each one should lo
 | `bodies/priest_vestment.png` | `priest` | gentle RPG shrine priest with simple bald head, wearing crisp ivory-white ceremonial vestments with a bright cyan-blue shoulder stole and gold-trimmed hem, warm brown sash, cream trousers and tidy brown shoes |
 | `bodies/casual_student.png` | `casual` | cheerful RPG academy student adventurer with simple bald head, wearing a bright teal-blue vest over a crisp white shirt, neat ochre neckerchief, dark navy shorts/trousers and sturdy brown traveler shoes |
 
-## Current spike heroes (kept until bald bases arrive)
-| piece | id | notes |
-| --- | --- | --- |
-| face + own hair | `boy_spiky` ("ชาย"), `girl_ponytail` ("หญิง") | spike pictures reused as face + fallback hair until `faces/` & `hair/` art arrives |
-| bodies | `boy_spiky` (warrior), `girl_ponytail` (archer) | red tunic warrior; green tunic + leather vest archer |
+## ตัวละครที่มีในเกมตอนนี้ (จากรูปละเอียดสูงชุดเก่า ใช้ไปก่อนจนกว่าแผ่นเดินจะมา)
+- หน้า: `boy` (ชาย), `girl` (หญิง)
+- ทรงผม: ชาย 5 ทรง, หญิง 6 ทรง
+- ชุด: 5 ชุดตามอาชีพ, ชุดนักเรียนชาย, ชุดนักเรียนหญิง
 
-## Weapons from Gemini (owner asked 2026-12-07: today's weapons don't match the new style and aren't in the hand)
-Done first: **2 weapons** (`warrior_sword`, `archer_bow`). Remaining 18 match `DH.AVATAR.weapons` in `js/data/avatar-catalog.js`.
-- Save as `art/weapons/<job>_<id>.png`, e.g. `art/weapons/warrior_axe.png`.
-- Make them in the **same Gemini chat as the heroes**, so the style matches.
-- One weapon, **standing straight up** (tip on top, handle at the bottom; a bow stands up with its grip in the
-  middle), side view, no hand, flat magenta background (#FF00FF), no shadow, no text. No purple or pink parts.
+## อาวุธ (จาก Gemini เหมือนเดิม)
+ทำแล้ว **2 ชิ้น** (`warrior_sword`, `archer_bow`) ที่เหลือ 18 ชิ้นตรงกับ `DH.AVATAR.weapons` ใน `js/data/avatar-catalog.js`
+- เซฟเป็น `art/weapons/<อาชีพ>_<ชื่อ>.png` เช่น `art/weapons/warrior_axe.png`
+- อาวุธ 1 ชิ้นต่อรูป **ตั้งตรง** (ปลายอยู่บน ด้ามอยู่ล่าง ธนูตั้งขึ้นโดยมีด้ามจับอยู่ตรงกลาง) มุมด้านข้าง ไม่มีมือ
+  พื้นหลังม่วงแดงเรียบ (#FF00FF) ไม่มีเงา ไม่มีตัวหนังสือ ห้ามมีส่วนสีม่วงหรือชมพู
+- เครื่องมือตัดพื้นหลัง หาด้ามจับ (ใต้กระบัง ถ้าไม่มีก็ตรงกลาง) เอียงอาวุธ ย่อ แล้ววางด้ามไว้ที่กำมือขวาของตัวละคร
+  ปรับทีละชิ้นได้ใน `art/weapons/weapons.json` เช่น `{"warrior_sword": {"angle": -40, "length": 28, "grip": 0.82}}`
 
 Prompt:
 ```
@@ -134,7 +153,7 @@ filling about 80% of the picture height. No hand, no character. Flat solid magen
 no shadow, no text, no frame.
 Weapon: <description>
 ```
-| file | name (TH) | ready `<description>` |
+| ไฟล์ | ชื่อไทย | `<description>` พร้อมใช้ |
 | --- | --- | --- |
 | `warrior_sword.png` ✅ | ดาบอัศวิน | a knight's straight steel sword with a gold cross-guard and a brown leather grip |
 | `warrior_axe.png` | ขวานศึก | a heavy single-edged steel RPG battle axe with a dark wooden shaft, brass collar and brown leather grip wrap near the bottom |
@@ -156,8 +175,3 @@ Weapon: <description>
 | `priest_angel.png` | คทาเทวทูต | a tall pearly silver-white cleric staff topped with twin white angel wings framing a sky-blue gem |
 | `priest_mace.png` | ค้อนศักดิ์สิทธิ์ | a noble gold-and-steel flanged cleric mace with a glowing warm cream orb core and brown leather grip |
 | `priest_lantern.png` | ตะเกียงแสง | a golden ceremonial shepherd staff with a curved hook on top holding a small glowing warm yellow lantern |
-
-The tool (`build_heroes.py`, done 2026-12-07) keys out the background, finds the grip (under the cross-guard, else
-the middle), tilts the weapon at full size, scales it and puts the grip on the new heroes' right fist
-(`HAND`). Per-weapon fixes go in `art/weapons/weapons.json`: `{"warrior_sword": {"angle": -40, "length": 28, "grip": 0.82}}`.
-A v4 hero uses `hero_weapon_<job>_<id>` when it exists, else the old weapon.
