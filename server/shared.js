@@ -10,6 +10,7 @@ const FILES = [
   "js/data/characters.js",
   "js/data/tactics.js",
   "js/data/avatar-sprites.js",     // only the palettes are used here (colour counts for validation)
+  "js/data/hero-sprites.js",       // DH.HEROES: the new heroes' head and body ids (cleanLook, bots)
   "js/data/avatar-catalog.js",
   "js/data/mistakes.js",
   "js/data/stages.js",

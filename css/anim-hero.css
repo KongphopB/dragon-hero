@@ -15,6 +15,15 @@
 .avatar-stack.is-idle .lyr-weapon { animation: avWeapon 2.2s ease-in-out 0.1s infinite; }
 .avatar-stack.is-idle.job-knight .lyr-weapon { animation: avHead 2.2s ease-in-out infinite; }
 
+/* New heroes (Look v4: one-piece body + head): the body breathes from the feet (row 58 of 64 = 90.6%), so the feet
+   stay on the ground; the neck (42.2%) and the hand (67.2%) move down by what the squash moves them. */
+.avatar-stack.hero-v4.is-idle .lyr-hbody { transform-origin: 50% 90.6%; animation: avHeroBreath 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+.avatar-stack.hero-v4.is-idle .lyr-hhead { animation: avHeroHead 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+.avatar-stack.hero-v4.is-idle .lyr-weapon { animation: avHeroWeapon 2.2s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+@keyframes avHeroBreath { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.006, 0.985); } }
+@keyframes avHeroHead   { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 0.73%, 0); } }
+@keyframes avHeroWeapon { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg); } 50% { transform: translate3d(0, 0.35%, 0) rotate(1.5deg); } }
+
 @keyframes avBreath { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 1.1%, 0); } }
 @keyframes avHead   { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(0, 1.35%, 0); } }
 @keyframes avWeapon { 0%, 100% { transform: translate3d(0, 0, 0) rotate(-1.5deg); } 50% { transform: translate3d(0, 1.35%, 0) rotate(2deg); } }

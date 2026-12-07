@@ -2,8 +2,9 @@
   var DH = global.DH = global.DH || {};
 
   // Character creator: one big preview over the town square (info panel on the right), the name box under it,
-  // then one horizontal card carousel per choice. Only six choices are offered: tribe, play style, outfit,
-  // eyes, hat and skin colour. Older saves keep their other Look v3 slots; the creator just no longer edits them.
+  // then one horizontal card carousel per choice. New heroes (Look v4, art/heroes): job, head, body, skin,
+  // hair and clothes colour; an old saved look is turned into a new hero when the creator opens (DH.AVATAR.toV4).
+  // Without hero pictures it falls back to the old six choices: tribe, play style, outfit, eyes, hat, skin.
   var st = { back: false, demoTimer: null, shuffleTimer: null, history: [], scroll: {} };
 
   // Single-player uses the defaults; the classroom phone page passes its own options.
@@ -139,22 +140,42 @@
     }));
   }
 
-  function rowSkin() {
-    var P = DH.AVATAR_PALETTES || {};
-    var cur = String(charDraft().look.skin || "#808080").toLowerCase();
-    var cards = (P.skin || []).map(function (c, i) {
+  // One colour row: palette swatches plus a free colour picker (skin, hair, clothes).
+  function rowColor(field, label, list) {
+    var cur = String(charDraft().look[field] || "#808080").toLowerCase();
+    var cards = (list || []).map(function (c, i) {
       var hx = DH.AVATAR.rgbToHex(c);
-      return '<button type="button" class="swatch cc-skin' + (cur === hx ? " on" : "") + '" data-f="skin" data-v="' + hx + '" style="background:' + hx + '" aria-label="สีผิว ' + (i + 1) + '"></button>';
+      return '<button type="button" class="swatch cc-skin' + (cur === hx ? " on" : "") + '" data-f="' + field + '" data-v="' + hx + '" style="background:' + hx + '" aria-label="' + label + ' ' + (i + 1) + '"></button>';
     });
     cards.unshift('<label class="swatch-free cc-skin" title="เลือกสีอิสระ">' +
-      '<input type="color" class="cc-color-inp" data-cf="skin" value="' + DH.esc(cur) + '" aria-label="เลือกสีผิวอิสระ">' +
+      '<input type="color" class="cc-color-inp" data-cf="' + field + '" value="' + DH.esc(cur) + '" aria-label="เลือก' + label + 'อิสระ">' +
       '<span class="swatch-free-dot" style="background:' + DH.esc(cur) + '"></span>' +
       '<span class="swatch-free-ico">🎨</span>' +
     '</label>');
-    return carousel("skin", "สีผิว", cards);
+    return carousel(field, label, cards);
+  }
+
+  function rowSkin() { return rowColor("skin", "สีผิว", (DH.AVATAR_PALETTES || {}).skin); }
+
+  // ---------------------------------------------------------------- new heroes (v4): head + body pieces
+  function rowHead() {
+    return carousel("head", "ทรงผม", DH.HEROES.heads.map(function (h, i) {
+      return thumb("head", h, lookWith({ head: h }), "crop-head", "แบบ " + (i + 1));
+    }));
+  }
+
+  function rowBody() {
+    return carousel("body", "ชุด", DH.HEROES.bodies.map(function (b, i) {
+      var jb = DH.JOBS && DH.JOBS[b.job];
+      return thumb("body", b.id, lookWith({ body: b.id }), "crop-body", (jb ? jb.icon + " " : "") + "ชุด " + (i + 1));
+    }));
   }
 
   function rowsHtml() {
+    var P = DH.AVATAR_PALETTES || {};
+    if (charDraft().look.v === 4) {
+      return rowJob() + rowHead() + rowBody() + rowSkin() + rowColor("hairColor", "สีผม", P.hair) + rowColor("main", "สีเสื้อ", P.cloth);
+    }
     return rowRace() + rowJob() + rowOutfit() + rowEyes() + rowHat() + rowSkin();
   }
 
@@ -242,6 +263,7 @@
     if (undoBtn) undoBtn.disabled = !st.history.length;
     var turnBtn = $("btnTurn");
     if (turnBtn) {
+      turnBtn.hidden = charDraft().look.v === 4;   // no back pictures for the new heroes yet
       turnBtn.textContent = st.back ? "🔄 หน้า" : "🔄 หลัง";
       turnBtn.setAttribute("aria-pressed", st.back ? "true" : "false");
     }
@@ -314,6 +336,7 @@
     var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
     var jks = Object.keys(DH.JOBS);
     cd.job = pick(jks);
+    if (cd.look.v === 4) { cd.look = A.random(cd.job); return; }
     var L = cd.look;
     var r = pick(A.races);
     A.applyRacePreset(L, r.id, r.variants ? pick(r.variants).id : "");
@@ -345,7 +368,7 @@
     opt = {};
     Object.keys(DEFAULTS).forEach(function (k) { opt[k] = options && options[k] !== undefined ? options[k] : DEFAULTS[k]; });
     var cd = charDraft();
-    cd.look = DH.AVATAR.normalize(cd.look, cd.job);
+    cd.look = DH.AVATAR.toV4(cd.look, cd.job);
     st.back = false;
     st.history = [];
     st.scroll = {};
@@ -501,5 +524,12 @@
     };
   }
 
-  DH.Creator = { render: render, randomizeColorsOnly: randomizeColorsOnly };
+  // rowsFor(char): the choice rows for a character (tests).
+  function rowsFor(cd) {
+    var keep = opt;
+    opt = Object.assign({}, DEFAULTS, { getChar: function () { return cd; } });
+    try { return rowsHtml(); } finally { opt = keep; }
+  }
+
+  DH.Creator = { render: render, randomizeColorsOnly: randomizeColorsOnly, rowsFor: rowsFor };
 })(window);

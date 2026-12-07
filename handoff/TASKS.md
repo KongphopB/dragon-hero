@@ -29,6 +29,23 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T63 [ ] (dev, owner asked 2026-12-07) Hero faces and hairstyles as separate pieces (size L) — do this before T61
+The owner wants players to pick a face (ชาย / หญิง) first and then a hairstyle on top, so new hairstyles and
+clothes can be mixed. This is dev work the owner chose to give you as a try-out.
+- **Design (why, what):** `docs/superpowers/specs/2026-12-07-hero-face-hair-design.md`.
+- **Plan (do exactly this, Tasks 1–4 in order, tests first):** `docs/superpowers/plans/2026-12-07-hero-face-hair.md`.
+  Its "Review Focus" lists the cases the lead will check first; each has a named test in the plan.
+- Files: `tools/heroes/build_heroes.py` + `test_build_heroes.py`, `art/heroes/heroes.json`,
+  `js/data/avatar-catalog.js`, `js/ui/avatar.js`, `js/ui/creator.js`, `server/rooms.js`, `tests/lab.test.js`,
+  `server/test.js`, `docs/art/hero-requests.md`, `ARCHITECTURE.md`.
+- Regenerate sprites with `python tools/heroes/build_heroes.py --preview`. **Never open** `js/data/hero-sprites.js`
+  (generated) or anything under `assets/` / `art/` pictures.
+- Verify: `python -m unittest tools/heroes/test_build_heroes.py` (OK), then once at the end `npm test`
+  (`all passed` ×3) and `python tools/stamp.py`. Skip the plan's browser-check step: the lead does it.
+- One local commit for the whole task (`T63: Hero faces and hairstyles`) under the usual rule (only if `git status`
+  was clean when you started). In the update, list every place you did something different from the plan and why.
+- **STOP** after this task: the lead checks it in the browser and the owner plays it.
+
 ## T62 [x] (design) Game profile picture / icon (size S) — do this before T61
 The owner wants a profile picture for the game: one square image that stands for *Dragon Hero: FBD Quest*
 (used as the site icon, the phone home-screen icon and the link preview when a teacher shares the URL).

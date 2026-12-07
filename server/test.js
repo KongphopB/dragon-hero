@@ -859,6 +859,13 @@ async function soloRulesTest() {
   const T = require("./tactics");
   const RM = require("./rooms");
   ok(RM.cleanName("หีบสมบัติ").name === "หีบสมบัติ", "name filter allows หีบสมบัติ");
+  const H = DH.HEROES;
+  const cl4 = RM.cleanLook({ v: 4, head: H.heads[1], body: H.bodies[0].id, skin: "#8D5A3B", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" }, race: "dragon" }, "archer");
+  ok(cl4.v === 4 && cl4.head === H.heads[1] && cl4.body === H.bodies[0].id && cl4.skin === "#8d5a3b" && cl4.weapons.archer === "bow" && cl4.race === undefined,
+    "cleanLook keeps a new (v4) hero: head, body, colours, weapon");
+  const bad4 = RM.cleanLook({ v: 4, head: "<script>", body: 7, skin: "red;}", main: null, weapons: { archer: "nuke", x: 1 } }, "archer");
+  ok(bad4.v === 4 && H.heads.indexOf(bad4.head) >= 0 && H.bodies.some((b) => b.id === bad4.body) && /^#[0-9a-f]{6}$/.test(bad4.skin) && /^#[0-9a-f]{6}$/.test(bad4.main) && JSON.stringify(bad4.weapons) === "{}",
+    "cleanLook cleans a tampered v4 hero (unknown head, bad colours, unknown weapon)");
   ok(!!RM.cleanName("หี").error && !!RM.cleanName("หีบหี").error && !!RM.cleanName("เหี้ย").error, "name filter refuses หี alone and bad words");
   ok(T.isSweep(1, 1) && !T.isSweep(1, 2) && T.isSweep(2, 2) && !T.isSweep(2, 3) && T.isSweep(3, 3), "isSweep fires on every monster's last question (counts 1..3)");
   ok(!T.isSweep(3, 4) && T.isSweep(4, 4) && T.isSweep(3, 5) && !T.isSweep(4, 5) && T.isSweep(5, 5), "isSweep fires on q3 & q5 of 5q stage and skips q3 of 4q stage (never two sweeps in a row)");

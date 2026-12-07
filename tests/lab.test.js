@@ -1388,6 +1388,11 @@ suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "j
     ok(names[0] === "hero_shadow" && names.indexOf("hero_body_a") > 0 && names.indexOf("hero_body_a") < names.indexOf("hero_head_b")
       && names[names.length - 1] === "hero_weapon_warrior_sword" && !names.some((n) => /_back$/.test(n)),
       "Heroes v4: layers = shadow, body, head, then the new hand-held weapon on top, no old back piece (" + names.join(",") + ")");
+    const lyr = DH.Avatar.layers({ v: 4, head: "b", body: "a" }, "warrior");
+    const cls = (n) => (lyr.filter((l) => l.name === n)[0] || {}).cls || "";
+    ok(/lyr-hbody/.test(cls("hero_body_a")) && /lyr-hhead/.test(cls("hero_head_b")) && !/lyr-torso|lyr-head/.test(cls("hero_body_a") + cls("hero_head_b"))
+      && DH.Avatar.render({ v: 4, head: "b", body: "a" }, "warrior", {}).includes("hero-v4"),
+      "Heroes v4: body and head have their own idle classes (feet stay planted), the stack is marked hero-v4");
     DH.HEROES.hand = [43.5, 43];
     ok(DH.Avatar.render({ v: 4, head: "b", body: "a" }, "warrior", {}).includes("transform-origin:67.97% 67.19%"),
       "Heroes v4: the new weapon swings from the hand (DH.HEROES.hand)");
@@ -1404,6 +1409,39 @@ suite("Heroes v4", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js", "j
     const a = h.indexOf("js/data/avatar-sprites.js"), b = h.indexOf("js/data/hero-sprites.js"), c = h.indexOf("js/ui/avatar-color.js");
     return a >= 0 && b > a && c > b;
   }), "Heroes v4: index/preview/stage-lab load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
+});
+
+// ------------------------------------------------------------------ Hero creator v4 (head + body choices)
+suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js", "js/data/avatar-catalog.js", "js/ui/avatar-color.js", "js/ui/avatar.js", "js/ui/creator.js"], (DH) => {
+  const A = DH.AVATAR, H = DH.HEROES;
+  const isHex = (h) => /^#[0-9a-f]{6}$/i.test(h);
+  const longHead = H.long[0], shortHead = H.heads.filter((h) => H.long.indexOf(h) < 0)[0];
+  const archerBody = H.bodies.filter((b) => b.job === "archer")[0].id, warriorBody = H.bodies.filter((b) => b.job === "warrior")[0].id;
+  const a = A.toV4({ v: 3, hair: "ponytail", skin: "#8d5a3b", hairColor: "#123456", main: "#2f5fb3", trim: "#ffd700", weapons: { archer: "bow" } }, "archer");
+  ok(a.v === 4 && a.head === longHead && a.body === archerBody && a.skin === "#8d5a3b" && a.hairColor === "#123456" && a.main === "#2f5fb3" && a.weapons.archer === "bow",
+    "Creator v4: an old long-hair archer becomes the long-hair head on the archer body, colours and weapon kept");
+  const w = A.toV4({ skin: 2, hair: 1, hairColor: 0, outfit: 0, hat: 0 }, "warrior");
+  ok(w.v === 4 && w.head === shortHead && w.body === warriorBody && isHex(w.skin), "Creator v4: an old v1 short-hair warrior becomes a short-hair warrior hero");
+  const v4 = A.toV4({ v: 4, head: archerBody, body: warriorBody, main: "#010203" }, "mage");
+  ok(v4.head === archerBody && v4.body === warriorBody && v4.main === "#010203", "Creator v4: a v4 look stays as it is");
+  const rs = [0, 1, 2, 3, 4, 5, 6, 7].map(() => A.random("archer"));
+  ok(rs.every((r) => r.v === 4 && H.heads.indexOf(r.head) >= 0 && H.bodies.some((b) => b.id === r.body) && isHex(r.main) && isHex(r.hairColor)),
+    "Creator v4: random heroes (bots, plaza walkers) are new heroes");
+  const rows = DH.Creator.rowsFor({ name: "x", job: "archer", look: a });
+  ok(rows.includes('data-row="head"') && rows.includes('data-row="body"') && rows.includes('data-row="hairColor"') && rows.includes('data-row="main"')
+    && rows.includes('data-f="head" data-v="' + shortHead + '"') && !rows.includes('data-row="race"') && !rows.includes('data-row="hat"'),
+    "Creator v4: rows = job, head, body, skin, hair colour, clothes colour (no tribe, hat)");
+  const saved = DH.HEROES;
+  DH.HEROES = { heads: [], bodies: [], long: [] };
+  try {
+    ok(A.random("archer").v === 3 && A.toV4({ v: 3, hair: "long" }, "archer").v === 3,
+      "Creator v4: with no hero pictures, random and toV4 stay on the old heroes");
+  } finally { DH.HEROES = saved; }
+  ok(["classroom/host.html", "classroom/index.html", "classroom/play.html"].every((pg) => {
+    const h = fs.readFileSync(path.join(ROOT, pg), "utf8");
+    const i = h.indexOf("js/data/avatar-sprites.js"), j = h.indexOf("js/data/hero-sprites.js"), k = h.indexOf("js/ui/avatar-color.js");
+    return i >= 0 && j > i && k > j;
+  }), "Creator v4: classroom pages load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
 });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

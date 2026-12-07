@@ -10,6 +10,7 @@ clothes with the recolour keys of tools/avatar/shade.py so js/ui/avatar-color.js
 
 Reads art/heroes/heroes.json:
   {"heroes": [{"id": "boy_spiky", "file": "boy_spiky.png", "job": "warrior",
+               "long_hair": false,  # optional: old long hairstyles (ponytail, long, ...) map to this head
                "neck": null,        # optional: source row of the neck when the guess is wrong
                "colors": null}]}    # optional: {"skin"|"hair"|"main"|"trim": [[r,g,b], ...]} source colours
 Weapons: art/weapons/<job>_<id>.png, one upright weapon on magenta; optional art/weapons/weapons.json
@@ -39,6 +40,9 @@ COLORS = 32          # enough that skin, blond hair and leather stay separate co
 DARK_V = 0.18
 HUE_GROUP = 0.06
 SAT_GROUP = 0.15
+HUE_FILL = 0.1
+HEAD_REACH = 3       # head shades this many steps from hair/skin may join it
+DEEP_V = 0.45        # a shade this dark joins the hair/skin next to it whatever its hue      # a stray shade joins the colour around it when its hue is this close
 SKIN_CORE = 35       # a skin-group colour this close to the face colour is surely skin; the rest only next to it     # one material = close hue AND close saturation (red cloth vs brown leather)
 PREVIEW_COLORS = {"skin": (242, 194, 155), "hair": (122, 80, 44), "main": (196, 52, 52), "trim": (150, 96, 52),
                   "eye": (56, 86, 152)}
@@ -277,6 +281,7 @@ def to_keys(im, part, override=None, face=None):
     px = im.load()
     out = Image.new("RGBA", im.size)
     op = out.load()
+    mat_at = {}
 
     def core(x, y):
         return 0 <= x < im.width and 0 <= y < im.height and px[x, y][3] and dist(px[x, y][:3], face) <= SKIN_CORE
@@ -289,7 +294,146 @@ def to_keys(im, part, override=None, face=None):
                     core(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
                 keyed = False                     # e.g. tan armour of the skin-shadow colour, away from any skin
             op[x, y] = (level[c] + (255,)) if keyed else p
+            mat_at[x, y] = mats[c] if keyed else None
+    if part == "head" and face is not None:
+        _face_fixes(px, op, mat_at, mats, level, face, im.size)
+    # stray shades (the hair's deepest strands, shirt folds, cheek shading) join the colour around them, so a new
+    # hair or shirt colour leaves no specks of the old one; eyes, belts and other wider shapes keep their colour
+    for _ in range(2):
+        snap = dict(mat_at)
+        for y in range(im.height):
+            for x in range(im.width):
+                p = px[x, y]
+                if not p[3] or snap[x, y] or is_dark(p[:3]) or hsv(p[:3])[1] < 0.15:
+                    continue
+                near = Counter(snap.get((x + dx, y + dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy)
+                near.pop(None, None)
+                if not near:
+                    continue
+                mat, n = near.most_common(1)[0]
+                own = [c for c, m in mats.items() if m == mat]
+                if n < 5 or not any(_hue_dist(p[:3], c) <= HUE_FILL for c in own):
+                    continue
+                c = min(own, key=lambda c: abs(lum(c) - lum(p)))
+                op[x, y] = level[c] + (255,)
+                mat_at[x, y] = mat
+    if part == "head":
+        _join_head_shades(px, op, mat_at, mats, level, im.size)
     return out
+
+
+def _eye_row(mat_at, size):
+    """First row where the face is open (10+ skin pixels): the eyes start here; above it is forehead and bangs."""
+    w, _ = size
+    for y in range(10, NECK):
+        if sum(1 for x in range(w) if mat_at.get((x, y)) == "skin") >= 10:
+            return y
+    return NECK
+
+
+def _eye_zone(px, mat_at, size):
+    """Pixels next to a dark pupil inside the face (skin within 6 px on both sides of it in its row), from the eye
+    row down: one row above, two below, one to each side."""
+    w, _ = size
+    eye = set()
+    for y in range(_eye_row(mat_at, size), NECK):
+        for x in range(w):
+            if px[x, y][3] and is_dark(px[x, y][:3]) and                     any(mat_at.get((x - d, y)) == "skin" for d in range(1, 7)) and                     any(mat_at.get((x + d, y)) == "skin" for d in range(1, 7)):
+                eye.update((x + dx, y + dy) for dx in range(-1, 2) for dy in range(-1, 3))
+    return eye
+
+
+def _face_fixes(px, op, mat_at, mats, level, face, size):
+    """Colours the hair shares with the face, decided by place: lashes around the pupils keep their own colour;
+    a light hair-coloured pixel touching the face's own skin is cheek shading, and below the eyes a hair-coloured
+    pixel between skin and skin or the face outline is jaw shading (a strand beside the face is not boxed in)."""
+    w, h = size
+    for (x, y) in _eye_zone(px, mat_at, size):
+        if 0 <= x < w and 0 <= y < h and mat_at.get((x, y)) == "hair":
+            op[x, y] = px[x, y]
+            mat_at[x, y] = None
+    skin = [o for o, m in mats.items() if m == "skin"]
+    if not skin:
+        return
+    core = lambda x, y: 0 <= x < w and 0 <= y < h and px[x, y][3] and dist(px[x, y][:3], face) <= SKIN_CORE  # noqa: E731
+    eye_row = _eye_row(mat_at, size)
+    flip = []
+    for y in range(12, h):
+        for x in range(w):
+            c = px[x, y][:3]
+            if mat_at.get((x, y)) != "hair":
+                continue
+            light_cheek = is_skin(c) and hue_near(c, face) and any(core(x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+            jaw = y > eye_row + 2 and any(_boxed(px, mat_at, x, y, dx, dy, size) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if light_cheek or jaw:
+                flip.append((x, y, c))
+    for x, y, c in flip:
+        op[x, y] = level[min(skin, key=lambda o: abs(lum(o) - lum(c)))] + (255,)
+        mat_at[x, y] = "skin"
+
+
+def _boxed(px, mat_at, x, y, dx, dy, size):
+    """Skin on one side and skin or the dark face outline on the other: a shade inside the face, not a strand."""
+    w, h = size
+    if mat_at.get((x + dx, y + dy)) != "skin":
+        return False
+    ox, oy = x - dx, y - dy
+    if not (0 <= ox < w and 0 <= oy < h) or not px[ox, oy][3]:
+        return False
+    return mat_at.get((ox, oy)) == "skin" or (mat_at.get((ox, oy)) != "hair" and is_dark(px[ox, oy][:3]))
+
+
+def _join_head_shades(px, op, mat_at, mats, level, size):
+    """Head only: unkeyed shade pixels up to HEAD_REACH steps from hair or skin join one of the two when their hue
+    is close or they are a deep shade (pixel art shifts deep hair shades towards red-brown). Reached by both, the
+    pixel joins the one closer in colour. Greyish pixels (eye whites), other hues (a green iris) and the eyes
+    themselves (around dark pupils inside the face, where lashes share the deep hair colour) keep their colour."""
+    w, h = size
+    eye = _eye_zone(px, mat_at, size)
+
+    def free(x, y):
+        p = px[x, y]
+        return p[3] and not mat_at.get((x, y)) and (x, y) not in eye and not is_dark(p[:3]) and hsv(p[:3])[1] >= 0.15
+    depth, reach = {}, {}
+    q = deque((x, y, 0) for y in range(h) for x in range(w) if mat_at.get((x, y)) in ("hair", "skin"))
+    for x, y, _ in q:
+        depth[x, y] = 0
+        reach[x, y] = {mat_at[x, y]}
+    while q:
+        x, y, dep = q.popleft()
+        if dep >= HEAD_REACH:
+            continue
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if not (0 <= nx < w and 0 <= ny < h) or not free(nx, ny):
+                continue
+            if (nx, ny) not in depth:
+                depth[nx, ny] = dep + 1
+                reach[nx, ny] = set(reach[x, y])
+                q.append((nx, ny, dep + 1))
+            elif depth[nx, ny] == dep + 1:
+                reach[nx, ny] |= reach[x, y]
+    for (x, y), dep in depth.items():
+        if not dep:
+            continue
+        c = px[x, y][:3]
+        best = None
+        for mat in reach[x, y]:
+            own = [o for o, m in mats.items() if m == mat]
+            if own and (any(_hue_dist(c, o) <= HUE_FILL for o in own) or hsv(c)[2] < DEEP_V):
+                d = min(dist(c, o) for o in own)
+                if best is None or d < best[0]:
+                    best = (d, mat, own)
+        if not best:
+            continue
+        _, mat, own = best
+        near = min(own, key=lambda o: abs(lum(o) - lum(c)))
+        op[x, y] = (level[near] if lum(c) >= min(lum(o) for o in own) else tuple(KEYS6[mat][5])) + (255,)
+        mat_at[x, y] = mat
+
+
+def _hue_dist(a, b):
+    d = abs(hsv(a)[0] - hsv(b)[0])
+    return min(d, 1 - d)
 
 
 HAND = (43.5, 43.0)  # centre of the hero's right fist (viewer's right), continuous 64x64 coords: the grip goes here
@@ -362,11 +506,12 @@ def weapon(im, job, opt=None):
 
 
 def shadow():
+    """Ground shadow centred on the feet row (the new heroes stand wider than the old ones)."""
     im = Image.new("RGBA", (GRID, GRID))
-    for y in range(56, 62):
+    for y in range(FEET - 3, FEET + 4):
         for x in range(GRID):
-            if ((x + 0.5 - 31.5) / 8.4) ** 2 + ((y + 0.5 - 59.2) / 1.7) ** 2 <= 1:
-                im.putpixel((x, y), (0, 0, 0, 88))
+            if ((x + 0.5 - NECK_X) / 10.0) ** 2 + ((y + 0.5 - (FEET + 0.5)) / 1.6) ** 2 <= 1:
+                im.putpixel((x, y), (0, 0, 0, 100))
     return im
 
 
@@ -393,7 +538,7 @@ def build(src, out_js, preview=None, weapons=None):
     src = Path(src)
     spec = json.loads((src / "heroes.json").read_text(encoding="utf-8"))
     sprites = {"hero_shadow": shadow()}
-    heads, bodies = [], []
+    heads, bodies, long_heads = [], [], []
     for h in spec.get("heroes", []):
         im = key_out(Image.open(src / h["file"]))
         n = palettize(normalise(im, h.get("neck")))
@@ -402,6 +547,8 @@ def build(src, out_js, preview=None, weapons=None):
         sprites["hero_head_" + h["id"]] = to_keys(head, "head", h.get("colors"), face)
         sprites["hero_body_" + h["id"]] = to_keys(body, "body", h.get("colors"), face)
         heads.append(h["id"])
+        if h.get("long_hair"):
+            long_heads.append(h["id"])
         bodies.append({"id": h["id"], "job": h.get("job", "")})
     wdir = Path(weapons) if weapons else None
     wopt = json.loads((wdir / "weapons.json").read_text(encoding="utf-8")) if wdir and (wdir / "weapons.json").exists() else {}
@@ -411,7 +558,7 @@ def build(src, out_js, preview=None, weapons=None):
           "window.DH = window.DH || {};\n"
           "window.DH.AVATAR_SPRITES = Object.assign(window.DH.AVATAR_SPRITES || {}, " +
           json.dumps({k: data_url(v) for k, v in sorted(sprites.items())}, indent=0) + ");\n"
-          "window.DH.HEROES = " + json.dumps({"heads": heads, "bodies": bodies, "hand": list(HAND)}) + ";\n")
+          "window.DH.HEROES = " + json.dumps({"heads": heads, "bodies": bodies, "long": long_heads, "hand": list(HAND)}) + ";\n")
     Path(out_js).write_text(js, encoding="utf-8")
     print("wrote %d heroes to %s (%d KB)" % (len(heads), out_js, len(js) // 1024))
     if preview:

@@ -441,10 +441,38 @@ window.DH.AVATAR.normalize = function (look, job) {
   };
 };
 
+// Old looks (v1-v3) -> a new v4 hero (head + body). Only the creator does this, so NPCs keep their old looks.
+// Long hairstyles take a head marked long_hair in art/heroes/heroes.json; the body is the first one of the job.
+window.DH.AVATAR.LONG_HAIR = ["long", "ponytail", "twintails", "bun", "braid", "wavy", "hime", "drills"];
+window.DH.AVATAR.hasHeroes = function () {
+  var H = window.DH.HEROES;
+  return !!(H && H.heads && H.heads.length && H.bodies && H.bodies.length);
+};
+window.DH.AVATAR.toV4 = function (look, job) {
+  var A = window.DH.AVATAR, H = window.DH.HEROES;
+  look = look || {};
+  if (look.v === 4 || !A.hasHeroes()) return A.normalize(look, job);
+  var old = A.normalize(look, job);
+  var shortHeads = H.heads.filter(function (h) { return (H.long || []).indexOf(h) < 0; });
+  var head = A.LONG_HAIR.indexOf(old.hair) >= 0 && H.long && H.long.length ? H.long[0] : (shortHeads[0] || H.heads[0]);
+  var body = (H.bodies.filter(function (b) { return b.job === job; })[0] || H.bodies[0]).id;
+  return A.normalize({ v: 4, head: head, body: body, skin: old.skin, hairColor: old.hairColor, eyeColor: old.eyeColor,
+    main: old.main, trim: old.trim, weapons: old.weapons }, job);
+};
+
 window.DH.AVATAR.random = function (job, isUnlocked) {
   var A = window.DH.AVATAR;
   var P = window.DH.AVATAR_PALETTES || {};
   var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+  if (A.hasHeroes()) {
+    var H = window.DH.HEROES, pal = function (list, fb) { return A.palHex(list, Math.floor(Math.random() * (list ? list.length : 1)), fb); };
+    var wp = {};
+    if (A.weapons[job]) wp[job] = pick(A.weapons[job]).id;
+    var own = H.bodies.filter(function (b) { return b.job === job; });
+    return A.normalize({ v: 4, head: pick(H.heads), body: (own.length && Math.random() < 0.7 ? pick(own) : pick(H.bodies)).id,
+      skin: pal(P.skin, "#fde2c8"), hairColor: pal(P.hair, "#2c344a"), main: pal(P.cloth, "#d62c2c"), trim: pal(P.cloth, "#e6b333"),
+      weapons: wp }, job);
+  }
   var free = function (arr) { return arr.filter(function (o) { return !o.unlock || (isUnlocked && isUnlocked(o.unlock)); }); };
   var mainHex = A.palHex(P.cloth, Math.floor(Math.random() * (P.cloth ? P.cloth.length : 1)), "#d62c2c");
   var trimHex = A.palHex(P.cloth, Math.floor(Math.random() * (P.cloth ? P.cloth.length : 1)), "#e6b333");

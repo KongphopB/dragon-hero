@@ -244,6 +244,75 @@ class HeroBuilderTest(unittest.TestCase):
             self.assertIn("hero_weapon_archer_bow", js)
             self.assertIn('"hand": [', js)
 
+    def test_stray_shades_join_their_colour(self):
+        hair, deep, face, iris = (110, 65, 47), (55, 24, 32), (251, 194, 156), (107, 141, 76)
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([16, 2, 47, 12], fill=hair + (255,))
+        for x in (20, 26, 33, 40):
+            d.point((x, 7), fill=deep + (255,))                     # the hair's darkest strands
+        d.rectangle([20, 13, 43, 26], fill=face + (255,))
+        d.rectangle([27, 18, 28, 18], fill=iris + (255,))            # an eye in the face
+        k = BH.to_keys(im, "head", None, face).load()
+        hair_keys, skin_keys = {tuple(c) for c in KEYS6["hair"]}, {tuple(c) for c in KEYS6["skin"]}
+        for x in (20, 26, 33, 40):
+            self.assertIn(k[x, 7][:3], hair_keys)
+        self.assertEqual(k[27, 18][:3], iris)                        # the eye stays its own colour
+        self.assertIn(k[22, 20][:3], skin_keys)
+
+    def test_lashes_under_the_bangs_stay_out_of_the_hair(self):
+        hair, lash, face, pupil = (110, 65, 47), (76, 43, 38), (251, 194, 156), (16, 14, 20)   # boy_spiky's real colours
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([16, 2, 47, 14], fill=hair + (255,))             # bangs down to row 14
+        d.rectangle([20, 15, 43, 26], fill=face + (255,))
+        d.rectangle([30, 13, 31, 14], fill=pupil + (255,))           # a dark strand in the bangs is no pupil
+        d.rectangle([26, 15, 29, 15], fill=lash + (255,))            # lashes right under the bangs (same colour as deep hair)
+        d.rectangle([27, 16, 28, 17], fill=pupil + (255,))
+        d.point((24, 24), fill=hair + (255,))                        # jaw shading in the hair's colour, touching skin
+        d.point((21, 20), fill=(214, 150, 120, 255))                 # cheek shading at the face edge
+        d.point((42, 21), fill=(144, 94, 76, 255))                   # cheek shadow that matches the hair's colours
+        k = BH.to_keys(im, "head", None, face).load()
+        hair_keys, skin_keys = {tuple(c) for c in KEYS6["hair"]}, {tuple(c) for c in KEYS6["skin"]}
+        self.assertTrue(all(k[x, 15][:3] not in hair_keys for x in range(26, 30)), [k[x, 15] for x in range(26, 30)])
+        self.assertIn(k[21, 20][:3], skin_keys)
+        self.assertIn(k[42, 21][:3], skin_keys)
+        self.assertIn(k[24, 24][:3], skin_keys)
+        self.assertIn(k[30, 12][:3], hair_keys)                      # the bangs around the dark strand stay hair
+        ImageDraw.Draw(im).point((19, 20), fill=(122, 76, 59, 255))  # a mid-brown sideburn strand touching the face
+        k = BH.to_keys(im, "head", None, face).load()
+        self.assertIn(k[19, 20][:3], hair_keys)
+
+    def test_blond_hair_dark_bands_join_the_hair(self):
+        blond, band, face = (245, 211, 108), (97, 59, 51), (245, 186, 149)   # pixel art shifts deep hair shades to red-brown
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([16, 2, 47, 14], fill=blond + (255,))
+        d.rectangle([24, 6, 33, 8], fill=band + (255,))              # a 3-px band of deep shade inside the hair
+        d.rectangle([20, 15, 43, 26], fill=face + (255,))
+        k = BH.to_keys(im, "head", None, face).load()
+        hair_keys = {tuple(c) for c in KEYS6["hair"]}
+        self.assertTrue(all(k[x, y][:3] in hair_keys for x in range(24, 34) for y in range(6, 9)))
+
+    def test_shirt_folds_join_the_shirt(self):
+        shirt, fold, belt = (188, 50, 49), (55, 24, 32), (115, 69, 52)
+        im = Image.new("RGBA", (64, 64))
+        d = ImageDraw.Draw(im)
+        d.rectangle([20, 28, 44, 45], fill=shirt + (255,))
+        d.rectangle([20, 38, 44, 40], fill=belt + (255,))           # a 3-px belt stays leather
+        for x in (24, 30, 36):
+            d.point((x, 32), fill=fold + (255,))
+        k = BH.to_keys(im, "body", {"trim": []}, None).load()      # like boy_spiky: the belt is fixed leather
+        main = {tuple(c) for c in KEYS6["main"]}
+        for x in (24, 30, 36):
+            self.assertIn(k[x, 32][:3], main)
+        self.assertEqual(k[30, 39][:3], belt)
+
+    def test_shadow_under_the_feet(self):
+        sh = BH.shadow()
+        rows = [y for y in range(64) if any(sh.getpixel((x, y))[3] for x in range(64))]
+        self.assertLessEqual(abs((rows[0] + rows[-1] + 1) / 2 - (BH.FEET + 0.5)), 0.6, rows)   # the feet sit in its middle
+
     def test_build_writes_bundle(self):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
@@ -251,12 +320,13 @@ class HeroBuilderTest(unittest.TestCase):
             figure(0.8, 20).save(t / "b.png")
             (t / "heroes.json").write_text(json.dumps({"heroes": [
                 {"id": "a", "file": "a.png", "job": "warrior"},
-                {"id": "b", "file": "b.png", "job": "archer"}]}), encoding="utf-8")
+                {"id": "b", "file": "b.png", "job": "archer", "long_hair": True}]}), encoding="utf-8")
             out = t / "hero-sprites.js"
             BH.build(t, out, t / "preview.png")
             js = out.read_text(encoding="utf-8")
             for name in ("hero_head_a", "hero_body_b", "hero_shadow", "window.DH.HEROES"):
                 self.assertIn(name, js)
+            self.assertIn('"long": ["b"]', js)                       # long-hair heads (old long hairstyles map here)
             self.assertTrue((t / "preview.png").exists())
 
     def test_build_with_no_heroes(self):

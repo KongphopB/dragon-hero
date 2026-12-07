@@ -122,8 +122,9 @@
     }
     add("hero_shadow", "lyr-shadow");
     if (!hw) add(wKey + "_back", "px-bob lyr-torso");
-    add("hero_body_" + look.body, "px-bob lyr-torso");
-    add("hero_head_" + look.head, "px-bob lyr-head");
+    // own idle classes (css/anim-hero.css): the one-piece body breathes from the feet up, so the feet stay planted
+    add("hero_body_" + look.body, "px-bob lyr-hbody");
+    add("hero_head_" + look.head, "px-bob lyr-hhead");
     add(wKey, "px-bob lyr-weapon", { weapon: true });
     return L;
   }
@@ -189,7 +190,7 @@
     var race = look.race || "human";
     var wTier = (DH.Combat && opts.streak != null) ? (" wt-" + DH.Combat.weaponTier(opts.streak)) : "";
     var wCrack = opts.streakBroken ? " is-wt-crack" : "";
-    var cls = "avatar-stack race-" + race + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
+    var cls = "avatar-stack race-" + race + (look.v === 4 ? " hero-v4" : "") + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
     var hw = look.v === 4 ? heroWeaponKey(look, job) : "";
     var grip = "transform-origin:" + (hw ? heroGrip(job) : (GRIP[job] || "60% 70%"));
     var wKey = hw || weaponKey(look, job);

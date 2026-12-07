@@ -1,4 +1,4 @@
 {"heroes": [
   {"id": "boy_spiky", "file": "boy_spiky.png", "job": "warrior", "neck": null, "colors": {"trim": []}},
-  {"id": "girl_ponytail", "file": "girl_ponytail.png", "job": "archer", "neck": 345, "colors": {"main": [[107, 141, 76]], "trim": []}}
+  {"id": "girl_ponytail", "file": "girl_ponytail.png", "job": "archer", "long_hair": true, "neck": 345, "colors": {"main": [[107, 141, 76]], "trim": []}}
 ]}
