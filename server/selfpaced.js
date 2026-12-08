@@ -161,10 +161,17 @@ function answer(room, p, msg, timedOut) {
   const ts = game.topicStats[r.q.topic] = game.topicStats[r.q.topic] || { ok: 0, total: 0 };
   ts.total++;
   if (res.acc >= 0.999) ts.ok++;
-  const qs = game.qStats[r.q.id] = game.qStats[r.q.id] || { id: r.q.id, t: r.q.t, tg: r.q.tg, topic: r.q.topic, stage: r.q.stage, full: 0, part: 0, wrong: 0, accSum: 0, n: 0 };
+  const qs = game.qStats[r.q.id] = game.qStats[r.q.id] || {
+    id: r.q.id, t: r.q.t, tg: r.q.tg, topic: r.q.topic, stage: r.q.stage,
+    full: 0, part: 0, wrong: 0, accSum: 0, n: 0,
+    q: G().qSnap(r.q),
+    forceDefs: G().expectedForcesList(r.q),
+    forceOk: G().expectedForcesList(r.q).map(() => 0)
+  };
   qs.n++;
   qs.accSum += res.acc;
   if (res.acc >= 0.999) qs.full++; else if (res.acc >= 0.5) qs.part++; else qs.wrong++;
+  G().matchExpectedForces(r.q, place).forEach((ok, idx) => { if (ok && idx < qs.forceOk.length) qs.forceOk[idx]++; });
   p.log = p.log || [];
   p.log.push({
     n: p.log.length + 1,
@@ -232,7 +239,14 @@ function endGame(room) {
   // per-question statistics in the same shape as the class game's history
   game.history = Object.keys(game.qStats).map((id, i) => {
     const s = game.qStats[id];
-    return { qNum: i + 1, id, t: s.t, tg: s.tg, topic: s.topic, stage: s.stage, full: s.full, part: s.part, wrong: s.wrong, noAnswer: 0, avgAcc: s.n ? s.accSum / s.n : 0 };
+    const forces = (s.forceDefs || []).map((d, idx) => ({
+      view: d.view, force: d.force, angle: d.angle, label: d.label, ok: (s.forceOk && s.forceOk[idx]) || 0, total: s.n
+    }));
+    return {
+      qNum: i + 1, id, t: s.t, tg: s.tg, topic: s.topic, stage: s.stage,
+      full: s.full, part: s.part, wrong: s.wrong, noAnswer: 0, players: s.n,
+      avgAcc: s.n ? s.accSum / s.n : 0, forces, q: s.q || null
+    };
   });
   G().rank(room);
   G().setPhase(room, "FINAL");

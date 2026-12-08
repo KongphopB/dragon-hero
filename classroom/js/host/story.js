@@ -72,10 +72,10 @@
   // Quest days: the scene's own line instead of the zone story; a work scene has a job, not an enemy.
   function questEncounter(v) {
     var m = v.monster, d = v.day;
-    var head = K.esc(d.quest.icon || "📋") + ' <b>' + K.esc(d.quest.title) + '</b> · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total +
+    var head = K.esc(d.quest.icon || "📋") + ' <b>' + K.esc(d.quest.title) + '</b>' +
       (d.scene.line ? '<span>📖 ' + K.esc(d.scene.line) + '</span>' : '');
     var stats = m.work
-      ? '🛠️ <b>งาน:</b> ' + K.esc(m.name) + '<span>แต้มงาน ' + m.maxHp.toLocaleString() + ' · ' + m.count + ' ข้อ · ทั้งห้องช่วยกันทำให้เสร็จ!</span>'
+      ? ''
       : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
         '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องต้องช่วยกันตีให้หมด!</span>';
     K.caption(head + stats, m.isBoss ? "is-boss" : "");

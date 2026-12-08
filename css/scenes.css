@@ -821,25 +821,105 @@ body.danger-edge::after {
 .zb-type.is-work { background: rgba(74,222,128,.15); border: 1px solid rgba(74,222,128,.5); color: #86efac; }
 .zb-type.is-hunt { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.5); color: #fca5a5; }
 .zb-stamp { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #4ade80; transform: rotate(8deg); }
-.work-slot { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
-.work-prop { width: 96px; height: 96px; image-rendering: pixelated; }
-.work-slot.work-done .work-prop { animation: work-done .6s ease-out both; }
+.work-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: margin-right .3s ease; }
+.work-prop { width: 96px; height: 96px; image-rendering: pixelated; transition: translate .35s ease-out; }
+.work-slot.work-done .work-prop { animation: workSlideR .65s ease-out both; }
+.work-slot:has(.pose-pull.side-L).work-done .work-prop,
+.work-slot:has(.pose-push.side-R.is-flip).work-done .work-prop { animation: workSlideL .65s ease-out both; }
+.work-slot:has(.pose-lift).work-done .work-prop,
+.work-slot:has(.pose-rope).work-done .work-prop { animation: workLiftProp .75s ease-out both; }
+.work-slot:has(.pose-lift.is-working) .work-prop { translate: 0 -14px; }
+.work-slot:has(.pose-check).work-done .work-prop { animation: workCheckGleam .6s ease-out both; }
 .work-slot.work-fail .work-prop { filter: grayscale(.6) brightness(.8); }
-@keyframes work-done { 0% { transform: translateY(0); } 40% { transform: translateY(-14px); } 100% { transform: translateY(0); } }
+@keyframes workSlideR { 0% { translate: 0 0; } 55% { translate: 14px 0; } 100% { translate: 7px 0; } }
+@keyframes workSlideL { 0% { translate: 0 0; } 55% { translate: -14px 0; } 100% { translate: -7px 0; } }
+@keyframes workLiftProp { 0% { translate: 0 0; } 50% { translate: 0 -18px; } 100% { translate: 0 -10px; } }
+@keyframes workCheckGleam { 0%, 100% { filter: none; } 45% { filter: brightness(1.18) drop-shadow(0 0 8px rgba(74, 222, 128, .6)); } }
 .work-fill { background: linear-gradient(90deg, #22c55e, #86efac) !important; }
-/* Classroom work crew (quest days): the best answers do the job around the prop (left / right of it).
-   Plain placeholder poses; the real pull / push / rope / lift poses are a design task. */
-.work-slot { position: relative; transition: margin-right .3s ease; }
+/* Classroom work crew (quest days): the best answers do the job around the prop (left / right of it). */
 .work-slot.has-crew-R { margin-right: 54px; }
 .work-crew { position: absolute; bottom: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
-.work-crew.side-L { right: calc(100% - 22px); }
-.work-crew.side-R { left: calc(100% - 22px); }
-.work-crew.side-L.is-outer { right: calc(100% + 26px); }
-.work-crew.side-R.is-outer { left: calc(100% + 26px); }
+.work-crew .avatar-stack { transform-origin: 50% 90%; transition: translate .25s ease, rotate .25s ease; }
+.work-crew .lyr-weapon { display: none; }
+.work-crew.side-L { right: calc(100% - 20px); }
+.work-crew.side-R { left: calc(100% - 20px); }
+.work-crew.side-L.is-outer { right: calc(100% + 28px); }
+.work-crew.side-R.is-outer { left: calc(100% + 28px); }
 .work-crew.is-flip .avatar-stack { scale: -1 1; }
-.work-crew.is-working:not(.pose-check) .avatar-stack { animation: walkBob 0.5s ease-in-out infinite; }
-.work-crew .crew-rope { position: absolute; top: 46%; height: 2px; width: 30px; background: #a16207; border-radius: 1px; }
-.work-crew.side-R .crew-rope { right: 70%; }
-.work-crew.side-L .crew-rope { left: 70%; }
+
+/* pull: lean away from prop holding taut twisted hemp rope */
+.work-crew.pose-pull.side-R .avatar-stack { rotate: 11deg; }
+.work-crew.pose-pull.side-L.is-flip .avatar-stack { rotate: -11deg; }
+.work-crew.pose-pull.side-R.is-working .avatar-stack { animation: workPullR .52s ease-in-out infinite; }
+.work-crew.pose-pull.side-L.is-flip.is-working .avatar-stack { animation: workPullL .52s ease-in-out infinite; }
+@keyframes workPullR { 0%, 100% { translate: 0 0; rotate: 9deg; } 50% { translate: 5px -2px; rotate: 15deg; } }
+@keyframes workPullL { 0%, 100% { translate: 0 0; rotate: -9deg; } 50% { translate: -5px -2px; rotate: -15deg; } }
+.work-crew .crew-rope {
+  position: absolute; top: 53%; height: 4px; width: 44px; z-index: 5; border-radius: 2px;
+  background: repeating-linear-gradient(125deg, #d97706 0 4px, #78350f 4px 7px);
+  border: 1px solid #1c1917; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
+}
+.work-crew.side-R .crew-rope { right: 56%; transform-origin: 0% 50%; }
+.work-crew.side-L .crew-rope { left: 56%; transform-origin: 100% 50%; }
+.work-crew.pose-pull.is-working .crew-rope { animation: ropeTaut .52s ease-in-out infinite; }
+@keyframes ropeTaut { 0%, 100% { scale: 1 1; } 50% { scale: 1.08 .9; } }
+
+/* push: braced tightly into prop, hands on it, forward effort thrust */
+.work-crew.pose-push.side-L { right: calc(100% - 28px); }
+.work-crew.pose-push.side-R { left: calc(100% - 28px); }
+.work-crew.pose-push.side-L.is-outer { right: calc(100% + 18px); }
+.work-crew.pose-push.side-R.is-outer { left: calc(100% + 18px); }
+.work-crew.pose-push:not(.is-flip) .avatar-stack { rotate: 14deg; }
+.work-crew.pose-push.is-flip .avatar-stack { rotate: -14deg; }
+.work-crew.pose-push:not(.is-flip).is-working .avatar-stack { animation: workPushR .48s ease-in-out infinite; }
+.work-crew.pose-push.is-flip.is-working .avatar-stack { animation: workPushL .48s ease-in-out infinite; }
+@keyframes workPushR { 0%, 100% { translate: 0 0; rotate: 12deg; } 50% { translate: 5px 1px; rotate: 17deg; } }
+@keyframes workPushL { 0%, 100% { translate: 0 0; rotate: -12deg; } 50% { translate: -5px 1px; rotate: -17deg; } }
+
+/* lift: positioned closer under prop, upward heave */
+.work-crew.pose-lift.side-L { right: calc(100% - 36px); }
+.work-crew.pose-lift.side-R { left: calc(100% - 36px); }
+.work-crew.pose-lift .avatar-stack { translate: 0 2px; }
+.work-crew.pose-lift.side-L .avatar-stack { rotate: 5deg; }
+.work-crew.pose-lift.side-R .avatar-stack { rotate: -5deg; }
+.work-crew.pose-lift.is-working .avatar-stack { animation: workLiftHero .58s ease-in-out infinite; }
+.work-crew.pose-lift.is-working::after {
+  content: "▲"; position: absolute; top: -10px; font-size: 13px; font-weight: 900; color: #86efac;
+  text-shadow: 0 1px 2px #052e16; animation: workLiftMark .58s ease-out infinite;
+}
+@keyframes workLiftHero { 0%, 100% { translate: 0 3px; scale: 1.03 .96; } 50% { translate: 0 -7px; scale: .98 1.04; } }
+.work-crew.pose-lift.is-flip.is-working .avatar-stack { animation: workLiftHeroFlip .58s ease-in-out infinite; }
+@keyframes workLiftHeroFlip { 0%, 100% { translate: 0 3px; scale: -1.03 .96; } 50% { translate: 0 -7px; scale: -.98 1.04; } }
+@keyframes workLiftMark { 0% { opacity: 0; translate: 0 4px; } 50% { opacity: 1; translate: 0 -4px; } 100% { opacity: 0; translate: 0 -10px; } }
+
+/* rope: leaning back hauling diagonal overhead rope toward prop */
+.work-crew.pose-rope.side-L .avatar-stack { rotate: -10deg; }
+.work-crew.pose-rope.side-R .avatar-stack { rotate: 10deg; }
+.work-crew.pose-rope.side-L.is-working .avatar-stack { animation: workHaulL .56s ease-in-out infinite; }
+.work-crew.pose-rope.side-R.is-working .avatar-stack { animation: workHaulR .56s ease-in-out infinite; }
+@keyframes workHaulL { 0%, 100% { translate: 0 0; rotate: -8deg; } 50% { translate: -3px 3px; rotate: -15deg; } }
+@keyframes workHaulR { 0%, 100% { translate: 0 0; rotate: 8deg; } 50% { translate: 3px 3px; rotate: 15deg; } }
+.work-crew.pose-rope::before {
+  content: ""; position: absolute; bottom: 38%; width: 4px; height: 48px; z-index: 5; border-radius: 2px;
+  background: repeating-linear-gradient(145deg, #d97706 0 4px, #78350f 4px 7px);
+  border: 1px solid #1c1917; transform-origin: 50% 100%;
+}
+.work-crew.pose-rope.side-L::before { right: 24%; rotate: 34deg; }
+.work-crew.pose-rope.side-R::before { left: 24%; rotate: -34deg; }
+
+/* check: standing calm beside prop with small inspection / checkmark badge (zero effort motion) */
+.work-crew.pose-check .avatar-stack { animation: none !important; }
+.work-crew.pose-check::after {
+  content: "🔍"; position: absolute; top: 6px; font-size: 16px; line-height: 1;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .6));
+}
+.work-crew.pose-check.side-L::after { right: -2px; }
+.work-crew.pose-check.side-R::after { left: -2px; }
+.work-crew.pose-check.is-working::after { content: "✔"; color: #4ade80; font-weight: 900; font-size: 17px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .work-crew.is-working .avatar-stack, .work-crew.pose-pull.is-working .crew-rope,
+  .work-crew.pose-lift.is-working::after, .work-slot.work-done .work-prop { animation: none !important; }
+}
 .quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
 .quest-reward.is-none { color: #94a3b8; font-weight: 600; }

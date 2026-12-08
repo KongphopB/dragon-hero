@@ -203,7 +203,60 @@ Override for the teacher screen only, in `classroom/css/host-game.css` (rules st
 
 **STOP** — the lead pushes (with the owner's OK) and checks the priest and mage hits on the live site.
 
-## T61 [ ] (design) Quest days look: day cards, work crew poses, planner polish (size M)
+## T65 [x] (design, owner chose the modular set 2026-12-07) Modular hero: two walk fixes (size S)
+The owner picked `art/heroes/sheets/modular/` as the hero format (the white-shirt `boy_base.png` is retired).
+The lead assembled the 12 walk frames in the README's layer order (arms_back → body → pants → shirt → hair →
+arms_front, shirt/hair moved down 1 px in the front step frames) and found two things to fix:
+1. **Side stand frames (row 2 col 1 and row 3 col 1):** the back shows a 2–3 px black stripe. The body's outline
+   and the vest's outline sit side by side (e.g. row 2 col 1, columns 26–27, rows 37–46). Make the vest cover the
+   body's back outline there (one 1-px outline in the assembled picture), and make the side stand torso as deep
+   as in the side step frames (body layer rows 40–44: stand is columns 26–36, steps 27–35 / 28–36) so the side
+   walk doesn't thin out on the middle frame.
+2. **Front step frames (row 0 col 0 and col 2):** the shoulders and arms are narrower than the stand frame, so the
+   front walk "breathes" in and out. Keep the same shoulder width as the stand frame; only the arms swing
+   (forward/back = a little up/down and shorter/longer, not inward).
+- Same rules as T64 (64×64 cells, feet on row 58, `#140e14` 1-px outline, no magenta/pink/purple, no blur).
+  Keep the hair/shirt strips and the per-frame offsets in `README.md` working; update the README if an offset changes.
+- Re-make `preview_x5.png`. Don't change code, `js/`, `css/` or server files.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser. Stage only `art/heroes/sheets/modular/` and `handoff/`.
+
+**STOP** — the owner looks at `preview_x5.png`.
+
+## T64 [x] (design, owner asked 2026-12-07) Boy base walking sheet as clean 64-px pixel art (size M) — do this before T61
+Heroes are now drawn as **pixel art at game size** and walk with real frames (the Stardew way: only the bald base
+walks, hair and clothes follow it). Read `docs/art/hero-requests.md` (Thai; the template part is what matters) and
+look at `art/heroes/template/sheet_preview.png`. Gemini made a draft the owner can't get right:
+`art/heroes/sheets/drafts/boy_base_gemini.webp` (896×1200, about 4.7 screen px per art pixel, blurry, not on one grid).
+Your job: turn it into the finished base sheet **`art/heroes/sheets/boy_base.png`** (replace the old 3-row file).
+
+1. **Size and layout:** 192×256 RGBA, transparent background, 3 columns × 4 rows of 64×64 frames.
+   Columns: left step · stand · right step. Rows: facing front · facing back · facing right · facing left.
+   Every pixel is a real art pixel (no blur, no anti-aliasing, no half-tone edges): flat colours, 1-px dark outline,
+   1–2 shading steps, the same few colours in every frame.
+2. **Same body in every frame** (measured on the old base; guide lines in `art/heroes/template/sheet_guide.png`,
+   lay it under your work): figure 41 px tall, head top row 18, chin row 36, shirt from row 37, **feet on row 58**,
+   head centred on columns 22–41 (centre line between columns 31 and 32). In the step frames the head may dip 1 px.
+   Front stand: the right fist (viewer's right) at about (41, 47); weapons are held there.
+3. **Walks that read as walking:**
+   - Front and back rows walk **straight** toward / away from the viewer: body square to the camera, legs
+     alternate (the stepping foot 1–2 px lower), arms swing opposite the legs, forward/back only.
+   - Right row: in profile facing right, a clear stride in the step frames.
+   - **Left row: every frame faces and walks left** (nose and eye on the left, ear on the right). In the draft
+     row 4 is mixed up. For this bald base you may start from a mirror of the right row, then fix the shading so the
+     light falls the same way as in the other rows.
+4. **Keep:** bald smooth head, the face and eyes of the draft, a **plain white T-shirt with short sleeves** (the game
+   recolours this white to the outfit colour, so keep it white / light grey only), dark plain trousers, brown shoes,
+   empty hands. **No magenta, purple or pink pixels** (they are cut out with the background).
+5. Also save `art/heroes/sheets/boy_base_x5.png` (the sheet ×5 with NEAREST on a light grey background) so the owner
+   can look at it.
+- Don't change code, `js/`, `css/`, server files or the template. The lead will make the builder read the sheet.
+- Check (instead of a test): `python -I -c "from PIL import Image; im=Image.open('art/heroes/sheets/boy_base.png'); print(im.size, im.mode)"`
+  prints `(192, 256) RGBA`, and in each of the 12 frames the lowest non-transparent row is 58.
+- Verify = `npm test` once + `python tools/stamp.py`. No browser. Stage `art/heroes/sheets/` and `handoff/`.
+
+**STOP** — the owner looks at `boy_base_x5.png` first.
+
+## T61 [x] (design) Quest days look: day cards, work crew poses, planner polish (size M)
 Quest days (classroom, "📅 เควสรายวัน" in room setup) now work end to end; this task is only how they look and move.
 Read first: `docs/superpowers/specs/2026-12-06-quest-days-design.md` (what a quest day is).
 
@@ -233,3 +286,49 @@ Read first: `docs/superpowers/specs/2026-12-06-quest-days-design.md` (what a que
 - Verify = `npm test` once + `python tools/stamp.py`. No browser.
 
 **STOP** — the lead pushes (with the owner's OK) and checks a quest-day room on the live site.
+
+## T66 [x] (owner asked 2026-12-08: Antigravity does ALL of it, dev parts too) Teacher-screen feedback from the advisor review (size L)
+**Read the feedback first:** `handoff/feedback/2026-12-08-teacher-view.pdf` (12 iPad screenshots with handwritten
+Thai notes; the same pages as pictures: `handoff/feedback/2026-12-08-teacher-view-pNN.png`). The list below is the
+lead's reading of each page — when the picture and this list disagree, the picture wins; ask in UPDATES.md (`[?]`).
+Files: setup page `classroom/host.html` + `classroom/js/setup.js` + `classroom/css/classroom.css`; teacher game
+`classroom/js/host/*.js` (`game.js` top bar, `days.js` day/story cards, `question.js` question + reveal,
+`summary.js` end screen) + `classroom/css/host-game.css`; points/leaderboard rules in `server/game.js`.
+
+1. **p1 Setup page title:** "🏰 สร้างห้องเรียน" bigger.
+2. **p1 Lesson type:** swap the two buttons — "📅 เควสรายวัน" first (left, the default, it matters more), "🗺️ ไล่ครบทุกเขต"
+   second; move the whole row to sit right under the heading of box 1.
+3. **p2 Mode + length boxes:** OK as they are.
+4. **p3 Delete the hint line** "💡 ใส่ชื่อห้องด้านบน เกมจะจำว่าห้องนี้เล่นถึงวันไหนแล้ว" (keep the room-name memory itself).
+5. **p4 "⚙️ ตั้งค่าเพิ่มเติม":** don't hide it in a fold — show its options (cards & ultimates, hide wrong names) out in
+   the open like the other settings.
+6. **p5 Quest picker cards:** show only the scene count ("3 ฉาก") — remove the topic chip and the ⚔️ มีมอน / 🛠️ ไม่มีมอน
+   chip on every card (the group heading already says the topic).
+7. **p6 Lobby top bar:** the room code + QR + URL block much bigger (students read it from the back of the room).
+8. **p7 Day story card / top bar:** don't show "ฉาก n/m" (top-left label and under the story card). Take the green
+   slime out of the day-1 background art (`assets/bg/` day picture: make a version without it, keep the name).
+9. **p8 Scene card:** remove "ฉาก n/m" and the line about work points/class progress ("แต้มงาน … ทั้งห้องช่วยกัน…") —
+   points are only per student.
+10. **p9 Question screen (teacher):** remove the "ส่งแล้ว 0/1" bar and the grey line under it. Instead a **big round
+    countdown** filling the empty left area: red ring, white number counting down (untimed: show how many have sent).
+    Still never show right/wrong before the reveal.
+11. **p11 Monster question:** same — drop the sent bar/line; keep the two warning boxes but put the countdown first.
+12. **p10 Reveal screen:**
+    - top bar: remove the work-points bar ("แต้มงาน 60/60") — it isn't tied to students' points;
+    - remove the topic chip ("ดึงบนเมือกลื่น") and the "83 % ความแม่นยำ" + "⚔️ 70" numbers; instead show only
+      "ตอบถูก x / y คน";
+    - remove the explanation text box (yellow circle "จำเป็นต้องมีมั้ย?") and the "แสดงลูกศรที่ทั้งห้องวาด" checkbox
+      (don't show those class arrows);
+    - **new:** the teacher can drag forces onto the board here, like the student board, and switch between the key
+      and the class's wrong answers (reuse `FBD.mount` — not readOnly — with the reveal toggle);
+    - **points:** one currency only, **pt**; after each finished quest show a leaderboard of students' pt.
+13. **p12 End summary:** first a **podium** (1-2-3 with names/heroes, plus the full ranking list beside it), then
+    scrolling down a **dashboard**: class overview first, then per question the answer picture and for each force
+    how many students placed it right (e.g. "W ✓ 18/25 คน, N ✓ 12/25, F ✓ 20/25").
+
+Rules: don't change `js/data/questions.js`; keep `npm test` green (update tests that check removed UI, don't
+delete tests of rules that still hold); teacher-screen motion uses `translate`/`scale`, never `transform` on
+`#hgWorld` / `.scene-stage`. Note: 3 lab tests about work rounds ("the crew stands at its spots…") need T61's
+uncommitted files — they pass in the working tree. `git status` is not clean (T61 + lead's work), so **don't commit**.
+Write in `handoff/UPDATES.md` what you did per item number, and anything you skipped and why.
+**STOP** after T66: the owner plays it.

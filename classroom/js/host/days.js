@@ -17,7 +17,8 @@
     var nm = speaker(who);
     var body = (nm ? '<b>' + K.esc(nm) + ':</b> ' : '') + '"' + K.esc(text) + '"';
     var pic = DH.NPCS && DH.NPCS.portraitHtml ? DH.NPCS.portraitHtml(who, { size: "md" }) : "";
-    return pic ? '<span class="hg-cap-npc">' + pic + '<span class="hg-cap-npc-txt">' + body + '</span></span>' : '<span>' + body + '</span>';
+    return pic ? '<span class="hg-cap-npc hg-day-npc">' + pic + '<span class="hg-cap-npc-txt">' + body + '</span></span>'
+               : '<span class="hg-day-quote">' + body + '</span>';
   }
 
   function questTitle(d) { return K.esc(d.quest.icon || "📋") + ' <b>' + K.esc(d.quest.title) + '</b>'; }
@@ -27,9 +28,14 @@
     enter: function (v) {
       var d = v.day;
       if (v.monster) K.world(v.monster, v.party || [], "anim-mon-enter");
-      K.caption('☀️ <b>วันที่ ' + d.no + '</b> · ' + questTitle(d) +
-        giverLine(d.quest.who, d.quest.open) +
-        '<span>ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</span>', "is-big");
+      K.caption(
+        '<div class="hg-day-top">' +
+          '<span class="hg-day-pill is-sun">☀️ <b>วันที่ ' + d.no + '</b></span>' +
+        '</div>' +
+        '<div class="hg-day-title">' + questTitle(d) + '</div>' +
+        giverLine(d.quest.who, d.quest.open),
+        "is-big is-day is-morning"
+      );
       K.setButtons("ออกเดินทาง ▶");
     }
   });
@@ -39,18 +45,28 @@
       var d = v.day, done = v.sceneResult === "done", m = v.monster;
       if (m) K.setMonsterAnim(m.work ? (done ? "anim-mon-idle work-done" : "anim-mon-idle work-fail") : "anim-mon-idle");
       // the next scene's line stays hidden until it starts
-      K.caption((done ? '✅ <b>ผ่านฉากนี้แล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') +
-        '<span>' + questTitle(d) + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</span>', done ? "is-good" : "is-warn");
-      K.setButtons("ฉากถัดไป ▶");
+      K.caption(
+        '<div class="hg-day-status">' + (done ? '✅ <b>เรียบร้อยแล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') + '</div>' +
+        '<div class="hg-day-sub">' + questTitle(d) + '</div>',
+        (done ? "is-good" : "is-warn") + " is-day is-scene"
+      );
+      K.setButtons("ไปต่อ ▶");
     }
   });
 
   DH.HostGame.scene("DAY_END", {
     enter: function (v) {
       var d = v.day, win = d.result === "win", more = d.n < d.of;
-      K.caption('🌙 <b>จบวันที่ ' + d.no + '</b> · ' + questTitle(d) +
+      K.caption(
+        '<div class="hg-day-top">' +
+          '<span class="hg-day-pill is-moon">🌙 <b>จบวันที่ ' + d.no + '</b></span>' +
+          '<span class="hg-day-scene">' + (win ? '🏆 ภารกิจสำเร็จ' : '📝 จบวันแล้ว') + '</span>' +
+        '</div>' +
+        '<div class="hg-day-title">' + questTitle(d) + '</div>' +
         giverLine(d.quest.who, win ? d.quest.win : d.quest.fail) +
-        '<span>' + (more ? 'พรุ่งนี้มีเควสใหม่รออยู่' : 'จบคาบนี้แล้ว') + '</span>', (win ? "is-good" : "is-warn") + " is-big");
+        '<div class="hg-day-foot">' + (more ? 'พรุ่งนี้มีเควสใหม่รออยู่' : 'จบคาบนี้แล้ว') + '</div>',
+        (win ? "is-good" : "is-warn") + " is-big is-day is-evening"
+      );
       K.setButtons(more ? "☀️ วันถัดไป ▶" : "🏆 ดูผลอันดับ ▶");
     }
   });

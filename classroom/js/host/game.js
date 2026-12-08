@@ -198,21 +198,21 @@
   function bar(v) {
     var m = v.monster;
     var d = v.day;
-    var where = d ? 'วันที่ ' + d.no + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total : 'ด่าน ' + (v.stageIdx + 1) + '/' + v.stages;
+    var where = d ? 'วันที่ ' + d.no : 'ด่าน ' + (v.stageIdx + 1) + '/' + v.stages;
     $("hgStage").innerHTML = m ? '<small>' + where + '</small><b>' + esc(m.name.split(" (")[0]) + '</b>' : "";
     var hpEl = $("hgHp");
-    if (!m && hpEl) hpEl.innerHTML = "";     // self-paced endings have no monster: clear what the ranking put there
-    if (m && hpEl) {
+    if ((!m || m.work) && hpEl) hpEl.innerHTML = "";     // no HP bar on self-paced endings or work scenes
+    if (m && !m.work && hpEl) {
       var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
-      var txt = (m.work ? 'แต้มงาน ' : 'HP ') + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
+      var txt = 'HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
       var fill = hpEl.querySelector(".hg-hp-track i");
       var span = hpEl.querySelector("span");
       if (fill && span) {
-        fill.classList.toggle("work-fill", !!m.work);
+        fill.classList.remove("work-fill");
         fill.style.width = pct + "%";
         span.textContent = txt;
       } else {
-        hpEl.innerHTML = '<div class="hg-hp-track"><i' + (m.work ? ' class="work-fill"' : '') + ' style="width:' + pct + '%"></i></div><span>' + txt + '</span>';
+        hpEl.innerHTML = '<div class="hg-hp-track"><i style="width:' + pct + '%"></i></div><span>' + txt + '</span>';
       }
     }
     $("hgQ").innerHTML = v.qNum ? 'ข้อ <b>' + v.qNum + '</b>/' + v.qTotal : 'รวม ' + v.qTotal + ' ข้อ';

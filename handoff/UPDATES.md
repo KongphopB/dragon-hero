@@ -14,6 +14,69 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T66 — Teacher-screen feedback from advisor review (all 13 items, design + code) — DONE — 2026-12-08
+- Changed: `classroom/js/setup.js`, `classroom/js/lobby.js`, `classroom/css/classroom.css`, `classroom/css/host-game.css`, `classroom/js/host/{game,days,story,question,battle,board,selfpaced,summary}.js`, `classroom/host.html` (stamps), `server/{game,selfpaced,test}.js`, `tests/lab.test.js`, `assets/bg/bg_farm_goo.webp`, `handoff/{TASKS,UPDATES}.md`
+- Items 1–13:
+  1. Setup title enlarged (`clamp(2rem, 3.2vw, 2.55rem)` in `classroom.css`).
+  2. Lesson type swapped (`📅 เควสรายวัน` first & default, `🗺️ ไล่ครบทุกเขต` second), moved right under Box 1 heading with 2 buttons stacked below label (`setup.js`, `classroom.css`).
+  3. Mode + length boxes kept unchanged (p02 "O.K.").
+  4. Removed empty-class hint `"💡 ใส่ชื่อห้องด้านบน..."` in `setup.js`; class-name progress memory kept intact.
+  5. Opened `"⚙️ ตั้งค่าเพิ่มเติม"` as a prominent always-visible section 4 card (`su-adv-open`, no `<details>` fold).
+  6. Stripped topic & `⚔️ มีมอน` / `🛠️ ไม่มีมอน` chips on quest cards; following p05 handwriting (`"บอกแค่ว่ามีกี่ข้อพอ (แก้ทุกอัน)"`, picture wins over list text), cards now show question count (`N ข้อ`) + `✓ เล่นแล้ว` when played.
+  7. Lobby code bar enlarged (`lb-bar` ≥78px, QR SVG `34→58`, room code `clamp(1.9rem, 2.7vw, 2.35rem)`, URL `clamp(1rem, 1.4vw, 1.2rem)`).
+  8. Removed `ฉาก n/m` from top bar (`game.js`), `DAY_START`, and `SCENE_DONE` (`days.js`); removed green slime + droplets from `assets/bg/bg_farm_goo.webp` cleanly in-place (verified via `read_file`).
+  9. Removed `· ฉาก n/m` and work-points/class-progress line from `questEncounter` (`story.js`) and `แต้มงาน` wording from `workRound` (`battle.js`).
+  10. Question screen (`question.js`): removed `"ส่งแล้ว 0/1"` bar, grey hint line, topic chip, and old top bar; added big centered red circular countdown (`hq-clock`, smooth SVG ring + large white seconds; untimed shows `ส่งแล้ว x/y` inside ring with no right/wrong hint).
+  11. Monster question (`question.js`): big red countdown ring placed first under question text, followed by `sweepHtml` & `intentHtml` warning boxes.
+  12. Reveal + `pt` + leaderboard: hid top work-points bar on work scenes (`game.js`); removed topic chip, `% accuracy`, `ดาเมจรวม`, `.hr-why`, and `#hqShowClass` / class `overlayArrows`; showed `"ตอบถูก x / y คน"` + mistakes; added interactive teacher FBD board on Reveal (`✅ เฉลย` / `✏️ ครูวาดเอง` live drag / `❌ คำตอบที่ผิดของห้อง` stepping through anonymized `wrongSamples` + `"✏️ แก้บนกระดาน"`); unified score display to `pt` (`board.js`, `selfpaced.js`, `battle.js`, `summary.js`, CSV) and added quest-day `BOARD` leaderboard after finished work scenes & quests (`server/game.js`).
+  13. End summary (`summary.js`, `server/game.js`, `server/selfpaced.js`): top = 1–2–3 podium + full `pt` ranking list (`อันดับรวม`) side-by-side; below = Dashboard with class overview first (`classCurve`, `studentGrid`, `mistakes`, `topics`), then per-question cards mounting each answer FBD diagram (`รูปเฉลย`) + per-force accuracy counts (`ok/total คน` + `%`).
+- Tests: `python tools/stamp.py` → `all stamps up to date`; `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js`, `tests/mastery.test.js`, including new T66 assertions for `wrongSamples`, per-force `forces`, FBD snapshot `q`, and quest-day `BOARD`).
+- Checked: visually verified `assets/bg/bg_farm_goo.webp` via `read_file` (no browser checks per `AGENTS.md`).
+- Decisions / Questions for lead:
+  - Item 6 (p05): picture wrote `"บอกแค่ว่ามีกี่ข้อพอ (แก้ทุกอัน)"` while T66 text said `'3 ฉาก'` — followed picture (`N ข้อ`); easy 1-line switch if you prefer `N ฉาก`.
+  - Item 12 (`BOARD` trigger): in quest days, `BOARD` now appears after every finished work scene/question and after `DAY_END` (between multi-day quests; last day goes to `FINAL` → `SUMMARY` which shows podium + full ranking). Confirm if you want `BOARD` skipped on intermediate 1-question scenes and shown only at end of each quest.
+- Commit: not committed (per owner request & pre-existing dirty `git status`)
+
+### T65-followup (owner asked 2026-12-07 at STOP) — Modular sleeves, 21-frame outline audit & steady walk eyes — DONE — 2026-12-08
+- Changed: `art/heroes/sheets/modular/` (`sample_sleeves_{front,back}_{walk,actions}.png`, `boy_body_walk.png`, `boy_arms_{back,front}.png`, `boy_actions_{body,arms_front}.png`, `preview_x5.png`, `README.md`), rebuilt `js/data/hero-sprites.js` (+ `?v=` stamps), `handoff/UPDATES.md`
+- Tests: PIL check (`unoutlined=[]`, `holes=[]` across all 21 bare & 21 clothed frames, `R-A/S/B` & `L-A/S/B` heads pixel-identical, zero `UNDER` pixels above waist, 0 magenta); `python -m unittest tools/heroes/test_build_heroes.py` → 57 OK; `python tools/stamp.py` → `stamped js/data/hero-sprites.js?v=eb4f2944`; `npm test` → all passed ×3
+- Checked: extracted zoomed plaza walk frames from owner's clip + inspected `preview_x5.png` via `read_file` (no browser per AGENTS.md); fixed mutating step-0/2 side eyes (`Wbb`/broken brows/ear smears) by cloning steady `R-S`/`L-S` heads & dark-top iris shading across `R`/`L` steps, cleaned `lift_up` `(22,39)/(41,39)` cuffs & `(26,39)/(37,39)` armpit dots, `B-R` `(25,47)` pinhole, `R-B`/`L-B` neck nub, `atk_strike` `(30,37)` neck dot
+- Decisions: kept bare mannequin bare skin and added separate `sleeves_back` + `sleeves_front` in 11-layer order (`{OUT, TUNIC_HI, TUNIC, TUNIC_SH}` matching `build_heroes.py` `sheet_levels`); kept side walk heads steady at `(0, 0)` matching `README.md` & `heroes.json` `step_dy`; rebuilt `js/data/hero-sprites.js` via `build_heroes.py` so plaza reload reflects fixes; no manual code edits
+- Questions for lead: none (all sheet/sprite pieces built & verified for owner plaza test)
+- Commit: not committed (pre-existing dirty `git status`)
+
+### T65 — Modular hero: two walk fixes — DONE — 2026-12-07
+- Changed: `art/heroes/sheets/modular/` (`boy_body_walk.png`, `boy_arms_front.png`, `boy_actions_body.png`, `sample_pants_walk.png`, `sample_pants_actions.png`, `sample_shirt_warrior.png`, `preview_x5.png`), `handoff/TASKS.md`, `handoff/UPDATES.md`
+- Tests: PIL check on all 10 PNGs (dimensions, RGBA, 0 magenta/pink/purple, walk/action feet row `58`, `F-L`/`F-S`/`F-R` shoulder-elbow width aligned `25..38`→`20..43`); `npm test` → all passed ×3; `python tools/stamp.py` → `all stamps up to date`
+- Checked: visually verified `art/heroes/sheets/modular/preview_x5.png` via `read_file` (no browser per AGENTS.md); `R-S`/`L-S` back shows clean 1-px `#140e14` outline (`col 26`/`37`) with full `26..36` torso width, and `F-L`/`F-R` keep `F-S` shoulder width with vertical arm swing
+- Decisions: widened `sample_shirt_warrior.png` `dir=2/3` back edge (`y=39..46`) to `col 26`/`37` (matched `_r_torso` on `boy_actions_body.png`) so vest covers body back outline; centered `R-S`/`L-S` hanging arm (`29..32`/`31..34`) & cleaned `y=47` waist dot; locked `F-L`/`F-R` outer shoulder width to `F-S` (`dy=+1`) with up/down arm swing; `README.md` offsets unchanged; no code/`js/`/`css/`/`server/` edits
+- Questions for lead: none (at **STOP** for owner check of `preview_x5.png`)
+- Commit: not committed (pre-existing dirty `git status`)
+
+### T61 — Quest days look: day cards, work crew poses, planner polish — DONE — 2026-12-07
+- Changed: `classroom/js/host/days.js`, `classroom/css/host-game.css`, `classroom/js/play/game.js`, `classroom/css/play-game.css`, `css/scenes.css`, `classroom/js/setup.js`, `classroom/css/classroom.css`, `tests/lab.test.js`, HTML `?v=` stamps
+- Tests: `npm test` → all passed ×3 (including T61 CSS assertions); `python tools/stamp.py` → 7 assets stamped cleanly, 0 warnings
+- Checked: n/a (no browser checks per AGENTS.md rule; matched CSS selectors against `days.js`, `battle.js`, `game.js`, `scene.js`, `setup.js`, `common.js`, `quest-days.js`)
+- Decisions: used CSS individual `translate`/`scale`/`rotate` (never `transform` on `.scene-stage`/`#hgWorld`); hid `.lyr-weapon` on `.work-crew`; replaced prop hit-bounce with pose-specific slide/lift/gleam; added `#suDays` progress banner, day cards, topic-grouped `#qSheet` grid
+- Questions for lead: none (next line is **STOP**)
+- Commit: not committed (pre-existing dirty `git status`)
+
+### T64-followup (owner asked 2026-12-07 at STOP) — Bare-mannequin modular hero sheets & action showcase — DONE — 2026-12-07
+- Changed: renamed `art/heroes/sheets/stardew/` → `art/heroes/sheets/modular/` (`boy_body_walk.png`, `boy_arms_front.png`, `boy_arms_back.png`, `boy_actions_body.png`, `boy_actions_arms_front.png`, `boy_actions_arms_back.png`, `sample_pants_walk.png`, `sample_pants_actions.png`, `sample_hair_spiky.png`, `sample_shirt_warrior.png`, `preview_x5.png`, `README.md`), `handoff/UPDATES.md`
+- Tests: PIL check on all 10 sprite sheets (exact dimensions, 0 magenta/pink/purple, all walk/action body bottoms row `58`); `npm test` → all passed ×3; stamp: `all stamps up to date`
+- Checked: visually verified `preview_x5.png` via `read_file`: fixed `atk_strike` & `push_crate` back-lunge legs (smooth 45° diagonal stride & push slope with zero butt-shelf), aligned `win`/`hurt`/`lift_up`/`brace`/`pull` lower-body silhouettes & boots to match Section 2; extracted `sample_hair_spiky.png` (`256×64`) directly from owner's clean 4-dir greyscale strip (`e27ba81c.jpg`) at `24 px` (`oy=15`, zero exposed skull, crisp `#140e14` 1-px outline, greyscale tones ready for in-game tinting); redesigned all 9 action arms (`atk_windup..win`) with sturdy 3–4 px limb weight, 5-tone shading, and sculpted fists/palms matching the walk set
+- Decisions: kept T64 `boy_base.png` intact; converted modular base & split arms to pure bare skin + neutral boxer-briefs + bare legs/feet (`#140e14` 1-px outer outlines, zero shirt/sleeves/trousers/shoes on base) and moved dark trousers + brown boots into `sample_pants_walk.png` & `sample_pants_actions.png`; renamed folder to `art/heroes/sheets/modular/` per owner suggestion; no code/template edits
+- Questions for lead: ready for lead to wire `build_heroes.py` / `avatar.js` / `make_template.py` to `art/heroes/sheets/modular/` (9-layer order including `pants` + offsets in `art/heroes/sheets/modular/README.md`)
+- Commit: not committed (pre-existing dirty `git status` + waiting for lead / owner)
+
+### T64 — Boy base walking sheet as clean 64-px pixel art — DONE — 2026-12-07
+- Changed: `art/heroes/sheets/boy_base.png`, `art/heroes/sheets/boy_base_x5.png`, `handoff/{TASKS,UPDATES}.md`
+- Tests: PIL check → `(192, 256) RGBA`, 14 flat colours (0 magenta/pink/purple), lowest row = `58` on all 12 frames; `npm test` → all passed ×3 (server + lab + mastery); stamp: 0 stamp changes (`all stamps up to date`)
+- Checked: inspected `boy_base_x5.png` via `read_file` (level friendly brows, full 3×3 eyes with outer white sclera, level mouth, straight walk & left-facing row)
+- Decisions: preserved the owner's draft & `3bfbdff` character proportions/curves directly on 64×64 (14 flat colours), made front brows flat/relaxed (`row 28`, clear skin `row 29`) and filled missing top-inner eye corner `(29, 30)`/`(34, 30)`, added outer white sclera (`#f0f5fa`), removed smirk pixel `(33, 34)`, and mirrored right → left row with matching side sclera
+- Questions for lead: none (waiting for owner review of `boy_base_x5.png` at STOP)
+- Commit: not committed (`git status` was dirty at task start: lead `handoff/TASKS.md` edit + untracked `art/heroes/sheets/drafts/`)
+
 ### T63 — Hero faces and hairstyles as separate pieces — DONE — 2026-12-07
 - Changed: `tools/heroes/build_heroes.py`, `tools/heroes/test_build_heroes.py`, `art/heroes/heroes.json`, `js/data/hero-sprites.js`, `js/data/avatar-catalog.js`, `js/ui/avatar.js`, `js/ui/creator.js`, `server/rooms.js`, `tests/lab.test.js`, `server/test.js`, `docs/art/hero-requests.md`, `ARCHITECTURE.md`, stamped HTML files, `handoff/{TASKS,UPDATES}.md`
 - Tests: `python -m unittest tools/heroes/test_build_heroes.py` → 32 OK; `npm test` → all passed ×3 (server + lab + mastery); `build_heroes.py --preview` → 2 faces, 2 hair, 2 bodies; stamp: 4 files updated, 2 pre-existing warnings (`js/*/quest-days.js`)

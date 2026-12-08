@@ -1,16 +1,18 @@
-// Teacher screen, QUESTION and REVEAL: the question sits centred on top of the battlefield
-// while students answer, then the same card flips to the answer key with every student's
-// arrows drawn faintly underneath (feature 1). It leaves when the battle starts.
+// Teacher screen, QUESTION and REVEAL:
+//   QUESTION  centred question card with a big round red countdown ring filling the left column
+//   REVEAL    answer key with correct count (x/y), common mistakes, and an interactive teacher FBD board
+//             (switch between answer key, live teacher drawing, and anonymized class wrong answers).
 (function () {
   var DH = window.DH, K = DH.HostGame.kit;
-  var showClass = true;     // teacher can hide the class arrows to talk through the key alone
   var lastBeatSec = -1;
+  var CLOCK_R = 72;
+  var CLOCK_C = 2 * Math.PI * CLOCK_R;
 
   function head(v, extra) {
     var q = v.q;
     return '<div class="hq-head">' +
       '<span class="hq-num">📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span>' +
-      '<span class="su-chip">' + K.esc(q.lv) + '</span><span class="su-chip">' + K.esc(q.tg) + '</span>' +
+      '<span class="su-chip">' + K.esc(q.lv) + '</span>' +
       (v.focus && v.focus.label ? '<span class="hq-focus">🎯 ฝึกจุดที่ห้องพลาดบ่อย: ' + K.esc(v.focus.label) + '</span>' : '') +
       (extra || "") +
     '</div>';
@@ -29,28 +31,23 @@
     return '<div class="hq-sweep"><span class="hq-sweep-ico">⚠️</span><span><b>มอนกำลังชาร์จท่าใหญ่!</b> วาด FBD ถูก = โดนน้อยลง</span></div>';
   }
 
-  function progressHtml(v) {
-    var pct = v.players ? Math.round(100 * v.answered / v.players) : 0;
-    return '<div class="hq-progress"><div class="hq-ptrack"><i style="width:' + pct + '%"></i></div>' +
-      '<b>ส่งแล้ว ' + v.answered + '/' + v.players + '</b></div>';
-  }
-
-  function timerHtml(v) {
-    if (!v.timeTotal) return '<div class="hq-timer is-untimed">⏱ ไม่จับเวลา</div>';
-    return '<div class="hq-timer is-compact"><b id="hqSec">' + v.timeTotal + ' วิ</b></div>';
-  }
-
-  function attackBarHtml(v) {
-    if (!v.timeTotal) return "";
-    var m = v.monster || {};
-    var nm = m.name ? m.name.split(" (")[0] : "มอนสเตอร์";
-    var cls = "hq-matk" + (v.sweep ? " is-sweep" : "");
-    var lbl = m.work ? "⏱ เวลาทำงาน: " + K.esc(nm) : (v.sweep ? "⚠️ " + K.esc(nm) + " กำลังชาร์จท่าใหญ่!" : "⚔️ " + K.esc(nm) + " กำลังชาร์จโจมตี");
-    return '<div class="' + cls + '" id="hqAtkWrap" style="--wind:0">' +
-      (m.sprite && !m.work ? '<div class="hq-matk-ico-wrap"><img class="hq-matk-ico" src="../' + K.esc(m.sprite) + '" alt=""></div>' : '') +
-      '<div class="hq-matk-mid">' +
-        '<div class="hq-matk-head"><b id="hqAtkLbl">' + lbl + '</b><span class="hq-matk-bonus" id="hqAtkBonus">⚡ โบนัสไว +50%</span></div>' +
-        '<div class="hq-matk-track"><i id="hqAtkBar" style="width:0%"></i><span class="matk-crit-mark" title="40% แรก: CRIT ×1.3"></span></div>' +
+  // Big round red countdown ring filling the left column under the question text.
+  // In untimed mode, shows how many students have sent inside the same ring (no right/wrong hint).
+  function bigClockHtml(v) {
+    var timed = !!(v.timeTotal && v.timeTotal > 0);
+    var val = timed ? String(v.timeTotal) : (v.answered + '/' + v.players);
+    var sub = timed ? 'วินาที' : 'ส่งแล้ว · ไม่จับเวลา';
+    return '<div class="hq-clock-wrap' + (timed ? '' : ' is-untimed') + '" id="hqClockWrap">' +
+      '<div class="hq-clock">' +
+        '<svg viewBox="0 0 180 180" aria-hidden="true">' +
+          '<circle class="hq-clock-bg" cx="90" cy="90" r="' + CLOCK_R + '"/>' +
+          '<circle class="hq-clock-fg" id="hqClockFg" cx="90" cy="90" r="' + CLOCK_R + '"' +
+            ' stroke-dasharray="' + CLOCK_C.toFixed(2) + '" stroke-dashoffset="0"/>' +
+        '</svg>' +
+        '<div class="hq-clock-center">' +
+          '<b id="hqSec">' + val + '</b>' +
+          '<small>' + sub + '</small>' +
+        '</div>' +
       '</div>' +
     '</div>';
   }
@@ -65,7 +62,8 @@
   }
 
   function mountBoard(el, q, opts) {
-    window.FBD.mount(el, q, Object.assign({ readOnly: true, biome: K.view().monster && K.view().monster.id }, opts || {}));
+    if (!el) return null;
+    return window.FBD.mount(el, q, Object.assign({ readOnly: true, biome: K.view().monster && K.view().monster.id }, opts || {}));
   }
 
   // ---------------------------------------------------------------- QUESTION
@@ -77,15 +75,13 @@
       L.className = "hg-layer is-dim";
       L.innerHTML =
         '<div class="hq-card" id="hqCard">' +
-          head(v, timerHtml(v)) +
-          attackBarHtml(v) +
+          head(v) +
           '<div class="hq-body">' +
             '<div class="hq-text">' +
               '<p>' + K.esc(v.q.t) + '</p>' +
-              (!v.timeTotal ? sweepHtml(v) : '') +
+              bigClockHtml(v) +
+              sweepHtml(v) +
               intentHtml(v) +
-              '<div id="hqProg">' + progressHtml(v) + '</div>' +
-              '<div class="hq-hint">นักเรียนวาดแรงบนมือถือ · ครบทุกคนแล้วจะเฉลยเอง</div>' +
             '</div>' +
             '<div class="hq-board" id="hqBoard"></div>' +
           '</div>' +
@@ -94,32 +90,24 @@
       K.setButtons("⏹ หมดเวลา เฉลยเลย");
     },
     update: function (v) {
-      var p = document.getElementById("hqProg");
-      if (p) p.innerHTML = progressHtml(v);
+      if (!v.timeTotal) {
+        var sec = document.getElementById("hqSec");
+        if (sec) sec.textContent = v.answered + "/" + v.players;
+      }
     },
     tick: function (v) {
       if (!v.timeTotal) { clearWindup(); return; }
       var raw = K.leftRaw ? K.leftRaw(v.endsAt) : K.left(v.endsAt);
-      var s = Math.ceil(raw);
+      var s = Math.max(0, Math.ceil(raw));
       var rem = Math.max(0, Math.min(1, raw / v.timeTotal));
       var fill = 1 - rem;
       var danger = raw <= 5 && raw > 0;
       var sec = document.getElementById("hqSec");
-      var bar = document.getElementById("hqAtkBar");
-      var wrap = document.getElementById("hqAtkWrap");
-      var bonus = document.getElementById("hqAtkBonus");
-      var lbl = document.getElementById("hqAtkLbl");
-      if (sec) { sec.textContent = s + " วิ"; sec.classList.toggle("is-low", danger); }
-      if (bar) bar.style.width = (fill * 100).toFixed(1) + "%";
-      if (wrap) {
-        wrap.style.setProperty("--wind", fill.toFixed(3));
-        wrap.classList.toggle("is-danger", danger);
-      }
-      if (bonus) {
-        var pct = Math.round(50 * rem);
-        bonus.textContent = (rem >= 0.6 ? "⚡ CRIT · " : "⚡ ") + "โบนัสไว +" + pct + "%";
-      }
-      if (lbl && danger) lbl.textContent = v.monster && v.monster.work ? "⚠️ ใกล้หมดเวลาแล้ว! รีบส่ง!" : v.sweep ? "⚠️ ท่าใหญ่กำลังจะลงแล้ว! รีบส่ง!" : "⚠️ มอนพร้อมโจมตีแล้ว! รีบส่ง!";
+      var fg = document.getElementById("hqClockFg");
+      var wrap = document.getElementById("hqClockWrap");
+      if (sec) sec.textContent = String(s);
+      if (fg) fg.style.strokeDashoffset = (CLOCK_C * (1 - rem)).toFixed(2);
+      if (wrap) wrap.classList.toggle("is-danger", danger);
       var slot = document.querySelector("#hgWorld .monster-slot");
       if (slot && !(v.monster && v.monster.work)) {     // a work target doesn't wind up to strike
         slot.classList.add("is-winding");
@@ -138,14 +126,6 @@
   });
 
   // ---------------------------------------------------------------- REVEAL
-  function classOverlay(v) {
-    var arrows = v.reveal.arrows || {};
-    var list = arrows.all || [];
-    if (!list.length) return [];
-    var max = list.reduce(function (a, x) { return Math.max(a, x.count); }, 1);
-    return list.map(function (a) { return { force: a.force, angle: a.angle, opacity: 0.12 + 0.55 * a.count / max }; });
-  }
-
   function showCountsOn(v) {
     if (v && v.showCounts != null) return !!v.showCounts;
     if (v && v.settings && v.settings.opts) return !!v.settings.opts.showCounts;
@@ -155,6 +135,7 @@
 
   function statsHtml(v) {
     var r = v.reveal, counts = showCountsOn(v);
+    var total = r.players || r.answered || 0;
     var seg = function (cls, k, label) { return k ? '<i class="' + cls + '" style="flex:' + k + '" title="' + label + ' ' + k + ' คน"></i>' : ''; };
     return (counts
       ? '<div class="hr-bar">' + seg("ok", r.full, "ถูกครบ") + seg("part", r.part, "ถูกบางส่วน") + seg("bad", r.wrong, "ผิด") + seg("none", r.noAnswer, "ไม่ได้ส่ง") + '</div>' +
@@ -162,10 +143,10 @@
           (r.crits ? '<span style="color:#fde047">⚡ CRIT ' + r.crits + '</span>' : '') +
           (r.noAnswer ? '<span class="none">… ไม่ได้ส่ง ' + r.noAnswer + '</span>' : '') + '</div>'
       : '') +
+      '<div class="hr-correct"><span>ตอบถูก</span><b>' + r.full + ' / ' + total + '</b><span>คน</span></div>' +
       (v.topStreaks && v.topStreaks.length ? '<div class="hg-streaks">' + v.topStreaks.map(function (s) {
         return '<span class="hg-st-chip">🔥 ' + K.esc(s.name) + ' ' + s.streak + ' (×' + (DH.Combat ? DH.Combat.streakMult(s.streak) : 1) + ')</span>';
       }).join("") + '</div>' : '') +
-      '<div class="hr-big"><b>' + Math.round(100 * r.avgAcc) + '%</b><span>ความแม่นยำเฉลี่ยของห้อง</span><b class="dmg">⚔️ ' + r.damage.toLocaleString() + '</b><span>ดาเมจรวมรอบนี้</span></div>' +
       (r.mistakes.length ? '<div class="hr-mis"><div class="hr-mis-h">⚠️ จุดที่ห้องพลาดมากที่สุด</div>' + r.mistakes.map(function (m) {
         return '<div class="hr-mis-row"><b>' + K.esc(m.label) + '</b>' + (counts ? ' <span class="su-chip">' + m.count + ' คน</span>' : '') + '<div>💡 ' + K.esc(m.tip) + '</div></div>';
       }).join("") + '</div>' : '<div class="hr-mis is-clean">🌟 ไม่มีจุดผิดซ้ำเลย</div>');
@@ -185,7 +166,7 @@
       parts.push('<div class="ht-line is-bad">💥 ' + t.heartsLost + ' คนเสียหัวใจ' + reason + '</div>');
     }
     if (t.stolen) parts.push('<div class="ht-line is-bad">🫳 มอนขโมยการ์ดไป ' + t.stolen + ' ใบ</div>');
-    if (t.meteor) parts.push('<div class="ht-line is-good">☄️ อุกกาบาตรวม ' + t.meteor.toLocaleString() + ' ดาเมจ</div>');
+    if (t.meteor) parts.push('<div class="ht-line is-good">☄️ อุกกาบาตรวม ' + t.meteor.toLocaleString() + ' pt</div>');
     if (cards) parts.push('<div class="ht-chips"><small>การ์ดที่ใช้</small>' + cards + '</div>');
     if (ults) parts.push('<div class="ht-chips"><small>ท่าไม้ตาย</small>' + ults + '</div>');
     if (!parts.length) return "";
@@ -195,23 +176,21 @@
   // the reveal's next button: a work scene has no fight
   function goLabel(v) { return v.monster && v.monster.work ? "🛠️ ไปลงมือทำงาน" : "⚔️ ไปฉากต่อสู้"; }
 
-  function drawRevealBoard(v) {
-    var multi = !Array.isArray(v.q.ex);
-    mountBoard(document.getElementById("hqBoard"), v.q, {
-      initialState: {},
-      revealData: { revealMode: "key" },
-      hideToggle: true,
-      overlayArrows: showClass && !multi ? classOverlay(v) : []
-    });
+  function cloneState(s) {
+    try { return JSON.parse(JSON.stringify(s || {})); } catch (e) { return {}; }
   }
 
   DH.HostGame.scene("REVEAL", {
     enter: function (v) {
       var L = K.layer();
       L.className = "hg-layer is-dim";
-      var multi = !Array.isArray(v.q.ex);
       var classWin = v.reveal && (v.reveal.avgAcc >= 0.5);
       var storyOutcome = classWin ? v.q.win : v.q.lose;
+      var wrongs = (v.reveal && v.reveal.wrongSamples) || [];
+      var boardMode = "key";          // "key" | "draw" | "wrong"
+      var wrongIdx = 0;
+      var teacherState = {};
+
       L.innerHTML =
         '<div class="hq-card is-reveal" id="hqCard">' +
           head(v, '<span class="hq-num hq-key">✅ เฉลย</span>') +
@@ -219,18 +198,94 @@
             '<div class="hq-text">' +
               (storyOutcome ? '<div class="rev-story ' + (classWin ? "is-win" : "is-lose") + '">📖 ' + K.esc(storyOutcome) + '</div>' : '') +
               statsHtml(v) + tacticsHtml(v) +
-              '<div class="hr-why">' + K.esc(v.q.why).replace(/\n/g, "<br>") + '</div>' +
             '</div>' +
             '<div class="hq-board-wrap">' +
+              '<div class="hr-modes" id="hrModes">' +
+                '<button type="button" class="hr-mbtn on" data-mode="key">✅ เฉลย</button>' +
+                '<button type="button" class="hr-mbtn" data-mode="draw">✏️ ครูวาดเอง</button>' +
+                (wrongs.length ? '<button type="button" class="hr-mbtn" data-mode="wrong">❌ คำตอบที่ผิด (' + wrongs.length + ')</button>' : '') +
+              '</div>' +
+              '<div class="hr-wrong-nav" id="hrWrongNav" hidden></div>' +
               '<div class="hq-board" id="hqBoard"></div>' +
-              (multi ? '<div class="hq-note">โจทย์หลายวัตถุ: ลูกศรของห้องดูได้ในหน้ามือถือของแต่ละคน</div>'
-                     : '<label class="hq-toggle"><input type="checkbox" id="hqShowClass"' + (showClass ? " checked" : "") + '> แสดงลูกศรที่ทั้งห้องวาด (จาง = มีคนวาดน้อย)</label>') +
             '</div>' +
           '</div>' +
         '</div>';
-      drawRevealBoard(v);
-      var t = document.getElementById("hqShowClass");
-      if (t) t.onchange = function () { showClass = t.checked; drawRevealBoard(v); };
+
+      var boardEl = document.getElementById("hqBoard");
+      var modesEl = document.getElementById("hrModes");
+      var wrongNavEl = document.getElementById("hrWrongNav");
+
+      function renderBoard() {
+        if (modesEl) {
+          modesEl.querySelectorAll(".hr-mbtn").forEach(function (b) {
+            b.classList.toggle("on", b.dataset.mode === boardMode);
+          });
+        }
+        if (wrongNavEl) wrongNavEl.hidden = boardMode !== "wrong" || !wrongs.length;
+
+        if (boardMode === "key") {
+          mountBoard(boardEl, v.q, {
+            readOnly: true,
+            initialState: {},
+            revealData: { revealMode: "key" },
+            hideToggle: true
+          });
+        } else if (boardMode === "draw") {
+          mountBoard(boardEl, v.q, {
+            readOnly: false,
+            initialState: cloneState(teacherState),
+            onChange: function (ns) {
+              var clean = cloneState(ns);
+              delete clean._meta;
+              teacherState = clean;
+            }
+          });
+        } else if (boardMode === "wrong" && wrongs.length) {
+          var sample = wrongs[wrongIdx % wrongs.length];
+          if (wrongNavEl) {
+            wrongNavEl.innerHTML =
+              '<button type="button" class="btn-sec hr-wnav-btn" data-wstep="-1">◀</button>' +
+              '<span class="hr-wnav-info">แบบที่ <b>' + (wrongIdx + 1) + '/' + wrongs.length + '</b>' +
+                ' · ตอบแบบนี้ ' + sample.count + ' คน' +
+                (sample.labels && sample.labels.length ? ' <small>(' + K.esc(sample.labels.join(", ")) + ')</small>' : '') +
+              '</span>' +
+              '<button type="button" class="btn-sec hr-wnav-btn" data-wstep="1">▶</button>' +
+              '<button type="button" class="btn-sec hr-wnav-edit" id="hrEditWrong">✏️ แก้บนกระดาน</button>';
+          }
+          mountBoard(boardEl, v.q, {
+            readOnly: true,
+            initialState: cloneState(sample.place),
+            revealData: { revealMode: "mine" },
+            hideToggle: true
+          });
+        }
+      }
+
+      if (modesEl) {
+        modesEl.onclick = function (e) {
+          var b = e.target.closest("[data-mode]");
+          if (!b) return;
+          boardMode = b.dataset.mode;
+          renderBoard();
+        };
+      }
+      if (wrongNavEl) {
+        wrongNavEl.onclick = function (e) {
+          var step = e.target.closest("[data-wstep]");
+          if (step && wrongs.length) {
+            wrongIdx = (wrongIdx + Number(step.dataset.wstep) + wrongs.length) % wrongs.length;
+            renderBoard();
+            return;
+          }
+          if (e.target.closest("#hrEditWrong") && wrongs.length) {
+            teacherState = cloneState(wrongs[wrongIdx].place);
+            boardMode = "draw";
+            renderBoard();
+          }
+        };
+      }
+
+      renderBoard();
       K.setButtons(goLabel(v) + " ▶");
     },
     tick: function (v) {

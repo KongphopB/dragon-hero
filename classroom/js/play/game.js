@@ -80,23 +80,40 @@
       m.isBoss ? "is-boss" : "", WAIT_Q);
   }
 
+  function dayGiverHtml(who, text) {
+    if (!text) return "";
+    var r = who && DH.NPCS && DH.NPCS.resolve ? DH.NPCS.resolve(who) : null;
+    var nm = r ? r.name : "";
+    var body = (nm ? '<b>' + esc(nm) + ':</b> ' : '') + '"' + esc(text) + '"';
+    var pic = DH.NPCS && DH.NPCS.portraitHtml ? DH.NPCS.portraitHtml(who, { size: "sm" }) : "";
+    return '<div class="pg-day-npc">' + pic + '<span>' + body + '</span></div>';
+  }
+
   var SCREENS = {
     DAY_START: function () {
       var d = v.day;
       return onStage(scene({ monAnim: "anim-mon-enter", walking: true }),
-        '☀️ <b>วันที่ ' + d.no + ' · ' + esc(d.quest.title) + '</b><div class="pg-sub">ดูเรื่องบนจอหน้าห้อง</div>');
+        '<div class="pg-day-top"><span class="pg-day-pill is-sun">☀️ วันที่ ' + d.no + '</span>' +
+          '<span class="pg-day-sc">ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</span></div>' +
+        '<div class="pg-day-title">' + esc(d.quest.icon || "📋") + ' <b>' + esc(d.quest.title) + '</b></div>' +
+        dayGiverHtml(d.quest.who, d.quest.open) +
+        '<div class="pg-sub">ดูเรื่องบนจอหน้าห้อง</div>', "pg-day is-morning");
     },
     SCENE_DONE: function () {
-      var done = v.sceneResult === "done", m = v.monster;
+      var done = v.sceneResult === "done", m = v.monster, d = v.day;
       return onStage(scene({ monAnim: m.work ? (done ? "anim-mon-idle work-done" : "anim-mon-idle work-fail") : "anim-mon-idle" }),
-        (done ? '✅ <b>ผ่านฉากนี้แล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') + rankCard(), done ? "is-good" : "is-warn", WAIT_Q);
+        '<div class="pg-day-status">' + (done ? '✅ <b>ผ่านฉากนี้แล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') + '</div>' +
+        (d ? '<div class="pg-sub">' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</div>' : '') +
+        rankCard(), (done ? "is-good" : "is-warn") + " pg-day", WAIT_Q);
     },
     DAY_END: function () {
       var d = v.day, win = d.result === "win";
       return onStage(scene({ heroAnim: win ? "anim-walk" : "" }),
-        '🌙 <b>จบวันที่ ' + d.no + '</b>' +
+        '<div class="pg-day-top"><span class="pg-day-pill is-moon">🌙 จบวันที่ ' + d.no + '</span></div>' +
+        '<div class="pg-day-title">' + esc(d.quest.icon || "📋") + ' <b>' + esc(d.quest.title) + '</b></div>' +
         '<div class="pg-story"><span>📖 ' + esc(win ? d.quest.win : d.quest.fail) + '</span></div>' +
-        '<div class="pg-sub">' + (d.n < d.of ? 'พรุ่งนี้มีเควสใหม่รออยู่' : 'จบคาบนี้แล้ว') + '</div>', win ? "is-good" : "is-warn");
+        '<div class="pg-sub">' + (d.n < d.of ? 'พรุ่งนี้มีเควสใหม่รออยู่' : 'จบคาบนี้แล้ว') + '</div>',
+        (win ? "is-good" : "is-warn") + " pg-day is-evening");
     },
     INTRO: function () {
       var me = ctx.me();

@@ -31,20 +31,19 @@
         if (DH.SFX && DH.SFX.join) DH.SFX.join();      // a light "done" chime, not the hit crunch
         crew.forEach(function (c, i) {
           var el = slot.querySelector('.work-crew[data-id="' + c.id + '"]');
-          later(250 + i * 200, function () { if (el) K.pop(el, "+" + c.dmg.toLocaleString() + " 🛠️", "is-hit"); });
+          later(250 + i * 200, function () { if (el) K.pop(el, "+" + c.dmg.toLocaleString() + " pt", "is-hit"); });
         });
       });
     }
     later(crew.length ? 1700 : 300, function () {
       K.bar(v);
-      if (b.total > 0) K.pop(K.$("hgWorld").querySelector(MON_SEL), "+" + b.total.toLocaleString() + " 🛠️", "is-total");
       if (m.hp <= 0) K.setMonsterAnim("anim-mon-idle work-done");
       var names = crew.map(function (c) { return '<b>' + K.esc(c.name) + '</b>'; }).join(" กับ ");
-      var left = m.hp <= 0 ? 'งานเสร็จแล้ว!' : 'เหลือแต้มงาน ' + m.hp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อในฉากนี้';
+      var left = m.hp <= 0 ? 'งานเสร็จแล้ว!' : 'ไปต่อกันเถอะ';
       K.caption(crew.length
-        ? '🛠️ ' + names + ' ลงมือทำงาน! ทั้งห้องได้ <b>' + b.total.toLocaleString() + '</b> แต้มงาน<span>' + left + '</span>'
-        : (b.total > 0 ? '🛠️ ทั้งห้องได้ <b>' + b.total.toLocaleString() + '</b> แต้มงาน<span>ยังไม่มีใครตอบถูกครบ · ' + left + '</span>'
-                       : '😶 ยังไม่มีใครตอบถูก<span>งานยังไม่คืบหน้า · ' + left + '</span>'),
+        ? '🛠️ ' + names + ' ลงมือทำงานสำเร็จ!<span>' + left + '</span>'
+        : (b.total > 0 ? '🛠️ ลงมือทำงานแล้ว!<span>' + left + '</span>'
+                       : '😶 ยังไม่มีใครตอบถูก<span>งานยังไม่คืบหน้า</span>'),
         m.hp <= 0 ? "is-good" : (crew.length ? "" : "is-warn"));
     });
   }

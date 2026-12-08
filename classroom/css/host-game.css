@@ -911,8 +911,267 @@
   100%     { opacity: 0; transform: translate(var(--fdrift, 16px), 86px) rotate(24deg) scale(0.85); }
 }
 
+/* ---------- Quest days: morning / scene-done / evening classroom cards (T61) ---------- */
+.hg-caption.is-day {
+  width: min(860px, 92vw); bottom: 24px; padding: 18px 26px 20px; border-radius: 20px;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(9, 14, 28, 0.96));
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  animation: hgDayCard 0.45s cubic-bezier(0.2, 1.15, 0.35, 1) both;
+}
+.hg-caption.is-day.is-morning {
+  border-color: #fbbf24;
+  background: radial-gradient(ellipse at 50% -15%, rgba(245, 158, 11, 0.28), transparent 62%),
+              linear-gradient(180deg, rgba(24, 32, 56, 0.95), rgba(11, 17, 32, 0.97));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65), 0 0 28px rgba(251, 191, 36, 0.24);
+}
+.hg-caption.is-day.is-evening {
+  border-color: #818cf8;
+  background: radial-gradient(ellipse at 50% -15%, rgba(99, 102, 241, 0.28), transparent 62%),
+              linear-gradient(180deg, rgba(23, 22, 54, 0.95), rgba(8, 12, 26, 0.98));
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.72), 0 0 28px rgba(129, 140, 248, 0.24);
+}
+.hg-caption.is-day.is-evening.is-good { border-color: var(--ok); box-shadow: 0 18px 48px rgba(0, 0, 0, 0.7), 0 0 26px rgba(34, 197, 94, 0.24); }
+.hg-caption.is-day.is-evening.is-warn { border-color: var(--warn); }
+.hg-caption.is-day.is-scene { width: min(740px, 90vw); padding: 14px 24px; }
+@keyframes hgDayCard {
+  from { opacity: 0; translate: -50% 24px; scale: 0.96; }
+  to   { opacity: 1; translate: -50% 0; scale: 1; }
+}
+.hg-caption.is-day { transform: none; }
+.hg-day-top { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.hg-day-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 999px;
+  font-size: 1rem; font-weight: 800; letter-spacing: 0.3px;
+}
+.hg-day-pill.is-sun { background: rgba(245, 158, 11, 0.22); border: 1.5px solid #fbbf24; color: #fef08a; }
+.hg-day-pill.is-moon { background: rgba(99, 102, 241, 0.26); border: 1.5px solid #a5b4fc; color: #e0e7ff; }
+.hg-day-pill b { color: inherit !important; }
+.hg-day-scene {
+  display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px;
+  font-size: 0.92rem; font-weight: 800; color: #cbd5e1; background: rgba(15, 23, 42, 0.8); border: 1px solid #3b4d74;
+}
+.hg-day-title {
+  font-size: clamp(1.5rem, 2.7vw, 2.15rem); font-weight: 900; line-height: 1.2; color: #ffffff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.65); margin: 2px 0 8px;
+}
+.hg-day-title b { color: #fde68a; }
+.hg-caption.is-day .hg-day-npc {
+  gap: 14px; padding: 10px 14px; border-radius: 14px; margin-top: 8px !important;
+  background: rgba(15, 23, 42, 0.72); border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.hg-caption.is-day.is-evening .hg-day-npc { border-color: rgba(165, 180, 252, 0.42); }
+.hg-caption.is-day .hg-day-npc .hg-cap-npc-txt { font-size: clamp(1.05rem, 1.5vw, 1.32rem); line-height: 1.45; color: #f1f5f9; }
+.hg-day-quote { display: block; margin-top: 6px; font-size: 1.18rem; color: #e2e8f0; line-height: 1.45; }
+.hg-day-foot { margin-top: 10px; font-size: 1rem; font-weight: 700; color: #cbd5e1; }
+.hg-day-status { font-size: clamp(1.4rem, 2.4vw, 1.9rem); font-weight: 900; line-height: 1.2; }
+.hg-day-sub { margin-top: 6px; font-size: 1.05rem; font-weight: 700; color: #cbd5e1; }
+
 @media (prefers-reduced-motion: reduce) {
   .hg-fx .meteor-flash, .hg-fx .war-x-flash, .hg-fx .arch-burst-flash, .hg-fx .pri-beam-flash,
   #hgRoot .impact-fx .magic-burst, #hgRoot .impact-fx.fx-magic .flash { display: none !important; }
-  #hgRoot .hg-hero.is-bow-draw .avatar-stack { animation: none !important; }
+  #hgRoot .hg-hero.is-bow-draw .avatar-stack,
+  .hg-caption.is-day,
+  .hq-clock-wrap.is-danger .hq-clock { animation: none !important; }
+  .hg-caption.is-day { translate: -50% 0; }
+}
+
+/* ---------- T66: Big red circular countdown on teacher QUESTION screen ---------- */
+.hq-clock-wrap {
+  display: flex; justify-content: center; align-items: center;
+  margin: 12px 0 16px;
+}
+.hq-clock {
+  position: relative; width: clamp(168px, 19vw, 220px); height: clamp(168px, 19vw, 220px);
+  display: grid; place-items: center;
+}
+.hq-clock svg {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  transform: rotate(-90deg); overflow: visible;
+}
+.hq-clock-bg {
+  fill: rgba(11, 18, 32, 0.92);
+  stroke: rgba(239, 68, 68, 0.22);
+  stroke-width: 13;
+}
+.hq-clock-fg {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 13;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.58));
+  transition: stroke-dashoffset 0.12s linear;
+}
+.hq-clock-center {
+  position: relative; display: flex; flex-direction: column; align-items: center; line-height: 1;
+  text-align: center; pointer-events: none;
+}
+.hq-clock-center b {
+  font-size: clamp(3.3rem, 5.2vw, 4.6rem); font-weight: 900; color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 3px 12px rgba(0, 0, 0, 0.65);
+}
+.hq-clock-wrap.is-untimed .hq-clock-center b {
+  font-size: clamp(2.2rem, 3.4vw, 3rem);
+}
+.hq-clock-center small {
+  margin-top: 6px; font-size: 0.85rem; font-weight: 700; color: #fecaca;
+}
+.hq-clock-wrap.is-danger .hq-clock {
+  animation: hqClockPulse 0.65s ease-in-out infinite;
+}
+.hq-clock-wrap.is-danger .hq-clock-fg {
+  stroke: #ff3b3b;
+  filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.92));
+}
+@keyframes hqClockPulse {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.06; }
+}
+
+/* ---------- T66: Reveal correct count & interactive teacher FBD board ---------- */
+.hr-correct {
+  display: inline-flex; align-items: baseline; gap: 10px;
+  padding: 10px 18px; margin-bottom: 12px; border-radius: 14px;
+  background: rgba(15, 23, 42, 0.85); border: 2px solid var(--ok);
+  font-size: 1.15rem; font-weight: 800; color: #e2e8f0;
+}
+.hr-correct b { font-size: 2.1rem; color: #4ade80; font-variant-numeric: tabular-nums; }
+
+.hr-modes {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;
+}
+.hr-mbtn {
+  font: inherit; font-size: 0.86rem; font-weight: 800; cursor: pointer;
+  padding: 6px 12px; border-radius: 10px;
+  color: #cbd5e1; background: #0f172a; border: 1.5px solid #3b4d74;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.hr-mbtn:hover { border-color: var(--gold); color: #fff; }
+.hr-mbtn.on {
+  background: rgba(251, 191, 36, 0.18); border-color: var(--gold); color: #fde68a;
+}
+.hr-wrong-nav {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 6px 10px; margin-bottom: 6px; border-radius: 10px;
+  background: rgba(127, 29, 29, 0.28); border: 1px solid rgba(239, 68, 68, 0.5);
+  font-size: 0.86rem; color: #fecaca;
+}
+.hr-wrong-nav[hidden] { display: none; }
+.hr-wnav-info { flex: 1; min-width: 140px; }
+.hr-wnav-info small { color: #fde68a; }
+.hr-wnav-btn { padding: 4px 10px !important; font-size: 0.85rem !important; }
+.hr-wnav-edit { padding: 4px 10px !important; font-size: 0.82rem !important; }
+
+/* Allow interactive teacher palette inside Reveal board without clipping */
+.hq-card.is-reveal .fbd-dock { margin-top: 6px; }
+.hq-card.is-reveal .fbd-pal { gap: 6px; }
+.hq-card.is-reveal .fbd-fbtn { padding: 6px 10px; font-size: 0.86rem; }
+
+/* ---------- T66: Summary podium + full ranking + per-question FBD dashboard ---------- */
+.hs-hero-row {
+  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 18px; align-items: stretch; margin-bottom: 18px;
+}
+.hs-podium-box {
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: 18px 16px 0; border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 20%, rgba(251, 191, 36, 0.2), rgba(11, 18, 32, 0.86) 72%);
+  border: 2px solid rgba(251, 191, 36, 0.45); overflow: hidden;
+}
+.hs-podium {
+  display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 10px; align-items: end;
+}
+.hs-pslot { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.hs-pslot.is-empty { visibility: hidden; }
+.hs-pname {
+  font-weight: 900; font-size: 0.98rem; color: #f8fafc; max-width: 100%;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+}
+.hs-pslot.p1 .hs-pname { font-size: 1.18rem; color: #fde68a; }
+.hs-pscore { font-weight: 800; font-size: 0.92rem; color: #fbbf24; }
+.hs-pblock {
+  width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 12px 12px 0 0; font-weight: 900; border: 2px solid #475569; border-bottom: 0;
+}
+.hs-pblock span { font-size: 1.7rem; line-height: 1.1; }
+.hs-pblock small { font-size: 0.85rem; opacity: 0.9; }
+.hs-pslot.p1 .hs-pblock { height: 122px; background: linear-gradient(180deg, #fbbf24, #b45309); border-color: #fde68a; color: #0f172a; }
+.hs-pslot.p2 .hs-pblock { height: 92px; background: linear-gradient(180deg, #e2e8f0, #64748b); border-color: #f8fafc; color: #0f172a; }
+.hs-pslot.p3 .hs-pblock { height: 72px; background: linear-gradient(180deg, #f59e0b, #7c2d12); border-color: #fdba74; color: #fff; }
+
+.hs-rank-box {
+  display: flex; flex-direction: column; padding: 14px 16px; border-radius: 16px;
+  background: rgba(11, 18, 32, 0.78); border: 2px solid #334155;
+  max-height: 360px;
+}
+.hs-rank-box h3 { margin: 0 0 10px; font-size: 1.08rem; color: #fde68a; }
+.hs-rank-list {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 5px;
+  overflow-y: auto; padding-right: 4px;
+}
+.hs-rrow {
+  display: grid; grid-template-columns: 28px 34px minmax(0, 1fr) 0.9fr auto;
+  gap: 8px; align-items: center; padding: 4px 10px; border-radius: 10px;
+  background: var(--panel2); border: 1px solid var(--line);
+}
+.hs-rrow.r1 { border-color: var(--gold); background: linear-gradient(90deg, rgba(251, 191, 36, 0.2), var(--panel2)); }
+.hs-rrow.r2 { border-color: var(--silver); }
+.hs-rrow.r3 { border-color: var(--bronze); }
+.hs-rrank { font-weight: 900; text-align: center; color: #fde68a; }
+.hs-rname { font-weight: 800; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-rtrack { height: 8px; border-radius: 99px; background: #0b1220; overflow: hidden; }
+.hs-rtrack i { display: block; height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); }
+.hs-rscore { font-weight: 900; color: #fbbf24; font-size: 0.9rem; white-space: nowrap; }
+
+.hs-dash-div {
+  display: flex; align-items: center; gap: 12px; margin: 18px 0 14px;
+  color: #93c5fd; font-weight: 800; font-size: 0.95rem;
+}
+.hs-dash-div::before, .hs-dash-div::after {
+  content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #3b4d74, transparent);
+}
+
+.hs-qsec { margin-top: 20px; }
+.hs-sec-title { margin: 0 0 12px; font-size: 1.15rem; color: #fde68a; }
+.hs-qcards { display: grid; gap: 14px; }
+.hs-qcard {
+  padding: 14px 16px; border-radius: 16px;
+  background: rgba(11, 18, 32, 0.78); border: 1.5px solid #334155;
+}
+.hs-qcard-head {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.hs-qnum {
+  padding: 3px 10px; border-radius: 999px; font-weight: 900; font-size: 0.85rem;
+  background: rgba(251, 191, 36, 0.16); border: 1px solid rgba(251, 191, 36, 0.5); color: #fde68a;
+}
+.hs-qtxt { flex: 1; min-width: 200px; font-weight: 700; font-size: 0.96rem; color: #f1f5f9; }
+.hs-qbadge {
+  padding: 3px 10px; border-radius: 999px; font-weight: 800; font-size: 0.82rem;
+  background: rgba(15, 23, 42, 0.9); border: 1.5px solid var(--ok);
+}
+.hs-qcard-body {
+  display: grid; grid-template-columns: minmax(220px, 310px) minmax(0, 1fr);
+  gap: 16px; align-items: center;
+}
+.hs-qcard-fbd .fbd-svg, .hs-qcard-fbd svg { width: 100%; max-height: 220px; display: block; margin: 0 auto; }
+.hs-qcard-fbd .fbd-tabs { margin-bottom: 4px; }
+.hs-qcard-forces h4 { margin: 0 0 8px; font-size: 0.92rem; color: #cbd5e1; }
+.hs-frow {
+  display: grid; grid-template-columns: minmax(76px, auto) 1fr auto;
+  gap: 10px; align-items: center; padding: 6px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.hs-frow:last-child { border-bottom: 0; }
+.hs-flab {
+  display: inline-block; padding: 2px 9px; border-radius: 8px; font-weight: 900; font-size: 0.88rem;
+  background: #1e293b; border: 1px solid #475569; color: #fde68a; text-align: center;
+}
+.hs-fval { font-size: 0.9rem; white-space: nowrap; color: #f8fafc; }
+.hs-fval small { color: var(--mute); font-weight: 700; }
+
+@media (max-width: 900px) {
+  .hs-hero-row, .hs-qcard-body { grid-template-columns: 1fr; }
+  .hs-rtrack { display: none; }
+  .hs-rrow { grid-template-columns: 28px 34px minmax(0, 1fr) auto; }
 }

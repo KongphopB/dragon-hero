@@ -140,3 +140,29 @@
 }
 .pg-matk.is-sweep .pg-matk-track i { background: linear-gradient(90deg, #dc2626, #ef4444, #f97316); }
 .pg-matk.is-danger .pg-matk-track i { background: linear-gradient(90deg, #ef4444, #dc2626, #fde047); }
+
+/* ---------- T61: Phone quest-day cards ---------- */
+.pg-cap.pg-day.is-morning {
+  border-color: #fbbf24;
+  background: radial-gradient(ellipse at 50% -20%, rgba(245, 158, 11, 0.25), transparent 65%), var(--panel);
+}
+.pg-cap.pg-day.is-evening {
+  border-color: #818cf8;
+  background: radial-gradient(ellipse at 50% -20%, rgba(99, 102, 241, 0.24), transparent 65%), var(--panel);
+}
+.pg-cap.pg-day.is-evening.is-good { border-color: var(--ok); }
+.pg-cap.pg-day.is-evening.is-warn { border-color: var(--warn); }
+.pg-day-top { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.pg-day-pill { font-size: 0.78rem; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
+.pg-day-pill.is-sun { background: rgba(245, 158, 11, 0.2); border: 1px solid #fbbf24; color: #fef08a; }
+.pg-day-pill.is-moon { background: rgba(99, 102, 241, 0.24); border: 1px solid #a5b4fc; color: #e0e7ff; }
+.pg-day-sc { font-size: 0.74rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: #0f172a; border: 1px solid #335a80; color: #cbd5e1; }
+.pg-day-title { font-size: 1.15rem; font-weight: 800; margin: 2px 0 6px; color: #fff; }
+.pg-day-title b { color: #fde68a; }
+.pg-day-status { font-size: 1.1rem; font-weight: 800; }
+.pg-day-npc {
+  display: flex; align-items: center; gap: 10px; text-align: left; padding: 7px 10px; margin: 6px 0 4px;
+  border-radius: 10px; background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(251, 191, 36, 0.35);
+  font-size: 0.84rem; line-height: 1.4; color: #e2e8f0;
+}
+.pg-day-npc span { flex: 1; min-width: 0; }

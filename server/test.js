@@ -271,6 +271,10 @@ async function gameTest() {
         damageOk = mine0.mine.acc === 1 && mine0.mine.dmg > 100 && mine1.mine.acc < 0.5 && mine1.mine.dmg === 0;
         const b = rv.reveal;
         ok(b.full + b.part + b.wrong === 11, "reveal counts every answer");
+        ok(Array.isArray(b.wrongSamples) && b.wrongSamples.length >= 1 && b.wrongSamples[0].place && b.wrongSamples[0].count >= 1,
+          "T66: reveal includes anonymized wrongSamples for the teacher board");
+        ok(Array.isArray(b.forces) && b.forces.length >= 1 && b.forces.every((f) => typeof f.ok === "number" && f.total === 11),
+          "T66: reveal computes per-force accuracy counts");
       }
     }
     if (phase === "BATTLE") {
@@ -300,6 +304,8 @@ async function gameTest() {
   ok(phase === "SUMMARY", "game reaches the class summary");
   const sum = host.msgs.filter((m) => m.t === "game" && m.phase === "SUMMARY").pop();
   ok(sum && sum.summary.questions.length === qSeen && Array.isArray(sum.summary.mistakes), "summary lists every question and the class's common mistakes");
+  ok(sum && sum.summary.questions.every((q) => q.q && q.q.ex && Array.isArray(q.forces) && q.forces.length >= 1),
+    "T66: summary questions include answer FBD snapshot and per-force accuracy");
   const fin = host.msgs.filter((m) => m.t === "game" && m.phase === "SUMMARY").pop();
   ok(fin.board.length === 11 && (fin.result === "win" || fin.result === "lose"), "final board ranks all 11 and has a result");
   const me = kids[0].msgs.filter((m) => m.t === "game" && m.me).pop();
@@ -706,6 +712,7 @@ async function questDaysTest() {
     "questions come in the quests' own order (" + qids.join() + ")");
   ok(!phases.some((p) => ["INTRO", "MON_ESCAPE", "DEFEAT", "VICTORY"].indexOf(p) >= 0), "quest days never show the prologue, an escape, defeat or victory");
   ok(phases.filter((p) => p === "DAY_END").length === 2, "each day ends with an end-of-day card");
+  ok(phases.filter((p) => p === "BOARD").length >= 5, "T66: quest days show the pt leaderboard after finished scenes/quests (" + phases.filter((p) => p === "BOARD").length + " boards)");
   const md = phases.indexOf("MON_DEFEAT");
   ok(md < 0 || phases[md + 1] === "DAY_END", "a won last fight goes to the end of the day");
   ok(dayOk, "every view from morning to the last day carries the day and scene");

@@ -1241,7 +1241,7 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   const iStory = hostHtml.indexOf("js/host/story.js"), iDays = hostHtml.indexOf("js/host/days.js");
   ok(iDays > iStory && iStory > 0, "host.html loads host/days.js after host/story.js");
   ok(playJs.includes("v.retry") && playJs.includes("💡") && playJs.includes("pgRetry"), "the phone shows the retry box and lets the student send again");
-  ok(storyJs.includes("v.day") && storyJs.includes("แต้มงาน"), "ENCOUNTER uses the scene line and work wording in quest mode");
+  ok(storyJs.includes("v.day") && !storyJs.includes("แต้มงาน") && !storyJs.includes("ฉาก "), "ENCOUNTER uses quest scene line without work-points or scene-number clutter (T66)");
   ok(battleJs.includes("m.work"), "the battle scene knows a work target (no lunge at heroes)");
   const workFn = (battleJs.match(/function workRound\([\s\S]*?\n  }\n/) || [""])[0];
   const phoneWork = (sceneJs.match(/if \(m\.work\) \{[\s\S]*?return \{/) || [""])[0];
@@ -1266,6 +1266,12 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(!partyLeft.length && !fs.existsSync(path.join(ROOT, "server/party.js")), "party mode is gone from the classroom (left in: " + partyLeft.join(", ") + ")");
   ok(read("classroom/js/host/board.js").includes('v.result === "days"') && read("classroom/js/host/summary.js").includes('v.result === "days"') && playJs.includes('v.result === "days"'),
     "the final ranking talks about the quest days, not the dragon");
+  const scenesCss = read("css/scenes.css");
+  const hostGameCss = read("classroom/css/host-game.css");
+  ok(scenesCss.includes(".work-crew.pose-push") && scenesCss.includes(".work-crew.pose-lift"),
+    "css/scenes.css styles .work-crew.pose-push and .work-crew.pose-lift");
+  ok(hostGameCss.includes(".hg-caption.is-day"),
+    "classroom/css/host-game.css styles day cards");
 
   // run the host scenes against a stub kit
   const sc = {}, out = { cap: "", btn: "" };
@@ -1285,12 +1291,12 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   const mon = { id: "task", work: true, ob: "sign", name: "ป้ายร้าน", hp: 100, maxHp: 100, count: 2 };
   if (sc.DAY_START) {
     sc.DAY_START.enter({ phase: "DAY_START", day: day(), monster: mon, party: [] });
-    ok(out.cap.includes("☀️ วันที่ 3") && out.cap.includes("ป้ายร้าน") && out.cap.includes('"ช่วยแขวนป้ายที"') && out.cap.includes("ฉาก 1/3"),
-      "DAY_START card: day number, quest title, giver line, scene count");
+    ok(out.cap.includes("☀️ วันที่ 3") && out.cap.includes("ป้ายร้าน") && out.cap.includes('"ช่วยแขวนป้ายที"') && !out.cap.includes("ฉาก "),
+      "DAY_START card: day number, quest title, giver line, no scene count (T66)");
   } else ok(false, "DAY_START scene exists");
   if (sc.SCENE_DONE) {
     sc.SCENE_DONE.enter({ phase: "SCENE_DONE", day: day(), sceneResult: "done", monster: mon, party: [] });
-    ok(out.cap.includes("✅ ผ่านฉากนี้แล้ว!"), "SCENE_DONE done line");
+    ok(out.cap.includes("✅ เรียบร้อยแล้ว!") && !out.cap.includes("ฉาก "), "SCENE_DONE done line without scene count (T66)");
     sc.SCENE_DONE.enter({ phase: "SCENE_DONE", day: day(), sceneResult: "partial", monster: mon, party: [] });
     ok(out.cap.includes("😅 ทำได้บางส่วน ไปต่อกันเถอะ") && !out.cap.includes("แขวนป้ายด้วยเชือก"), "SCENE_DONE partial line, no next-scene spoiler");
   } else ok(false, "SCENE_DONE scene exists");

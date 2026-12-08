@@ -27,10 +27,10 @@
       fit: "เหมาะกับฝึกท้ายคาบ ห้องที่เร็วช้าต่างกัน"
     }
   };
-  // How the lesson is built: the whole zone run (classic), or a few quest days (js/data/quest-days.js).
+  // How the lesson is built: quest days first (default), or the whole zone run (classic).
   var PLANS = {
-    zones: { name: "🗺️ ไล่ครบทุกเขต", note: "5 ด่าน จบที่บอสมังกร" },
-    days:  { name: "📅 เควสรายวัน", note: "1–5 วัน วันละ 1 เควสตามบทเรียน" }
+    days:  { name: "📅 เควสรายวัน", note: "1–5 วัน วันละ 1 เควสตามบทเรียน" },
+    zones: { name: "🗺️ ไล่ครบทุกเขต", note: "5 ด่าน จบที่บอสมังกร" }
   };
   var DAY_COUNTS = { 1: { name: "1 วัน" }, 2: { name: "2 วัน" }, 3: { name: "3 วัน" }, 4: { name: "4 วัน" }, 5: { name: "5 วัน" } };
   var TOGGLES = [
@@ -50,7 +50,7 @@
     length: LENGTHS[saved.length] ? saved.length : "medium",
     pace: PACES[saved.pace] ? saved.pace : "normal",
     opts: Object.assign({ cards: true, hideWrong: true, showCounts: false, autoNext: false, sound: true }, saved.opts || {}),
-    plan: PLANS[saved.plan] ? saved.plan : "zones",
+    plan: PLANS[saved.plan] ? saved.plan : "days",
     ndays: DAY_COUNTS[saved.ndays] ? String(saved.ndays) : "1",      // days in this lesson (a string, like the other choices)
     // one quest id per day ("" = not picked yet); only quests that can still be played are kept
     dayPlan: (Array.isArray(saved.dayPlan) ? saved.dayPlan : []).map(function (id) { return playable(id) ? id : ""; }),
@@ -83,29 +83,30 @@
     return ids.reduce(function (n, id) { var q = DH.QuestDays.quest(id); return n + (q ? q.scenes.reduce(function (a, s) { return a + s.q.length; }, 0) : 0); }, 0);
   }
   function questChips(q, doneIds) {
-    return '<span class="su-chip">' + esc(topicLabel(q.topic)) + '</span>' +
-      '<span class="su-chip">' + q.scenes.length + ' ฉาก</span>' +
-      '<span class="su-chip">' + (hasFight(q) ? '⚔️ มีมอน' : '🛠️ ไม่มีมอน') + '</span>' +
-      (doneIds.indexOf(q.id) >= 0 ? '<span class="su-chip">✓ เล่นแล้ว</span>' : '');
+    var qCount = (q.scenes || []).reduce(function (a, s) { return a + ((s.q && s.q.length) || 0); }, 0);
+    return '<span class="su-chip">' + qCount + ' ข้อ</span>' +
+      (doneIds.indexOf(q.id) >= 0 ? '<span class="su-chip is-done">✓ เล่นแล้ว</span>' : '');
   }
 
   // The day slots, the class's progress line and the day count (redrawn when the class name changes).
   function daysHtml() {
     var p = progress(), start = dayStart(), done = p ? p.done : [];
     var progLine = !st.cls.trim()
-      ? '<div class="su-note">💡 ใส่ชื่อห้องด้านบน เกมจะจำว่าห้องนี้เล่นถึงวันไหนแล้ว</div>'
-      : (p ? '<div class="su-note">📅 ห้อง ' + esc(st.cls.trim()) + ' เล่นไปแล้ว ' + p.day + ' วัน · คาบนี้เริ่มที่วันที่ ' + start +
-            ' <button type="button" class="su-peek" id="suReset">เริ่มนับวันใหม่</button></div>'
-         : '<div class="su-note">📅 ห้อง ' + esc(st.cls.trim()) + ' ยังไม่เคยเล่นเควสรายวัน · เริ่มที่วันที่ 1</div>');
+      ? ''
+      : (p ? '<div class="su-prog-note is-active"><span>📅 ห้อง <b>' + esc(st.cls.trim()) + '</b> เล่นไปแล้ว ' + p.day + ' วัน · คาบนี้เริ่มที่ <b>วันที่ ' + start + '</b></span>' +
+            '<button type="button" class="su-peek" id="suReset">↺ เริ่มนับวันใหม่</button></div>'
+         : '<div class="su-prog-note">📅 ห้อง <b>' + esc(st.cls.trim()) + '</b> ยังไม่เคยเล่นเควสรายวัน · เริ่มที่ <b>วันที่ 1</b></div>');
     return progLine +
       '<div class="su-row"><label>จำนวนวันในคาบนี้</label>' + seg("ndays", DAY_COUNTS, function (k, d) { return d.name; }) + '</div>' +
-      '<div class="su-opts packs" aria-label="เควสแต่ละวัน">' + days().map(function (id, i) {
+      '<div class="su-opts packs su-day-grid" aria-label="เควสแต่ละวัน">' + days().map(function (id, i) {
         var q = id ? DH.QuestDays.quest(id) : null;
-        return '<div class="su-opt' + (q ? " on" : "") + '" role="button" tabindex="0" data-slot="' + i + '">' +
-          '<span class="su-rec">วันที่ ' + (start + i) + '</span>' +
-          (q ? '<b class="su-name">' + esc(q.icon) + ' ' + esc(q.title) + '</b><div class="su-meta">' + questChips(q, done) + '</div>' +
+        return '<div class="su-opt su-day-card' + (q ? " on" : " is-empty") + '" role="button" tabindex="0" data-slot="' + i + '">' +
+          '<span class="su-rec su-day-num">วันที่ ' + (start + i) + '</span>' +
+          (q ? '<div class="su-day-head"><span class="su-day-ico">' + esc(q.icon || "📋") + '</span><b class="su-name">' + esc(q.title) + '</b></div>' +
+               '<div class="su-meta">' + questChips(q, done) + '</div>' +
                '<span class="su-desc">แตะเพื่อเปลี่ยนเควส</span>'
-             : '<b class="su-name">＋ เลือกเควส</b><span class="su-desc">แตะเพื่อเลือกเควสของวันนี้</span>') +
+             : '<div class="su-day-head"><span class="su-day-ico is-plus">＋</span><b class="su-name">เลือกเควส</b></div>' +
+               '<span class="su-desc">แตะเพื่อเลือกเควสของวันนี้</span>') +
         '</div>';
       }).join("") + '</div>';
   }
@@ -122,19 +123,20 @@
     }
     var list = questList();
     document.getElementById("qSheetCard").innerHTML =
-      '<div class="su-modal-head"><b>📋 เควสของวันที่ ' + (dayStart() + i) + '</b><button type="button" class="btn-sec" data-qclose style="padding:6px 12px">✕ ปิด</button></div>' +
+      '<div class="su-modal-head su-qhead"><b>📋 เลือกเควสของวันที่ ' + (dayStart() + i) + '</b><button type="button" class="btn-sec" data-qclose style="padding:6px 12px">✕ ปิด</button></div>' +
       DH.QUEST_DAYS.topics.map(function (t) {
         var qs = list.filter(function (q) { return q.topic === t.id; });
         if (!qs.length) return "";
-        return '<h3 style="margin:12px 0 6px">' + esc(t.label) + '</h3><div class="su-opts packs">' + qs.map(function (q) {
-          var other = plan.indexOf(q.id);
-          var used = other >= 0 && other !== i;
-          return '<div class="su-opt' + (plan[i] === q.id ? " on" : "") + (used ? " is-off" : "") + '" role="button" tabindex="0"' +
-            (used ? ' aria-disabled="true" style="opacity:.45"' : ' data-quest="' + esc(q.id) + '"') + '>' +
-            '<b class="su-name">' + esc(q.icon) + ' ' + esc(q.title) + '</b>' +
-            '<div class="su-meta">' + questChips(q, done) + (used ? '<span class="su-chip">อยู่ในวันที่ ' + (dayStart() + other) + ' แล้ว</span>' : '') + '</div>' +
-          '</div>';
-        }).join("") + '</div>';
+        return '<div class="su-qgroup"><div class="su-qtopic"><b>' + esc(t.label) + '</b><span>' + qs.length + ' เควส</span></div>' +
+          '<div class="su-opts su-qgrid">' + qs.map(function (q) {
+            var other = plan.indexOf(q.id);
+            var used = other >= 0 && other !== i;
+            return '<div class="su-opt su-qcard' + (plan[i] === q.id ? " on" : "") + (used ? " is-off" : "") + '" role="button" tabindex="0"' +
+              (used ? ' aria-disabled="true"' : ' data-quest="' + esc(q.id) + '"') + '>' +
+              '<div class="su-day-head"><span class="su-day-ico">' + esc(q.icon || "📋") + '</span><b class="su-name">' + esc(q.title) + '</b></div>' +
+              '<div class="su-meta">' + questChips(q, done) + (used ? '<span class="su-chip is-used">อยู่ในวันที่ ' + (dayStart() + other) + ' แล้ว</span>' : '') + '</div>' +
+            '</div>';
+          }).join("") + '</div></div>';
       }).join("");
     el.hidden = false;
   }
@@ -241,9 +243,9 @@
         '<div class="su-main">' +
           '<section class="rpg-card su-sec">' +
             '<div class="su-sec-head"><span class="su-num">1</span><h2>' + (isDays ? 'เควสรายวัน' : 'ชุดโจทย์') + '</h2><span>' + (isDays ? 'เลือกเควสให้ตรงบทเรียน' : 'เลือก 1 ชุด') + '</span></div>' +
+            '<div class="su-plan-block"><label>รูปแบบบทเรียน</label>' + seg("plan", PLANS, function (k, d) { return d.name + '<small>' + d.note + '</small>'; }) + '</div>' +
             '<div class="su-field"><label for="clsName">ชื่อห้อง / ชั้นเรียน <span style="color:var(--mute);font-weight:400">(ไม่บังคับ · ขึ้นบนจอและไฟล์ผลคะแนน)</span></label>' +
               '<input id="clsName" maxlength="30" placeholder="เช่น ม.4/2 คาบ 3" value="' + esc(st.cls) + '"></div>' +
-            '<div class="su-row"><label>รูปแบบบทเรียน</label>' + seg("plan", PLANS, function (k, d) { return d.name + '<small>' + d.note + '</small>'; }) + '</div>' +
             (isDays
               ? '<div id="suDays">' + daysHtml() + '</div>'
               : '<div class="su-opts packs" role="radiogroup" aria-label="ชุดโจทย์">' + DH.allPacks().map(packCard).join("") +
@@ -257,18 +259,18 @@
               : '<div class="su-opts modes" role="radiogroup" aria-label="โหมดการเล่น">' + modeCard("sync") + modeCard("self") + '</div>') +
           '</section>' +
           '<section class="rpg-card su-sec">' +
-            '<div class="su-sec-head"><span class="su-num">3</span><h2>' + (isDays ? 'เวลา & ตัวเลือก' : 'ความยาวเกม') + '</h2><span>' + (isDays ? 'จำนวนข้อตามเควสที่เลือก' : '5 ด่าน จบที่บอสมังกร') + '</span></div>' +
+            '<div class="su-sec-head"><span class="su-num">3</span><h2>' + (isDays ? 'เวลาต่อข้อ' : 'ความยาวเกม') + '</h2><span>' + (isDays ? 'จำนวนข้อตามเควสที่เลือก' : '5 ด่าน จบที่บอสมังกร') + '</span></div>' +
             (isDays ? '' : '<div class="su-row"><label>จำนวนโจทย์</label>' + seg("length", LENGTHS, function (k, d) { return d.name + '<small>' + total(k) + ' ข้อ</small>'; }) + '</div>') +
             (short ? '<div class="su-warn">⚠️ ชุดนี้มี ' + p.count + ' ข้อ น้อยกว่า ' + n + ' ข้อ บางข้อจะวนมาซ้ำ</div>' : '') +
             '<div class="su-row"><label>เวลาต่อข้อ</label>' + seg("pace", PACES, paceNote) + '</div>' +
-            '<details class="su-adv"' + (st.advOpen ? " open" : "") + '>' +
-              '<summary>⚙️ ตั้งค่าเพิ่มเติม <span style="color:var(--mute);font-weight:400;font-size:0.82rem">ค่าเริ่มต้นใช้ได้เลย</span><span class="su-caret">▾</span></summary>' +
-              '<div class="su-toggles">' + TOGGLES.map(function (t) {
-                var off = t.syncOnly && mode !== "sync";
-                return '<label class="su-tog' + (off ? " is-off" : "") + '"><span class="su-tog-txt"><b>' + t.name + '</b><span>' + (off ? "ใช้เฉพาะโหมดทั้งห้องโจทย์เดียวกัน" : t.note) + '</span></span>' +
-                  '<input type="checkbox" data-opt="' + t.id + '"' + (st.opts[t.id] ? " checked" : "") + (off ? " disabled" : "") + '><span class="su-switch"></span></label>';
-              }).join("") + '</div>' +
-            '</details>' +
+          '</section>' +
+          '<section class="rpg-card su-sec su-adv-open">' +
+            '<div class="su-sec-head"><span class="su-num">4</span><h2>⚙️ ตั้งค่าเพิ่มเติม</h2><span>ค่าเริ่มต้นใช้ได้เลย</span></div>' +
+            '<div class="su-toggles">' + TOGGLES.map(function (t) {
+              var off = t.syncOnly && mode !== "sync";
+              return '<label class="su-tog' + (off ? " is-off" : "") + '"><span class="su-tog-txt"><b>' + t.name + '</b><span>' + (off ? "ใช้เฉพาะโหมดทั้งห้องโจทย์เดียวกัน" : t.note) + '</span></span>' +
+                '<input type="checkbox" data-opt="' + t.id + '"' + (st.opts[t.id] ? " checked" : "") + (off ? " disabled" : "") + '><span class="su-switch"></span></label>';
+            }).join("") + '</div>' +
           '</section>' +
         '</div>' +
         '<aside class="su-side">' +

@@ -134,7 +134,10 @@ function newGame(room) {
     sceneResult: null,
     dayResult: null,
     tries: new Map(),       // work scenes: player id -> wrong tries on this question
-    firstRes: new Map()     // player id -> the first try's grade
+    firstRes: new Map(),    // player id -> the first try's grade
+    firstPlace: new Map(),  // player id -> the first try's placed arrows
+    afterBoard: null,       // quest days: where "next" goes after BOARD
+    boardKind: null         // "question" | "quest"
   };
 }
 
@@ -270,6 +273,9 @@ function startQuestion(room) {
   g.answers = new Map();
   g.tries = new Map();
   g.firstRes = new Map();
+  g.firstPlace = new Map();
+  g.afterBoard = null;
+  g.boardKind = null;
   room.players.forEach((p) => { p.workRetry = null; });
   if (g.tactics) {
     room.players.forEach((p) => { if (p.ready) T.resetTurn(p); });
@@ -293,7 +299,10 @@ function answer(room, p, msg) {
   const res = DH.Grading.gradeAnswer(g.q, place);
   if (g.monster.work && res.acc < 0.999) {
     // work scene: try again until right; no hint after the 1st miss, mistake hints after that, let go after the 4th
-    if (!g.firstRes.has(p.id)) g.firstRes.set(p.id, res);
+    if (!g.firstRes.has(p.id)) {
+      g.firstRes.set(p.id, res);
+      if (g.firstPlace) g.firstPlace.set(p.id, place);
+    }
     const n = g.tries.get(p.id) || 0;
     if (n < WORK_TRIES - 1) {
       g.tries.set(p.id, n + 1);
@@ -317,7 +326,9 @@ function answer(room, p, msg) {
   const meta = cleanMeta(msg);
   g.answers.set(p.id, {
     place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs,
-    tries: (g.tries && g.tries.get(p.id)) || 0, first: (g.firstRes && g.firstRes.get(p.id)) || null
+    tries: (g.tries && g.tries.get(p.id)) || 0,
+    first: (g.firstRes && g.firstRes.get(p.id)) || null,
+    firstPlace: (g.firstPlace && g.firstPlace.get(p.id)) || null
   });
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
@@ -380,6 +391,90 @@ function classArrows(g) {
       return { force: key.slice(0, i), angle: Number(key.slice(i + 1)), count: views[v][key] };
     }).sort((a, b) => b.count - a.count).slice(0, 30);
   });
+  return out;
+}
+
+// Anonymized wrong-answer samples so the teacher can inspect real class mistakes on Reveal.
+function wrongSamples(g) {
+  const map = new Map();
+  g.answers.forEach((a) => {
+    const r0 = a.first || a.res;
+    if (!r0 || r0.acc >= 0.999) return;
+    const pl = a.firstPlace || a.place || {};
+    const key = JSON.stringify(pl);
+    if (!map.has(key)) {
+      const labels = (r0.codes || []).slice(0, 2).map((c) => (DH.MISTAKE_META[c] || {}).label || c);
+      map.set(key, { place: clone(pl), count: 0, labels });
+    }
+    map.get(key).count++;
+  });
+  return [...map.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+}
+
+// Per-expected-force accuracy breakdown for the teacher's end-of-game dashboard.
+function expectedForcesList(q) {
+  const multi = !Array.isArray(q.ex);
+  const views = multi ? ["A", "B"] : ["all"];
+  const out = [];
+  views.forEach((v) => {
+    const list = Array.isArray(q.ex) ? q.ex : ((q.ex && q.ex[v]) || []);
+    const seen = {};
+    list.forEach((pair) => {
+      const fk = pair[0];
+      const ea = Array.isArray(pair[1]) ? pair[1][0] : pair[1];
+      seen[fk] = (seen[fk] || 0) + 1;
+      const baseLabel = (q.lb && q.lb[fk]) || fk;
+      const label = (multi ? (v + ": ") : "") + baseLabel + (seen[fk] > 1 ? " (" + seen[fk] + ")" : "");
+      out.push({ view: v, force: fk, angle: ea, label });
+    });
+  });
+  return out;
+}
+
+function matchExpectedForces(q, place) {
+  const multi = !Array.isArray(q.ex);
+  const tol = q.tol || (multi ? 15 : 12);
+  const views = multi ? ["A", "B"] : ["all"];
+  const results = [];
+  views.forEach((v) => {
+    const list = Array.isArray(q.ex) ? q.ex : ((q.ex && q.ex[v]) || []);
+    const p0 = (place && place[v]) || {};
+    const avail = {};
+    Object.keys(p0).forEach((k) => { avail[k] = Array.isArray(p0[k]) ? p0[k].slice() : [p0[k]]; });
+    list.forEach((pair) => {
+      const fk = pair[0];
+      const ea = Array.isArray(pair[1]) ? pair[1][0] : pair[1];
+      const arr = avail[fk] || [];
+      let hit = false;
+      for (let i = 0; i < arr.length; i++) {
+        if (DH.Grading.okAng(arr[i], ea, tol)) { arr.splice(i, 1); hit = true; break; }
+      }
+      avail[fk] = arr;
+      results.push(hit);
+    });
+  });
+  return results;
+}
+
+function forceStatsForRound(q, answers, totalStudents) {
+  const defs = expectedForcesList(q);
+  const counts = defs.map(() => 0);
+  answers.forEach((a) => {
+    const pl = a.firstPlace || a.place || {};
+    const hits = matchExpectedForces(q, pl);
+    hits.forEach((ok, i) => { if (ok) counts[i]++; });
+  });
+  const denom = Math.max(0, totalStudents != null ? totalStudents : answers.size);
+  return defs.map((d, i) => ({
+    view: d.view, force: d.force, angle: d.angle, label: d.label, ok: counts[i], total: denom
+  }));
+}
+
+function qSnap(q) {
+  if (!q) return null;
+  const out = clone(q);
+  delete out.win;
+  delete out.lose;
   return out;
 }
 
@@ -459,6 +554,7 @@ function reveal(room) {
   });
   const n = g.answers.size;
   const noAnswer = ready.length - n;
+  const forces = forceStatsForRound(g.q, g.answers, ready.length);
   g.reveal = {
     answered: n, players: ready.length, full, part, wrong, noAnswer, crits,
     avgAcc: n ? accSum / n : 0, damage: total,
@@ -466,9 +562,15 @@ function reveal(room) {
       code: c, count: codeCount[c], label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || ""
     })),
     arrows: classArrows(g),
+    wrongSamples: wrongSamples(g),
+    forces,
     tactics: tac
   };
-  g.history.push({ qNum: g.qNum, id: g.q.id, t: g.q.t, tg: g.q.tg, topic: g.q.topic, stage: m.stage, full, part, wrong, noAnswer: ready.length - n, avgAcc: g.reveal.avgAcc });
+  g.history.push({
+    qNum: g.qNum, id: g.q.id, t: g.q.t, tg: g.q.tg, topic: g.q.topic, stage: m.stage,
+    full, part, wrong, noAnswer: ready.length - n, players: ready.length, avgAcc: g.reveal.avgAcc,
+    forces, q: qSnap(g.q)
+  });
   g.battle = buildBattle(room, Math.max(0, total), tac);
   setPhase(room, "REVEAL", room.settings.opts.autoNext ? REVEAL_AUTO_MS : 0, () => battle(room));
 }
@@ -555,19 +657,24 @@ function afterBattle(room) {
 }
 
 // Quest days: a scene ends when its target is done or its questions are used up. Never an escape or a defeat.
+// Show the pt leaderboard after each finished question/scene (and after each quest before the next day).
 function afterScene(room) {
   const g = room.game;
   const m = g.monster;
-  if (m.hp > 0 && g.qInStage < m.count) return setPhase(room, "BOARD");
+  if (m.hp > 0 && g.qInStage < m.count) {
+    g.afterBoard = null;
+    g.boardKind = "question";
+    return setPhase(room, "BOARD");
+  }
   g.sceneResults[g.stepIdx] = m.hp <= 0 ? "done" : "partial";
   if (m.hp <= 0 && !m.work) {
     // hearts don't heal by themselves in quest days (no stage-clear heal): only cards do
     if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
     return setPhase(room, "MON_DEFEAT");
   }
-  if (lastOfDay(g)) return endDay(room);
-  g.sceneResult = g.sceneResults[g.stepIdx];
-  setPhase(room, "SCENE_DONE");
+  g.afterBoard = lastOfDay(g) ? "DAY_END" : "SCENE_DONE";
+  g.boardKind = lastOfDay(g) ? "quest" : "question";
+  return setPhase(room, "BOARD");
 }
 
 function lastOfDay(g) { const st = g.steps[g.stepIdx]; return st.sceneIdx === st.sceneTotal - 1; }
@@ -614,10 +721,27 @@ function next(room) {
   const g = room.game;
   if (g && g.quest) {
     if (ph === "DAY_START") return encounter(room);
+    if (ph === "BOARD") {
+      const after = g.afterBoard;
+      g.afterBoard = null;
+      g.boardKind = null;
+      if (after === "SCENE_DONE") { g.sceneResult = g.sceneResults[g.stepIdx]; return setPhase(room, "SCENE_DONE"); }
+      if (after === "DAY_END") return endDay(room);
+      if (after === "DAY_START") return nextStep(room, "DAY_START");
+      return startQuestion(room);
+    }
     if (ph === "MON_DEFEAT") return lastOfDay(g) ? endDay(room) : nextStep(room);
     if (ph === "SCENE_DONE") return nextStep(room);
     if (ph === "DAY_END") {
-      if (g.stepIdx + 1 < g.steps.length) return nextStep(room, "DAY_START");
+      if (g.stepIdx + 1 < g.steps.length) {
+        // After a quest finished via MON_DEFEAT -> DAY_END, show the post-quest pt leaderboard before the next day
+        if (g.monster && !g.monster.work) {
+          g.afterBoard = "DAY_START";
+          g.boardKind = "quest";
+          return setPhase(room, "BOARD");
+        }
+        return nextStep(room, "DAY_START");
+      }
       g.result = "days";
       rank(room);
       return setPhase(room, "FINAL");
@@ -782,6 +906,10 @@ function hostView(room) {
   if (ph === "REVEAL") v.reveal = g.reveal;
   if (ph === "BATTLE") v.battle = g.battle;
   if (ph === "BOARD" || ph === "BATTLE") v.board = leaderboard(room, 10);
+  if (ph === "BOARD") {
+    if (g.boardKind) v.boardKind = g.boardKind;
+    if (g.afterBoard) v.boardNext = g.afterBoard;
+  }
   if (ph === "FINAL" || ph === "SUMMARY") {
     v.result = g.result;
     if (g.self) { v.self = true; v.selfWins = g.selfWins; v.selfTotal = g.selfTotal; }
@@ -892,7 +1020,7 @@ function csv(room) {
   const list = standings(room);
   const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
   const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
-  const head = ["อันดับ", "ชื่อ", "อาชีพ", "ดาเมจรวม", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
+  const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
     const pLog = p.log || [];
     const lv = DH.Mastery.levels(pLog).topics;
@@ -918,4 +1046,5 @@ function csv(room) {
 module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

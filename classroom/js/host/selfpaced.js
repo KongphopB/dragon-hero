@@ -13,7 +13,7 @@
         '<span class="hb-head">' + DH.Avatar.render(r.look, r.job, { still: true }) + '</span>' +
         '<span class="hb-name">' + K.esc(r.name) + (r.done ? ' <small class="hs-done" title="เล่นจบแล้ว">' + (r.won ? "🐉✅" : "✅") + '</small>' : '') + '</span>' +
         '<span class="hb-track"><i style="width:' + Math.round(100 * Math.max(0, r.score) / Math.max(1, top)) + '%"></i></span>' +
-        '<span class="hb-score">' + r.score.toLocaleString() + '</span>' + move +
+        '<span class="hb-score">' + r.score.toLocaleString() + ' pt</span>' + move +
       '</li>';
     }).join("");
   }
@@ -36,7 +36,7 @@
       window.dispatchEvent(new Event("resize"));
       var L = K.layer();
       L.className = "hg-layer is-dim";
-      L.innerHTML = '<div class="hb-card hs-live"><div class="hb-title">🏆 อันดับดาเมจ <span>อัปเดตสด · นักเรียนเล่นบนมือถือตามจังหวะของตัวเอง</span></div><ol class="hb-list" id="hsRows"></ol></div>';
+      L.innerHTML = '<div class="hb-card hs-live"><div class="hb-title">🏆 อันดับคะแนน (pt) <span>อัปเดตสด · นักเรียนเล่นบนมือถือตามจังหวะของตัวเอง</span></div><ol class="hb-list" id="hsRows"></ol></div>';
       this.update(v);
       K.setButtons("⏹ จบเกม");
     },

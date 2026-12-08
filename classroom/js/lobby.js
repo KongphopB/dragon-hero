@@ -76,7 +76,7 @@
         '<header class="lb-bar">' +
           '<div class="lb-brand"><span>🐉</span><b>' + (room.settings.cls ? esc(room.settings.cls) : "Dragon Hero") + '</b></div>' +
           '<button type="button" class="lb-code" id="lbCode" title="ขยายรหัสและ QR">' +
-            '<span class="lb-qr-mini">' + window.QRGen.toSvg(joinUrl(), 34) + '</span>' +
+            '<span class="lb-qr-mini">' + window.QRGen.toSvg(joinUrl(), 58) + '</span>' +
             '<span class="lb-code-txt"><small>รหัสห้อง</small><b>' + prettyCode(room.code) + '</b></span>' +
             '<span class="lb-url">' + esc(shortUrl()) + '</span>' +
             '<span class="lb-zoom">⤢</span>' +
