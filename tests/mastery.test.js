@@ -87,7 +87,7 @@ const fiveWith3 = M.levels([
   { n: 4, qid: "s3_inc_30_horiz_push", topic: "incline", codes: [], acc: 1, ok: true },
   { n: 5, qid: "s3_inc_53_pull_down", topic: "incline", codes: [], acc: 1, ok: true }
 ]);
-ok(fiveWith3.topics.incline === "mastered" && fiveWith3.codes.N_VERTICAL === "mastered", "5 attempts with latest 3 right on different questions -> mastered (green)");
+ok(fiveWith3.topics.incline === "improving" && fiveWith3.codes.N_VERTICAL === "improving", "earlier misses block mastered even with latest 3 right -> improving");
 
 // 9. Rolling accuracy & telemetry summary helpers
 const roll = M.rollingAccuracy([

@@ -40,7 +40,7 @@
   /**
    * Classify one concept's ordered attempts [{ qid, ok }] into:
    *   "unseen"    - 0 attempts
-   *   "mastered"  - latest 2 right from >= 2 different questions (latest 3 if attempted >= 5 times)
+   *   "mastered"  - every attempt right, on >= 2 different questions (any miss blocks it)
    *   "early"     - no miss yet, all attempts right, but not yet mastered (e.g. 1 hit or same qid twice)
    *   "improving" - missed before, latest is right on a different question than the miss, and not a 1-in-10 fluke
    *   "unstable"  - patterns with a miss not meeting mastered/improving (incl. 1 right in 10, right then miss)
@@ -48,12 +48,9 @@
   function classify(attempts) {
     if (!attempts || !attempts.length) return "unseen";
     var n = attempts.length;
-    var need = n >= 5 ? 3 : 2;
-    if (n >= need) {
-      var tail = attempts.slice(n - need);
-      var allRight = tail.every(function (a) { return !!a.ok; });
-      if (allRight && distinctQids(tail) >= 2) return "mastered";
-    }
+    // Owner rule 2026-12-08: any miss in this topic blocks "mastered" (a late streak is only "improving").
+    var noMiss = attempts.every(function (a) { return !!a.ok; });
+    if (noMiss && distinctQids(attempts) >= 2) return "mastered";
     var latest = attempts[n - 1];
     if (!latest.ok) return "unstable";
     var lastMiss = null;
