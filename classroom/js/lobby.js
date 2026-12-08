@@ -82,7 +82,7 @@
             '<span class="lb-zoom">⤢</span>' +
           '</button>' +
           '<div class="lb-right">' +
-            '<span class="lb-count" id="lbCount"></span>' +
+            '<button type="button" class="lb-count" id="lbCount" title="ดูรายชื่อ / เชิญออก"></button>' +
             '<button type="button" class="lb-icon" id="lbSettings" title="ตั้งค่าห้อง">⚙️</button>' +
             '<button type="button" class="btn-pri lb-start" id="lbStart" disabled>▶ เริ่มผจญภัย</button>' +
           '</div>' +
@@ -136,6 +136,14 @@
   }
 
   // ---------------------------------------------------------------- students
+  function rosterHtml() {
+    var rows = kids.slice().sort(function (a, b) { return a.name.localeCompare(b.name, "th"); }).map(function (k) {
+      return '<li><span>' + DH.JOBS[k.job].icon + ' ' + esc(k.name) + (k.online ? '' : ' <small>· หลุด</small>') + '</span>' +
+        '<button type="button" class="lb-kick" data-kick="' + esc(k.id) + '" data-name="' + esc(k.name) + '">🚪 เชิญออก</button></li>';
+    }).join("");
+    return '<div class="lb-panel-head"><b>👥 คนในห้อง (' + kids.length + ')</b><button type="button" class="btn-sec" data-closepanel>ปิด</button></div>' +
+      (rows ? '<ul class="lb-roster">' + rows + '</ul>' : '<p>ยังไม่มีนักเรียน</p>');
+  }
   function kidHtml(k) {
     return '<div class="lb-kid-flip' + (k.flip && k.flip.classList.contains("face-left") ? " face-left" : "") + '">' +
       DH.Avatar.render(k.look, k.job, { walking: true, facing: "r" }) + '</div>' +
@@ -286,6 +294,7 @@
     try { sessionStorage.removeItem(SESSION); } catch (e) { /* ignore */ }
     if (net) net.close();
     net = null; room = null;
+    if (inGame) { inGame = false; try { DH.HostGame.hide(); } catch (e) { /* ignore */ } }
     cancelAnimationFrame(raf);
     $("lobby").hidden = true;
     $("lobby").innerHTML = "";
@@ -381,10 +390,15 @@
     if (t.closest("#lbCode") || t.closest("[data-bigcode]")) { $("lbBig").hidden = false; return; }
     if (t.closest("[data-closebig]") || t.id === "lbBig") { $("lbBig").hidden = true; return; }
     if (t.closest("[data-kick]")) {
-      net.send({ t: "host:kick", id: t.closest("[data-kick]").dataset.kick });
-      pop.hidden = true; held = null; return;
+      var kb = t.closest("[data-kick]");
+      if (kb.dataset.name && !confirm("เชิญ " + kb.dataset.name + " ออกจากห้อง?")) return;
+      net.send({ t: "host:kick", id: kb.dataset.kick });
+      pop.hidden = true; held = null;
+      if (kb.dataset.name) setTimeout(function () { if ($("lbPanel") && !$("lbPanel").hidden) $("lbPanel").innerHTML = rosterHtml(); }, 400);
+      return;
     }
     if (t.closest("#lbStart")) { net.send({ t: "host:start" }); return; }
+    if (t.closest("#lbCount")) { $("lbPanel").innerHTML = rosterHtml(); $("lbPanel").hidden = false; return; }
     if (t.closest("#lbSettings")) { $("lbPanel").innerHTML = panelHtml(); $("lbPanel").hidden = !$("lbPanel").hidden; return; }
     if (t.closest("[data-closepanel]")) { $("lbPanel").hidden = true; return; }
     if (t.closest("[data-bots]")) { net.send({ t: "host:bots", n: 5 }); $("lbPanel").hidden = true; return; }

@@ -429,3 +429,9 @@
 
 .su-team-row { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
 
+
+.lb-count { cursor: pointer; color: inherit; font: inherit; }
+.lb-count:hover { border-color: #7dd3fc; }
+.lb-roster { list-style: none; margin: 0; padding: 0; max-height: 50vh; overflow-y: auto; display: grid; gap: 4px; }
+.lb-roster li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 8px; background: #0b1220; }
+.lb-roster .lb-kick { padding: 3px 8px; font-size: 0.8rem; }
