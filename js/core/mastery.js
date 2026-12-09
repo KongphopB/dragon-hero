@@ -91,7 +91,9 @@
       var tp = e.topic || (byId[qid] && byId[qid].topic) || null;
       if (tp) {
         topicAtt[tp] = topicAtt[tp] || [];
-        topicAtt[tp].push({ qid: qid, ok: !!e.ok });
+        // a topic counts only FULLY right answers (owner 2026-12-09): log.ok is "half or better", which let
+        // a student who drew half the forces every time show as mastered
+        topicAtt[tp].push({ qid: qid, ok: e.acc != null ? Number(e.acc) >= 0.999 : !!e.ok });
       }
 
       var q = e.q || byId[qid] || null;

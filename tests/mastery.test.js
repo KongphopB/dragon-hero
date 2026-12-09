@@ -24,6 +24,12 @@ const mast2 = M.levels([
 ok(mast2.topics.flat === "mastered", "latest 2 right on 2 different questions -> mastered (green)");
 ok(mast2.codes.MISS_N === "mastered", "code-level MISS_N mastered across 2 different flat questions");
 ok(mast2.codes.N_VERTICAL === "unseen", "irrelevant incline code N_VERTICAL stays unseen on flat questions");
+const halves = M.levels([
+  { n: 1, qid: "s1_flat_rest", topic: "flat", codes: ["MISS_N"], acc: 0.5, ok: true },
+  { n: 2, qid: "s1_flat_pull_smooth", topic: "flat", codes: ["MISS_F"], acc: 0.5, ok: true },
+  { n: 3, qid: "s1_flat_slide_stop", topic: "flat", codes: ["MISS_W"], acc: 0.67, ok: true }
+]);
+ok(halves.topics.flat === "unstable", "half-right answers (log ok = acc >= 0.5) never count as mastered: " + halves.topics.flat);
 
 // 3. Single right answer & right twice on the SAME question -> early (blue, not red and != mastered)
 const oneRight = M.levels([
