@@ -178,7 +178,14 @@ function questFightFactor(room) {
   return s.pace === "untimed" ? row.untimed : row.timed;
 }
 
-// One student's pt on a work scene: proportional to accuracy (partial answers get partial pt).
+// A student's accuracy (owner 2026-12-09): a question they were here for but did not answer counts as 0%,
+// so skipping is not better than trying. p.log holds one entry per question they were here for.
+function accuracy(p) {
+  const seen = Math.max(p.answered || 0, (p.log || []).length);
+  return seen ? (p.accSum || 0) / seen : 0;
+}
+
+// One student's work done on a work scene: proportional to accuracy (partial answers do part of the job).
 function workPoints(m, a) {
   if (!(a.res.acc > 0)) return 0;
   return Math.round(m.baseDmg * a.res.acc);
@@ -1027,7 +1034,7 @@ function playerView(room, p) {
     if (g.self && p.run) { v.self = true; v.myResult = p.run.result; }
     const pLog = p.log || [];
     v.me = {
-      answered: p.answered, correct: p.correct, acc: p.answered ? p.accSum / p.answered : 0,
+      answered: p.answered, correct: p.correct, acc: accuracy(p),
       log: pLog.map((e) => ({ n: e.n, acc: e.acc, ok: e.ok, topic: e.topic })),
       tiers: DH.Mastery.levels(pLog).topics,
       telemetry: DH.Mastery.telemetrySummary(pLog),
@@ -1082,7 +1089,7 @@ function csv(room) {
   const list = standings(room);
   const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
   const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
-  const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความแม่นยำเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
+  const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความถูกต้องเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
     const pLog = p.log || [];
     const lv = DH.Mastery.levels(pLog).topics;
@@ -1092,7 +1099,7 @@ function csv(room) {
     ];
     base.push(
       p.score, p.correct, p.crits || 0, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
-      p.answered ? Math.round(100 * p.accSum / p.answered) : 0,
+      Math.round(100 * accuracy(p)),
       Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ((DH.MISTAKE_META[c] || {}).label || c) + " ×" + p.mistakes[c]).join("; ")
     );
     DH.Mastery.TOPICS.forEach((tp) => {
@@ -1107,6 +1114,6 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
-  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

@@ -818,6 +818,25 @@ function questBalanceTest() {
     G.stop(r);
   }
 
+  // --- accuracy (owner 2026-12-09): a question you were here for but skipped counts as 0%
+  {
+    const r = mkRoom(2, { days: ["d_guild_storehouse"], opts: { cards: false, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const g = r.game, [p0, p1] = [...r.players.values()];
+    const full = G.botPlace(g.q, 1);
+    G.answer(r, p0, { qn: g.qNum, place: full });
+    G.answer(r, p1, { qn: g.qNum, place: full });
+    g.botTimers.forEach(clearTimeout); g.botTimers = [];
+    G.next(r);                                   // -> REVEAL of question 1
+    toQuestion(r);                               // question 2: only p1 answers
+    ok(r.game.qNum === 2, "accuracy test reached question 2");
+    G.answer(r, p1, { qn: r.game.qNum, place: G.botPlace(r.game.q, 1) });
+    r.game.botTimers.forEach(clearTimeout); r.game.botTimers = [];
+    G.next(r);                                   // -> REVEAL of question 2
+    ok(p0.answered === 1 && p0.log.length === 2 && G.accuracy(p0) === 0.5 && G.accuracy(p1) === 1,
+      "accuracy: right then skipped = 50% (" + G.accuracy(p0) + "), right twice = 100%");
+    G.stop(r);
+  }
   // --- quest wording (owner 2026-12-09): a quest may retell a shared question to fit its story; physics untouched
   {
     const quests = require("./shared").DH.QUEST_DAYS.quests;

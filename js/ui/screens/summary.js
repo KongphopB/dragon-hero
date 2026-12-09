@@ -26,7 +26,7 @@
       "Dragon Hero: ผลการเล่น FBD",
       "ชื่อ: " + (charDraft.name || "-") + " (" + jb.name + ")",
       "ผล: " + outcome,
-      "ดาเมจรวม: " + g.score + " · แม่นยำ " + avgAcc + "% · ทำ " + g.qTotal + " ข้อ",
+      "ดาเมจรวม: " + g.score + " · ความถูกต้อง " + avgAcc + "% · ทำ " + g.qTotal + " ข้อ",
       "จุดที่พลาดบ่อย:",
       mList.length ? mList.join("\n") : "- ไม่มี 🌟",
       "เวลา: " + pad(d.getDate()) + "/" + pad(d.getMonth() + 1) + "/" + d.getFullYear() + " " + pad(d.getHours()) + ":" + pad(d.getMinutes())
@@ -187,7 +187,7 @@
       return '<div class="rpg-card ' + (tier ? "rank-frame-" + tier : "") + '" style="text-align:center;margin-bottom:12px">' +
           '<div style="font-weight:900;font-size:1.1rem">' + medal + '</div>' +
           '<div style="display:flex;justify-content:center;margin:8px 0">' + DH.Avatar.render(charDraft.look, charDraft.job, { large: true }) + '</div>' +
-          '<div style="font-size:1.5rem;font-weight:900;color:var(--gold)">' + g.score + ' ดาเมจสะสม · แม่นยำ ' + avgAcc + '%</div>' +
+          '<div style="font-size:1.5rem;font-weight:900;color:var(--gold)">' + g.score + ' ดาเมจสะสม · ความถูกต้อง ' + avgAcc + '%</div>' +
         '</div>' +
         '<div class="rpg-card">' +
           learningCurveHtml(g) +
@@ -199,7 +199,7 @@
               '<div style="font-size:0.86rem;color:#cbd5e1;margin-top:4px">💡 ' + DH.esc(meta.tip) + '</div>' +
             '</div>';
           }).join("") : '<p style="color:#4ade80">🌟 ยอดเยี่ยมมาก! ไม่พบข้อผิดพลาดซ้ำเลย</p>') +
-          '<h4 style="margin:12px 0 6px">📚 ความแม่นยำแยกตามเรื่อง</h4>' +
+          '<h4 style="margin:12px 0 6px">📚 ความถูกต้องแยกตามเรื่อง</h4>' +
           Object.keys(g.topicStats).map(function (tp) {
             var st = g.topicStats[tp];
             return '<div style="display:flex;justify-content:space-between;font-size:0.86rem;padding:4px 0;border-bottom:1px solid var(--line)">' +

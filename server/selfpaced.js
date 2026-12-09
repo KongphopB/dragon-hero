@@ -308,7 +308,7 @@ function playerView(room, p) {
       place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0, pt: a.pt || 0,
       crit: !!a.crit, secs: Math.round(a.secs * 10) / 10
     } : null;
-    v.classAcc = p.answered ? p.accSum / p.answered : 0;     // on your own: your running accuracy
+    v.classAcc = G().accuracy(p);     // on your own: your running accuracy
     v.myAcc = true;
   }
   if (r.phase === "QUESTION" || r.phase === "REVEAL" || r.phase === "BATTLE") {
@@ -329,7 +329,7 @@ function playerView(room, p) {
   if (r.phase === "DEFEAT") v.defeatFate = r.fate;
   if (r.phase === "DONE") {
     v.result = r.result;
-    v.me = { answered: p.answered, correct: p.correct, acc: p.answered ? p.accSum / p.answered : 0 };
+    v.me = { answered: p.answered, correct: p.correct, acc: G().accuracy(p) };
     const playing = [...room.players.values()].filter((x) => x.ready && x.run && (x.bot || x.sock));
     v.doneCount = playing.filter((x) => x.run.phase === "DONE").length;
     v.doneOf = playing.length;

@@ -178,7 +178,7 @@
         '🏁 <b>จบการผจญภัยของคุณแล้ว!</b> ' + (v.result === "win" ? "ปราบมังกรสำเร็จ 🐉✅" : "มังกรยังไม่ล้ม") +
         '<div class="pg-stats pg-stats-sm"><span>' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>#' + v.rank + '<small>อันดับตอนนี้</small></span>' +
-          '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
+          '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>ความถูกต้อง</small></span></div>' +
         '<div class="pg-waitq">⏳ รอเพื่อนเล่นให้จบ (' + v.doneCount + '/' + v.doneOf + ' คน) หรือครูกดจบเกม</div>', v.result === "win" ? "is-good" : "");
     },
     FINAL: finalScreen,
@@ -243,7 +243,7 @@
       '<div class="rpg-card pg-res is-' + t[2] + '">' +
         '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.pt ? '+' + mine.pt.toLocaleString() : '+0') + ' pt</b></div>' +
         (storyOutcome ? '<div class="rev-story ' + (passed ? "is-win" : "is-lose") + '">📖 ' + esc(storyOutcome) + '</div>' : '') +
-        (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%' + streakChip() + '</div>' : '') +
+        (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความถูกต้องของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%' + streakChip() + '</div>' : '') +
         (v.tac && !(v.monster && v.monster.work) ? PT.revealLog(v.tac, ctx.me().job) : '') +
         soloSweepReveal(passed) +
         '<div id="pgRevBoard"></div>' +
@@ -322,7 +322,7 @@
         '<b class="pg-bigrank">' + medal + ' อันดับ ' + place + '<small>/' + v.players + '</small></b>' +
         '<div class="pg-stats"><span>' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>' + (me.correct || 0) + '/' + (me.answered || 0) + '<small>ถูกครบ</small></span>' +
-          '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
+          '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>ความถูกต้อง</small></span></div>' +
       '</div>' +
       phoneCurveHtml(me) +
       '<div class="rpg-card pg-mistakes"><h3>🧠 จุดที่คุณควรระวัง</h3>' +
