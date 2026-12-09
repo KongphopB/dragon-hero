@@ -230,9 +230,15 @@
     }
   }
 
+  // Background music is OFF for now (owner 2026-12-09: it starts and stops between questions and gets
+  // annoying). Sound effects are separate (js/sfx.js) and stay on. To bring the music back, set this to
+  // true (or call DH.Music.setOn(true)).
+  var BGM_ON = false;
+
   // Sync music to the active game phase & monster (called from single-player render & classroom host show).
   var PLAY_PHASES = { ENCOUNTER: 1, QUESTION: 1, REVEAL: 1, OUTCOME: 1, BATTLE: 1, BOARD: 1, MON_DEFEAT: 1, MON_ESCAPE: 1 };
   function sync(phase, monster) {
+    if (!BGM_ON) { stop(); return; }
     if (phase === "VICTORY" || phase === "DEFEAT") {
       var kind = phase === "VICTORY" ? "victory" : "defeat";
       if (lastStingerPhase !== phase) {
@@ -260,6 +266,8 @@
     sync: sync,
     syncMute: syncMute,
     unlock: unlock,
+    isOn: function () { return BGM_ON; },
+    setOn: function (on) { BGM_ON = !!on; if (!BGM_ON) stop(); },
     getState: function () {
       return {
         desiredWorld: desired.world,

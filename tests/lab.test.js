@@ -436,6 +436,12 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
   // T33: per-world WebAudio chiptune tracks, boss <30% speedup, stingers, mute & autoplay arming
   suite("Music per world (T33)", ["js/sfx.js", "js/music.js"], (DH) => {
     const M = DH.Music;
+    // Background music is off for now (owner 2026-12-09): the game never starts it.
+    M.sync("QUESTION", { id: "goblin", isBoss: false, hp: 100, maxHp: 200 });
+    M.sync("VICTORY", { id: "dragon", isBoss: true, hp: 0, maxHp: 500 });
+    ok(M.isOn() === false && M.getState().desiredWorld === null && !M.getState().lastStinger,
+      "background music is off: no track or victory jingle is armed");
+    M.setOn(true);   // the engine below is kept for when music comes back
     const worlds = ["slime", "goblin", "fenrir", "orc", "dragon"];
     ok(worlds.every((w) => M.TRACKS[w] && M.TRACKS[w].lead.length === 32 && M.TRACKS[w].bass.length === 32 && M.TRACKS[w].bpm > 100),
       "all 5 stage worlds have 32-step lead + bass chiptune tracks");
@@ -468,6 +474,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     DH.SFX.setEnabled(true);
     ok(M.getState().muted === false && M.getState().desiredWorld === "slime", "unmuting restores desired world state");
     M.stop();
+    M.setOn(false);
   });
 
   // T35: Look v3 — free #rrggbb colours, v1/v2 -> v3 upgrade, mix-and-match part slots & rendering
