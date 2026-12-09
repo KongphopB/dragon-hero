@@ -755,6 +755,7 @@ function questBalanceTest() {
   };
   const toQuestion = (r) => { for (let i = 0; i < 6 && r.phase !== "QUESTION"; i++) G.next(r); r.game.botTimers.forEach(clearTimeout); r.game.botTimers = []; };
   const wrongPlace = { all: {} };
+  const questOf = (id) => require("./shared").DH.QuestDays.quest(id);
 
   // --- T67 item 3 & 4: partial pt on work scenes (no retry) & partial pt (< 0.5 acc) in fights
   [false, true].forEach((cards) => {
@@ -815,6 +816,49 @@ function questBalanceTest() {
       "pt: work scene, faster right answer gets more pt (" + a0.pt + " vs " + a1.pt + "), not capped at 100; work done stays equal");
     const v = G.playerView(r, p0);
     ok(v.mine && v.mine.pt === a0.pt, "the phone's reveal shows its own pt");
+    G.stop(r);
+  }
+
+  // --- the dragon quest is ONE fight across its 3 scenes (owner 2026-12-09): HP sized for all 5 questions (a bit
+  //     less per question, so a class brings it down on Q4-5), and the later scenes go on with the same dragon
+  {
+    const play = (strength) => {
+      const r = mkRoom(3, { days: ["d_boss_dragon"], opts: { cards: true, hideWrong: true, autoNext: false } });
+      G.start(r); toQuestion(r);
+      const g = r.game, m = g.monster, all = [...r.players.values()];
+      const out = { m, asked: [], conts: [], same: true, defeats: 0, end: "" };
+      for (let i = 0; i < 120 && r.phase !== "DAY_END" && r.phase !== "FINAL"; i++) {
+        if (r.phase === "QUESTION") {
+          out.asked.push(g.q.id);
+          all.forEach((p) => G.answer(r, p, { qn: g.qNum, place: strength ? G.botPlace(g.q, 1) : wrongPlace }));
+          if (strength > 1) m.hp = Math.min(m.hp, 10);      // a class strong enough to finish it now
+        }
+        if (r.phase === "ENCOUNTER") out.conts.push(!!G.hostView(r).day.scene.cont);
+        if (r.phase === "MON_DEFEAT") out.defeats++;
+        g.botTimers.forEach(clearTimeout); g.botTimers = [];
+        if (g.monster !== m) out.same = false;
+        G.next(r);
+      }
+      out.end = r.phase; out.results = g.sceneResults.slice(); out.dayResult = g.dayResult;
+      G.stop(r);
+      return out;
+    };
+    const want = [].concat.apply([], questOf("d_boss_dragon").scenes.map((s) => s.q));
+    const a = play(0);
+    ok(a.m.count === 5 && a.m.chain && a.m.maxHp === Math.round(5 * a.m.baseDmg * G.QUEST_FIGHT_HP.cards.timed * G.CHAIN_HP * 3),
+      "the dragon faces all 5 questions of its quest, with HP for 5 (" + a.m.maxHp + ")");
+    ok(JSON.stringify(a.asked) === JSON.stringify(want) && a.same && a.defeats === 0 && a.end === "DAY_END" && a.dayResult === "partial",
+      "a class that misses everything: all 5 questions, one dragon all the way, it survives (day partial)");
+    ok(JSON.stringify(a.conts) === "[true,true]", "the 2nd and 3rd scenes say the fight goes on (" + JSON.stringify(a.conts) + ")");
+    const b = play(2);
+    ok(b.asked.length === 1 && b.defeats === 1 && b.same && b.end === "DAY_END" && b.dayResult === "win" && b.results.every((x) => x === "done"),
+      "a dragon that falls early ends the quest: no new dragon in the later scenes, the day is won");
+  }
+  {
+    // a lone fight scene still ends early when the monster falls (no chain)
+    const r = mkRoom(2, { days: ["d_slime_swarm"], opts: { cards: false, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    ok(!r.game.monster.chain && r.game.monster.count === 2, "a fight scene without a following `cont` scene is not a chain");
     G.stop(r);
   }
 

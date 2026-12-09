@@ -77,8 +77,10 @@
   }
   function questEncounter() {
     var m = v.monster;
-    return onStage(scene({ monAnim: "anim-mon-enter" }), questHead() +
+    var cont = v.day.scene.cont && !m.work;
+    return onStage(scene({ monAnim: cont ? "" : "anim-mon-enter" }), questHead() +
       (m.work ? '🛠️ <b>งาน:</b> ' + esc(m.name)
+              : cont ? '⚔️ <b>การต่อสู้ยังไม่จบ!</b> ' + monName()
               : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + monName()),
       m.isBoss ? "is-boss" : "", WAIT_Q);
   }

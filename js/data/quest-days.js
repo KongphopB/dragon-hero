@@ -9,6 +9,8 @@
 //   who     the quest giver (js/data/npcs.js); `open` is their morning line, `win` / `fail` close the day
 //   scenes  in story order. kind "work" = no monster, `ob` is the object on stage (prop sprite id);
 //           kind "fight" = `mon` (a stage monster id), `mini` = a smaller minion (`look` recolours it), `boss` = full boss
+//           `cont` true = the same monster as the scene before keeps fighting (owner 2026-12-09): its HP carries
+//           over and is sized for every question of the chain; if it falls early, the chain's later scenes are skipped
 //   q       question ids (js/data/questions.js), asked in this order. A scene `line` sets the scene, never the answer.
 //   text    optional { questionId: "..." or { t, win, lose } }: this quest's own wording of a shared question, so
 //           the story fits the quest (a question written for another place). The server swaps only these story
@@ -335,9 +337,9 @@ window.DH.QUEST_DAYS = {
       scenes: [
         { kind: "fight", mon: "dragon", boss: true, line: "หางมังกรฟาดผลึกหินออบซิเดียนและหินลาวายักษ์ลงมาใส่", q: ["s5_boss_eq_incline_push", "s5_boss_fbd_inc_rope_vert"],
           text: { s5_boss_eq_incline_push: { t: "🐉 หางมังกรฟาดผลึกหินออบซิเดียนก้อนใหญ่ให้ไถลลงลาดออบซิเดียน 37° (ลื่นเหมือนกระจก) คุณกระโดดเข้าไปดันด้วยแรง F แนวระดับไปทางขวาให้มันนิ่งก่อนตกลงลาวา จงลากองค์ประกอบ cos/sin และแรง N วางให้ถูกทิศ" } } },
-        { kind: "fight", mon: "dragon", boss: true, line: "มังกรสูดลมหายใจเตรียมพ่นไฟ! ไข่ฟองหนึ่งกลิ้งหลุดออกมาค้างบนลาด", q: ["s5_boss_eq_pull_30", "s5_egg_obsidian_push_horiz"],
+        { kind: "fight", mon: "dragon", boss: true, cont: true, line: "มังกรสูดลมหายใจเตรียมพ่นไฟ! ไข่ฟองหนึ่งกลิ้งหลุดออกมาค้างบนลาด", q: ["s5_boss_eq_pull_30", "s5_egg_obsidian_push_horiz"],
           text: { s5_boss_eq_pull_30: { lose: "ลากหีบช้าไปครึ่งก้าว! โดนเปลวไฟมังกรเฉี่ยวเข้าเต็มๆ ร้อนแทบไหม้" } } },
-        { kind: "fight", mon: "dragon", boss: true, line: "ไข่ฟองสุดท้ายยังห้อยอยู่ในกรงเหนือบ่อลาวา", q: ["s5_boss_dec_rope_vert"] }
+        { kind: "fight", mon: "dragon", boss: true, cont: true, line: "ไข่ฟองสุดท้ายยังห้อยอยู่ในกรงเหนือบ่อลาวา", q: ["s5_boss_dec_rope_vert"] }
       ] }
   ]
 };

@@ -38,7 +38,7 @@
       qd.scenes.forEach(function (s, si) {
         out.push({
           day: di + 1, questId: qd.id, sceneIdx: si, sceneTotal: qd.scenes.length, kind: s.kind,
-          ob: s.ob || "", mon: s.mon || "", mini: !!s.mini, boss: !!s.boss, name: s.name || "", look: s.look || null,
+          ob: s.ob || "", mon: s.mon || "", mini: !!s.mini, boss: !!s.boss, cont: !!(s.cont && si > 0), name: s.name || "", look: s.look || null,
           bg: qd.bg, place: s.place || qd.place || "", line: s.line, qids: s.q.slice(), texts: s.text || null
         });
       });

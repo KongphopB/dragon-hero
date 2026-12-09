@@ -76,6 +76,10 @@
       (d.scene.line ? '<span>📖 ' + K.esc(d.scene.line) + '</span>' : '');
     var stats = m.work
       ? ''
+      : d.scene.cont
+      ? '⚔️ <b>การต่อสู้ยังไม่จบ!</b> ' + K.esc(m.name) +
+        (v.noHp ? '<span>เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อ</span>'
+          : '<span>HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + ' · เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อ</span>')
       : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
         (v.noHp
           ? '<span>ต้องสู้ ' + m.count + ' ข้อ · แข่งกันเก็บ pt!</span>'
@@ -87,7 +91,7 @@
     ownWorld: true,
     enter: function (v) {
       var m = v.monster;
-      K.world(m, v.party || [], "anim-mon-enter");
+      K.world(m, v.party || [], v.day && v.day.scene.cont ? "" : "anim-mon-enter");
       if (v.day) {
         questEncounter(v);
         return K.setButtons("▶ เริ่มข้อที่ " + (v.qNum + 1));

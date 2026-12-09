@@ -33,6 +33,9 @@ const WORK_PTS = { first: 1, retry: 0.7 };
 const WORK_NEED = 0.6;
 // A quest fight's HP factor by room setting (cards on/off x timed/untimed): a typical class wins ~3 in 4.
 const QUEST_FIGHT_HP = { cards: { timed: 1.5, untimed: 1.4 }, plain: { timed: 1.20, untimed: 1.12 } };
+// A `cont` chain (one monster over several scenes): a bit less HP per question, so a typical class of 20
+// brings it down on the chain's last 1-2 questions (sim 2026-12-09: dragon dies on Q4-5; a weak class may not)
+const CHAIN_HP = 0.85;
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -207,10 +210,20 @@ function initStep(room) {
   const step = g.steps[g.stepIdx];
   const qd = DH.QuestDays.quest(step.questId);
   const zone = zoneOf(step.bg);
-  const count = step.qids.length;
+  // `cont`: the same monster keeps fighting from the scene before (HP, phase and question count carry over)
+  const prev = g.monster;
+  if (step.cont && prev && !prev.work && (g.noHp || prev.hp > 0)) {
+    g.sceneBase = g.qInStage;
+    const bg = placeBg(step.place) || zone.bg;
+    prev.bg = bg;
+    if (!step.boss) prev.subtitle = step.line;
+    return;
+  }
+  g.sceneBase = 0;
+  const count = chainCount(g);
   const maxHp = step.kind === "work"
     ? Math.round(count * zone.baseDmg * WORK_NEED * g.n)
-    : Math.round(count * zone.baseDmg * questFightFactor(room) * g.n);
+    : Math.round(count * zone.baseDmg * questFightFactor(room) * (count > step.qids.length ? CHAIN_HP : 1) * g.n);
   const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: placeBg(step.place) || zone.bg };
   g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
@@ -219,11 +232,26 @@ function initStep(room) {
     const mon = zoneOf(step.mon);
     g.monster = Object.assign({
       id: mon.monsterId, name: step.name || mon.name, subtitle: step.boss ? mon.subtitle : step.line, sprite: mon.sprite,
-      mini: !step.boss, look: step.look || null, isBoss: !!step.boss
+      mini: !step.boss, look: step.look || null, isBoss: !!step.boss, chain: count > step.qids.length
     }, base);
   }
   g.qInStage = 0;
   if (g.tactics) T.newStage(room);
+}
+
+// Questions this monster faces: its scene plus every following `cont` scene of the same day.
+function chainCount(g) {
+  const st = g.steps[g.stepIdx];
+  let n = st.qids.length;
+  for (let j = g.stepIdx + 1; j < g.steps.length && g.steps[j].cont && g.steps[j].day === st.day; j++) n += g.steps[j].qids.length;
+  return n;
+}
+// Quest days: the scene's questions are used up (a `cont` chain counts questions across its scenes).
+function sceneOver(g) { return g.qInStage >= (g.sceneBase || 0) + g.steps[g.stepIdx].qids.length; }
+// The next scene continues this fight.
+function nextIsCont(g) {
+  const st = g.steps[g.stepIdx], nx = g.steps[g.stepIdx + 1];
+  return !!(nx && nx.cont && nx.day === st.day && g.monster && !g.monster.work);
 }
 
 function bossPhase(m) {
@@ -274,7 +302,7 @@ function startQuestion(room) {
   if (g.quest) {
     // quest days: the scene's own questions, in the author's order
     const step = g.steps[g.stepIdx];
-    const qid = step.qids[g.qInStage];
+    const qid = step.qids[g.qInStage - (g.sceneBase || 0)];
     const base = DH.QUESTIONS.filter((q) => q.id === qid)[0];
     // a quest may retell a shared question to fit its own story (same physics, only the wording)
     const own = step.texts && step.texts[qid];
@@ -683,12 +711,13 @@ function afterScene(room) {
   const g = room.game;
   const m = g.monster;
   if (g.noHp) {
-    if (g.qInStage < m.count) {
+    if (!sceneOver(g)) {
       g.afterBoard = null;
       g.boardKind = "question";
       return setPhase(room, "BOARD");
     }
     g.sceneResults[g.stepIdx] = "done";
+    if (nextIsCont(g)) { g.afterBoard = "NEXT_SCENE"; g.boardKind = "question"; return setPhase(room, "BOARD"); }
     if (!m.work) {
       if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
       return setPhase(room, "MON_DEFEAT");
@@ -697,8 +726,15 @@ function afterScene(room) {
     g.boardKind = lastOfDay(g) ? "quest" : "question";
     return setPhase(room, "BOARD");
   }
-  if (m.hp > 0 && g.qInStage < m.count) {
+  if (m.hp > 0 && !sceneOver(g)) {
     g.afterBoard = null;
+    g.boardKind = "question";
+    return setPhase(room, "BOARD");
+  }
+  // the fight goes on in the next scene: this scene's part is done
+  if (m.hp > 0 && nextIsCont(g)) {
+    g.sceneResults[g.stepIdx] = "done";
+    g.afterBoard = "NEXT_SCENE";
     g.boardKind = "question";
     return setPhase(room, "BOARD");
   }
@@ -764,9 +800,14 @@ function next(room) {
       if (after === "SCENE_DONE") { g.sceneResult = g.sceneResults[g.stepIdx]; return setPhase(room, "SCENE_DONE"); }
       if (after === "DAY_END") return endDay(room);
       if (after === "DAY_START") return nextStep(room, "DAY_START");
+      if (after === "NEXT_SCENE") return nextStep(room);
       return startQuestion(room);
     }
-    if (ph === "MON_DEFEAT") return lastOfDay(g) ? endDay(room) : nextStep(room);
+    if (ph === "MON_DEFEAT") {
+      // a `cont` chain whose monster fell early: its later scenes are over too
+      while (nextIsCont(g)) { g.stepIdx++; g.sceneResults[g.stepIdx] = "done"; }
+      return lastOfDay(g) ? endDay(room) : nextStep(room);
+    }
     if (ph === "SCENE_DONE") return nextStep(room);
     if (ph === "DAY_END") {
       if (g.stepIdx + 1 < g.steps.length) {
@@ -894,7 +935,7 @@ function dayView(room) {
   const v = {
     n: st.day, of: g.steps[g.steps.length - 1].day, no: g.dayStart + st.day - 1,
     quest: { id: qd.id, icon: qd.icon, title: qd.title, who: qd.who, open: qd.open, win: qd.win, fail: qd.fail },
-    scene: { idx: st.sceneIdx, total: st.sceneTotal, kind: st.kind, line: st.line }
+    scene: { idx: st.sceneIdx, total: st.sceneTotal, kind: st.kind, line: st.line, cont: !!st.cont }
   };
   if (room.phase === "DAY_END") v.result = g.dayResult;
   return v;
@@ -1137,6 +1178,6 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
-  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, endEarly, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, endEarly, chainCount, CHAIN_HP, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

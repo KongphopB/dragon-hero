@@ -47,7 +47,7 @@
       var nextBtn = v.boardNext === "DAY_START"
         ? "☀️ ไปวันที่ถัดไป ▶"
         : (v.boardNext === "DAY_END" ? "🌙 สรุปท้ายวัน ▶"
-          : (v.boardNext === "SCENE_DONE" ? "ไปต่อ ▶"
+          : (v.boardNext === "SCENE_DONE" || v.boardNext === "NEXT_SCENE" ? "ไปต่อ ▶"
             : "▶ ข้อถัดไป (" + (v.qNum + 1) + "/" + v.qTotal + ")"));
       K.setButtons(nextBtn);
     }
