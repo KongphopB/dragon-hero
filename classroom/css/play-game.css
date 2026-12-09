@@ -213,3 +213,6 @@
   font-size: 0.84rem; line-height: 1.4; color: #e2e8f0;
 }
 .pg-day-npc span { flex: 1; min-width: 0; }
+
+/* End of game: which questions each mistake happened in */
+.pg-mis .pg-mis-qs { margin: 4px 0 2px; font-weight: 800; color: #fde68a; }

@@ -1029,6 +1029,15 @@
 .hq-clock-center small {
   margin-top: 6px; font-size: 0.85rem; font-weight: 700; color: #fecaca;
 }
+/* Timed mode: "x/y ส่งแล้ว" beside the countdown ring */
+.hq-clock-wrap { gap: clamp(16px, 2vw, 28px); }
+.hq-sent {
+  display: flex; flex-direction: column; align-items: center; line-height: 1;
+  padding: 14px 18px; border-radius: 16px;
+  background: rgba(11, 18, 32, 0.85); border: 2px solid rgba(85, 214, 255, 0.45);
+}
+.hq-sent b { font-size: clamp(2rem, 3vw, 2.6rem); font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.hq-sent small { margin-top: 6px; font-size: 0.85rem; font-weight: 700; color: #bae6fd; }
 .hq-clock-wrap.is-danger .hq-clock {
   animation: hqClockPulse 0.65s ease-in-out infinite;
 }

@@ -41,7 +41,9 @@
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
     var streak = v.streak || 0;
     var wTier = DH.Combat ? DH.Combat.weaponTier(streak) : "iron";
-    var showBar = !v.noHp && !m.work;
+    // Class games (owner 2026-12-09): the monster's HP is on the teacher screen only. Self-paced keeps it:
+    // each student fights their own monster there and the teacher screen does not show it.
+    var showBar = !!v.self && !v.noHp && !m.work;
     return '<div class="scene-stage pg-stage stage-' + esc(m.id) + (o.shake ? " " + o.shake : "") + '">' +
       '<img class="scene-bg" src="../' + esc(m.bg) + '" style="' + (o.bgStyle || bgFilter(m)) + '" alt="">' +
       (o.overlay || "") +

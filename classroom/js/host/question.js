@@ -49,7 +49,13 @@
           '<small>' + sub + '</small>' +
         '</div>' +
       '</div>' +
+      (timed ? sentHtml(v) : '') +
     '</div>';
+  }
+
+  // Timed mode: how many students have sent so far, beside the clock (count only, no right/wrong hint).
+  function sentHtml(v) {
+    return '<div class="hq-sent"><b id="hqSent">' + (v.answered || 0) + '/' + (v.players || 0) + '</b><small>ส่งแล้ว</small></div>';
   }
 
   function clearWindup() {
@@ -90,10 +96,8 @@
       K.setButtons("⏹ หมดเวลา เฉลยเลย");
     },
     update: function (v) {
-      if (!v.timeTotal) {
-        var sec = document.getElementById("hqSec");
-        if (sec) sec.textContent = v.answered + "/" + v.players;
-      }
+      var el = document.getElementById(v.timeTotal ? "hqSent" : "hqSec");
+      if (el) el.textContent = (v.answered || 0) + "/" + (v.players || 0);
     },
     tick: function (v) {
       if (!v.timeTotal) { clearWindup(); return; }

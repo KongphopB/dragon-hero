@@ -818,6 +818,13 @@ function questBalanceTest() {
     G.stop(r);
   }
 
+  // --- end-of-game mistakes say which questions (owner 2026-12-09)
+  {
+    const log = [{ qNum: 1, codes: ["MISS_F"] }, { qNum: 2, codes: [] }, { qNum: 3, codes: ["MISS_F", "REVERSED"] }, { qNum: 3, codes: ["MISS_F"] }];
+    ok(JSON.stringify(G.mistakeQNums(log, "MISS_F")) === "[1,3]" && JSON.stringify(G.mistakeQNums(log, "REVERSED")) === "[3]" &&
+      JSON.stringify(G.mistakeQNums([{ n: 4, codes: ["X"] }], "X")) === "[4]",
+      "mistakes list the question numbers they happened in, once each");
+  }
   // --- accuracy (owner 2026-12-09): a question you were here for but skipped counts as 0%
   {
     const r = mkRoom(2, { days: ["d_guild_storehouse"], opts: { cards: false, hideWrong: true, autoNext: false } });

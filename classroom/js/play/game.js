@@ -30,7 +30,7 @@
 
   function monsterMini() {
     var m = v.monster;
-    if (!m || v.noHp || m.work) return "";
+    if (!m || !v.self || v.noHp || m.work) return "";   // class games: HP on the teacher screen only
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
     return '<div class="pg-mon"><b>' + esc(m.name.split(" (")[0]) + '</b><div class="pg-mon-track"><i style="width:' + pct + '%"></i></div><span>HP ' + m.hp.toLocaleString() + '</span></div>';
   }
@@ -329,7 +329,9 @@
         (!(me.answered > 0)
           ? '<p style="color:var(--mute,#94a3b8);font-weight:600">ยังไม่ได้ส่งคำตอบในเกมนี้ ครั้งหน้าลองตอบดูนะ!</p>'
           : ((me.mistakes || []).length ? me.mistakes.map(function (m) {
-              return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span><div>💡 ' + esc(m.tip) + '</div></div>';
+              return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span>' +
+                ((m.qs || []).length ? '<div class="pg-mis-qs">📍 พลาดในข้อ ' + m.qs.join(", ") + '</div>' : '') +
+                '<div>💡 ' + esc(m.tip) + '</div></div>';
             }).join("") : '<p style="color:#86efac;font-weight:700">🌟 ไม่มีจุดผิดซ้ำเลย เยี่ยมมาก!</p>')) +
       '</div>' +
       phoneQuestionsHtml(me) +

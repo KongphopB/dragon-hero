@@ -186,6 +186,16 @@ function accuracy(p) {
 }
 
 // One student's work done on a work scene: proportional to accuracy (partial answers do part of the job).
+// The question numbers (as the student saw them) where one mistake code happened, in order, no repeats.
+function mistakeQNums(log, code) {
+  const out = [];
+  (log || []).forEach((e, i) => {
+    const n = e.qNum || e.n || (i + 1);
+    if ((e.codes || []).indexOf(code) >= 0 && out.indexOf(n) < 0) out.push(n);
+  });
+  return out;
+}
+
 function workPoints(m, a) {
   if (!(a.res.acc > 0)) return 0;
   return Math.round(m.baseDmg * a.res.acc);
@@ -1039,7 +1049,8 @@ function playerView(room, p) {
       tiers: DH.Mastery.levels(pLog).topics,
       telemetry: DH.Mastery.telemetrySummary(pLog),
       mistakes: Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ({
-        label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || "", count: p.mistakes[c]
+        label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || "", count: p.mistakes[c],
+        qs: mistakeQNums(pLog, c)
       }))
     };
     if (ph === "FINAL" || ph === "SUMMARY") {
@@ -1114,6 +1125,6 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
-  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };
