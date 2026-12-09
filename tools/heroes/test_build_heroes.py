@@ -845,7 +845,7 @@ class SheetHeroTest(unittest.TestCase):
             for h in only["sheets"]["hair"]:
                 h["file"] = str(BH.ROOT / "art" / "heroes" / h["file"])
             for o in only["sheets"]["outfits"]:
-                for k in ("shirt", "pants", "sleeves_back", "sleeves_front"):
+                for k in ("file", "sheet", "shirt", "pants", "sleeves_back", "sleeves_front"):
                     if o.get(k):
                         o[k] = str(BH.ROOT / "art" / "heroes" / o[k])
             (t / "heroes.json").write_text(json.dumps(only), encoding="utf-8")
@@ -855,6 +855,39 @@ class SheetHeroTest(unittest.TestCase):
         for d in DIRS:
             for suffix in ("", "_s1", "_s2"):
                 self.assertEqual(opaque_rows(spr["hero_s_bd_%s_%s%s" % (bid, d, suffix)])[-1], 58)
+
+    def test_combined_outfit_sheet_builds_identical_sprites(self):
+        # 576x512 combined outfit PNG (row 0 shirt, rows 1-4 pants/sleeves walk, rows 5-7 actions) slices
+        # cleanly into the same walk sprites as separate files, skips empty sleeves/actions, and handles magenta.
+        with tempfile.TemporaryDirectory() as t:
+            t = Path(t)
+            spec = sheet_set(t)
+            parts = {k: Image.open(t / fn).convert("RGBA")
+                     for k, fn in (("shirt", "shirt.png"), ("pants", "pants.png"), ("sleeves_front", "sf.png"))}
+            act_strip = Image.new("RGBA", (9 * 64, 64))
+            act_strip.putpixel((20, 40), TROUSERS + (255,))
+            parts["pants_actions"] = act_strip
+            packed = BH.pack_outfit_sheet(parts)
+            unpacked = BH.unpack_outfit_sheet(packed)
+            self.assertEqual(set(unpacked.keys()), {"shirt", "pants", "sleeves_front", "pants_actions"})
+            for k, im in parts.items():
+                self.assertEqual(list(unpacked[k].getdata()), list(im.getdata()))
+            packed.save(t / "outfit.png")
+            # also verify magenta background at 2x scale cleans identically
+            mag = Image.new("RGBA", (packed.width * 2, packed.height * 2), MAGENTA + (255,))
+            mag.alpha_composite(packed.resize((packed.width * 2, packed.height * 2), Image.NEAREST))
+            unpacked_mag = BH.unpack_outfit_sheet(mag)
+            self.assertEqual(set(unpacked_mag.keys()), set(unpacked.keys()))
+            for k, im in parts.items():
+                self.assertEqual(list(unpacked_mag[k].getdata()), list(im.getdata()))
+
+            spec["sheets"]["outfits"] = [{"id": "m_vest", "job": "warrior", "file": "outfit.png"}]
+            (t / "heroes.json").write_text(json.dumps(spec), encoding="utf-8")
+            BH.build(t, t / "h.js")
+            combined_spr = read_sprites((t / "h.js").read_text(encoding="utf-8"))
+        for name, im in self.spr.items():
+            self.assertEqual(list(combined_spr[name].getdata()), list(im.getdata()), name)
+        self.assertNotIn("hero_s_sb_m_vest_f", combined_spr)
 
 
 if __name__ == "__main__":

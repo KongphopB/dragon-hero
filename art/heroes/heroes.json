@@ -36,12 +36,11 @@
        "arms_front": "sheets/modular/boy_arms_front.png", "hand": [41.5, 48], "step_dy": {"f": [1, 0, 1]}}
     ],
     "hair": [
-      {"id": "mboy_spiky", "base": "mboy", "file": "sheets/modular/sample_hair_spiky.png"}
+      {"id": "mboy_spiky", "base": "mboy", "file": "sheets/modular/sample_hair_spiky.png"},
+      {"id": "mboy_ponytail", "base": "mboy", "file": "sheets/modular/hair_ponytail.png"}
     ],
     "outfits": [
-      {"id": "m_warrior_vest", "job": "warrior", "shirt": "sheets/modular/sample_shirt_warrior.png",
-       "pants": "sheets/modular/sample_pants_walk.png", "sleeves_back": "sheets/modular/sample_sleeves_back_walk.png",
-       "sleeves_front": "sheets/modular/sample_sleeves_front_walk.png"}
+      {"id": "m_warrior_vest", "job": "warrior", "file": "sheets/modular/sample_outfit_warrior.png"}
     ]
   }
 }

@@ -776,6 +776,56 @@ def data_url(im):
 # sh shirt, hr hair, af arms_front, sf sleeves_front. Sprite names: hero_s_<layer>_<id>_<dir>[_s1|_s2].
 SHEET_DIRS = "fbrl"
 SHEET_FRAMES = ("_s1", "", "_s2")   # column 0 = left step, 1 = stand, 2 = right step (css/scenes.css stepS1 / stepS2)
+OUTFIT_SHEET_COLS, OUTFIT_SHEET_ROWS = 9, 8   # 576x512 master outfit sheet (walk + actions in one file)
+OUTFIT_SHEET_SLOTS = {
+    "shirt":                 (0, 0, 4, 1, True),
+    "pants":                 (0, 1, 3, 4, False),
+    "sleeves_back":          (3, 1, 3, 4, False),
+    "sleeves_front":         (6, 1, 3, 4, False),
+    "pants_actions":         (0, 5, 9, 1, False),
+    "sleeves_back_actions":  (0, 6, 9, 1, False),
+    "sleeves_front_actions": (0, 7, 9, 1, False),
+}
+
+
+def _clean_sheet(im, cols=OUTFIT_SHEET_COLS, rows=OUTFIT_SHEET_ROWS):
+    """Normalise a combined sheet: check grid multiple, shrink to 1:1 if scaled, key opaque magenta backgrounds."""
+    im = im.convert("RGBA")
+    ew, eh = cols * GRID, rows * GRID
+    k = im.width // ew if ew else 1
+    if k < 1 or im.size != (ew * k, eh * k):
+        raise ValueError("expected %dx%d (or integer multiple) sheet, got %dx%d" % (ew, eh, im.width, im.height))
+    if k > 1:
+        im = im.resize((ew, eh), Image.NEAREST)
+    if im.getchannel("A").getextrema()[0] == 255:
+        corners = (im.getpixel((0, 0)), im.getpixel((ew - 1, 0)), im.getpixel((0, eh - 1)), im.getpixel((ew - 1, eh - 1)))
+        if any(min(p[0], p[2]) - p[1] > 60 and p[2] > 100 for p in corners):
+            im = key_out(im)
+    return im
+
+
+def unpack_outfit_sheet(im):
+    """Slice a 576x512 combined outfit PNG into non-empty sub-sheets ({shirt, pants, sleeves_*, *_actions})."""
+    im = _clean_sheet(im)
+    out = {}
+    for name, (c, r, wc, hc, _) in OUTFIT_SHEET_SLOTS.items():
+        box = (c * GRID, r * GRID, (c + wc) * GRID, (r + hc) * GRID)
+        part = im.crop(box)
+        if part.getbbox() is not None:
+            out[name] = part
+    return out
+
+
+def pack_outfit_sheet(parts):
+    """Assemble separate outfit PNGs ({shirt, pants, sleeves_back, sleeves_front, *_actions}) into one 576x512 sheet."""
+    canvas = Image.new("RGBA", (OUTFIT_SHEET_COLS * GRID, OUTFIT_SHEET_ROWS * GRID))
+    for name, (c, r, wc, hc, _) in OUTFIT_SHEET_SLOTS.items():
+        part = parts.get(name)
+        if part is None:
+            continue
+        im = _clean_sheet(part, wc, hc)
+        canvas.alpha_composite(im, (c * GRID, r * GRID))
+    return canvas
 
 
 def sheet_cells(im, strip=False):
@@ -890,18 +940,21 @@ def build_sheets(spec, src, sprites):
                       "hand": list(b.get("hand") or HAND)})
     dip = (lambda d, suffix: max(dy.get(d, {}).get(suffix, 0) for dy in dips.values())) if dips else (lambda d, s: 0)
     for h in spec.get("hair", []):
-        cells = sheet_cells(pic(h["file"]), strip=True)
+        cells = sheet_cells(_clean_sheet(pic(h["file"]), 4, 1), strip=True)
         level = sheet_levels(list(cells.values()), "hair")
         for (d, suffix), im in cells.items():
             bd = dips.get(h["base"], {})
             sprites["hero_s_hr_%s_%s%s" % (h["id"], d, suffix)] = _shifted(_keyed(im, level), bd.get(d, {}).get(suffix, 0))
         hair.append({"id": h["id"], "face": h["base"]})
     for o in spec.get("outfits", []):
+        sheet_path = o.get("file") or o.get("sheet")
+        combined = unpack_outfit_sheet(pic(sheet_path)) if sheet_path else {}
         layers = {}
         for k, f, strip in (("sb", "sleeves_back", False), ("pt", "pants", False), ("sh", "shirt", True),
                             ("sf", "sleeves_front", False)):
-            if o.get(f):
-                layers[k] = sheet_cells(pic(o[f]), strip)
+            src_im = pic(o[f]) if o.get(f) else combined.get(f)
+            if src_im is not None:
+                layers[k] = sheet_cells(src_im, strip)
         cloth = [im for k, cells in layers.items() if k != "pt" for im in cells.values()]
         level = sheet_levels(cloth, "cloth", o.get("colors"))
         for k, cells in layers.items():
