@@ -31,6 +31,7 @@
           '<div class="hg-hp" id="hgHp"></div>' +
           '<div class="hg-right">' +
             '<span class="hg-qcount" id="hgQ"></span>' +
+            '<button type="button" class="hg-mute hg-end" id="hgEnd" title="จบเกมตอนนี้ แล้วไปหน้าอันดับและสรุปผล">⏹ จบเกม</button>' +
             '<button type="button" class="mute-btn hg-mute" id="hgMute" aria-label="ปิดเสียง" title="เปิด/ปิดเสียง">🔊</button>' +
             '<button type="button" class="btn-sec hg-sec" id="hgSec" hidden></button>' +
             '<button type="button" class="btn-pri hg-next" id="hgNext"></button>' +
@@ -42,6 +43,9 @@
     window.addEventListener("resize", fit);
     $("hgNext").onclick = function () { if (cur && cur.scene.onNext) cur.scene.onNext(v); else ctx.send({ t: "host:next" }); };
     $("hgSec").onclick = function () { if (cur && cur.scene.onSec) cur.scene.onSec(v); };
+    $("hgEnd").onclick = function () {
+      if (confirm("จบเกมตอนนี้?\nข้อที่ยังไม่เฉลยจะไม่นับ แล้วไปหน้าอันดับและสรุปผล (ดาวน์โหลดผลได้)")) ctx.send({ t: "host:end" });
+    };
     var mb = $("hgMute");
     if (mb && DH.SFX) {
       try { if (localStorage.getItem("dh_sfx") === "off") DH.SFX.setEnabled(false); } catch (e) {}
@@ -247,6 +251,9 @@
     var prev = v;
     v = view;
     bar(v);
+    // "end game" is for the class game while it runs; self-paced has its own end button, the end screens need none
+    var eb = $("hgEnd");
+    if (eb) eb.hidden = !!v.self || v.phase === "SELF" || v.phase === "FINAL" || v.phase === "SUMMARY";
     if (DH.Music && DH.Music.sync) DH.Music.sync(v.phase, v.monster);
     var sc = scenes[v.phase];
     if (!cur || cur.phase !== v.phase) {

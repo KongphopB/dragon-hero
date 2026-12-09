@@ -117,7 +117,8 @@
       var csvUrl = "/api/room/" + c.room.code + "/results.csv?key=" + encodeURIComponent(c.room.hostToken);
       var sub = (v.self
         ? "🏃 ต่างคนต่างทำ · ปราบมังกรได้ " + v.selfWins + "/" + v.selfTotal + " คน"
-        : (v.result === "days" ? "🌙 จบ " + (v.day ? v.day.of : "") + " วันของเควส"
+        : (v.result === "stopped" ? "⏹ ครูจบเกมก่อนเล่นครบ"
+          : v.result === "days" ? "🌙 จบ " + (v.day ? v.day.of : "") + " วันของเควส"
           : v.result === "win" ? "🎉 ปราบมังกรสำเร็จ" : "🐉 ยังไม่ชนะมังกร")) +
         " · " + v.board.length + " คน · " + s.questions.length + " ข้อ";
 

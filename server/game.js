@@ -793,6 +793,18 @@ function next(room) {
   if (ph === "FINAL") return setPhase(room, "SUMMARY");
 }
 
+// Teacher's "end game" button (owner 2026-12-09): stop where the class is and go to the podium + summary.
+// A question that is still open is not revealed, so it counts for no one. Self-paced has its own end.
+function endEarly(room) {
+  const g = room.game, ph = room.phase;
+  if (!g || ph === "FINAL" || ph === "SUMMARY") return;
+  if (ph === "SELF") return S.endNow(room);
+  if (g.tactics) T.closeDrafts(room);
+  g.result = "stopped";
+  rank(room);
+  setPhase(room, "FINAL");
+}
+
 function stop(room) {
   clearTimers(room);
   room.players.forEach((p) => { if (p.run) { clearTimeout(p.run.timer); p.run = null; } });
@@ -1125,6 +1137,6 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
-  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, bossPhase, rank, standings, setPhase, monsterView, botPlace,
+  packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, endEarly, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

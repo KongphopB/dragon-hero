@@ -825,6 +825,28 @@ function questBalanceTest() {
       JSON.stringify(G.mistakeQNums([{ n: 4, codes: ["X"] }], "X")) === "[4]",
       "mistakes list the question numbers they happened in, once each");
   }
+  // --- teacher ends the class game early (owner 2026-12-09)
+  {
+    const r = mkRoom(2, { days: ["d_guild_storehouse"], opts: { cards: true, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const [p0, p1] = [...r.players.values()];
+    G.answer(r, p0, { qn: r.game.qNum, place: G.botPlace(r.game.q, 1) });
+    G.answer(r, p1, { qn: r.game.qNum, place: G.botPlace(r.game.q, 1) });
+    r.game.botTimers.forEach(clearTimeout); r.game.botTimers = [];
+    G.next(r);                                   // reveal question 1
+    toQuestion(r);                               // question 2 open, only p0 sends
+    G.answer(r, p0, { qn: r.game.qNum, place: G.botPlace(r.game.q, 1) });
+    G.endEarly(r);
+    ok(r.phase === "FINAL" && r.game.result === "stopped" && p0.answered === 1 && p0.log.length === 1 && p0.rank > 0 && p1.rank > 0,
+      "end game early: straight to FINAL, the open question counts for no one, everyone ranked");
+    const pv = G.playerView(r, p0);
+    ok(pv.result === "stopped" && pv.me && pv.me.questions && pv.me.questions.length === 1, "end game early: phones get the end screen with the questions played");
+    G.next(r);
+    ok(r.phase === "SUMMARY", "end game early: next goes on to the summary");
+    G.endEarly(r);
+    ok(r.phase === "SUMMARY", "end game on the summary does nothing");
+    G.stop(r);
+  }
   // --- accuracy (owner 2026-12-09): a question you were here for but skipped counts as 0%
   {
     const r = mkRoom(2, { days: ["d_guild_storehouse"], opts: { cards: false, hideWrong: true, autoNext: false } });

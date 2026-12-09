@@ -316,6 +316,7 @@
       '<div class="rpg-card pg-final' + (place && place <= 3 ? " rank-frame-" + place : "") + '">' +
         '<div class="pg-final-top">' + (v.self
           ? (v.myResult === "win" ? "🎉 คุณปราบมังกรสำเร็จ!" : (v.myResult === "lose" ? "🐉 มังกรของคุณยังไม่ล้ม ครั้งหน้าเอาใหม่!" : "⏹ ครูจบเกมก่อนคุณเล่นจบ"))
+          : v.result === "stopped" ? "⏹ ครูจบเกมแล้ว ขอบคุณที่ร่วมผจญภัย!"
           : v.result === "days" ? "🌙 จบ " + (v.day ? v.day.of : "") + " วันของเควสแล้ว!"
           : (v.result === "win" ? "🎉 ห้องเราปราบมังกรสำเร็จ!" : "🐉 มังกรยังไม่ล้ม ครั้งหน้าเอาใหม่!")) + '</div>' +
         hero({ large: true }) +

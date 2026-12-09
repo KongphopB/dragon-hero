@@ -31,6 +31,10 @@
 .hg-qcount b { color: #7dd3fc; font-size: 1.1rem; }
 .hg-next { padding: 10px 18px; font-size: 1rem; white-space: nowrap; }
 .hg-next[hidden], .hg-sec[hidden] { display: none; }
+/* Teacher's "end game" button during a class game (owner 2026-12-09) */
+.hg-end { font-size: 0.85rem; font-weight: 800; padding: 6px 10px; white-space: nowrap; color: #fecaca; border-color: rgba(248, 113, 113, 0.55); }
+.hg-end:hover { background: rgba(127, 29, 29, 0.85); }
+.hg-end[hidden] { display: none; }
 .hg-sec { white-space: nowrap; }
 
 /* ---------- caption strip (story beats, battle result) ---------- */

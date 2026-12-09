@@ -342,6 +342,7 @@ function handle(sock, text) {
     else if (m.t === "host:start") room.start();
     else if (m.t === "host:lobby") room.backToLobby();
     else if (m.t === "host:next" && room.game) game.next(room);
+    else if (m.t === "host:end" && room.game) game.endEarly(room);
     else if (m.t === "host:botspeed") room.botSpeed = Math.max(0.05, Math.min(1, Number(m.speed) || 1));
     else if (m.t === "host:settings") {
       // the question pack is fixed when the room is made (a teacher pack travels with host:create)
