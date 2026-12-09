@@ -130,6 +130,7 @@ function chargeTarget(g) { return Math.round(g.monster.baseDmg * g.n * 0.5); }
 function useCard(room, p, msg) {
   const t = turnOf(room, p);
   if (!t || msg.qn !== t.qn || t.answered || p.armed) return false;
+  if (!room.game.self && room.game.monster && room.game.monster.work) return false;   // quest days: cards only in fights
   const idx = Math.floor(Number(msg.idx));
   const cid = p.cards[idx];
   if (!cid || (msg.cid && msg.cid !== cid)) return false;
@@ -185,6 +186,7 @@ function wantsRetry(turn, p, res) {
   if (p.armed !== "second_chance" || p.scUsed || res.acc >= 0.999) return false;
   if (turn.timeTotal && turn.endsAt - Date.now() < 3000) return false;
   p.scUsed = true;
+  p.scFirst = res;          // the first try: pt and mastery count this one, not the card's retry
   p.retry = res.wrongItems.slice(0, 6);
   return true;
 }

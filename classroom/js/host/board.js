@@ -1,8 +1,9 @@
 // Teacher screen, damage rankings:
-//   BOARD   top 10 by total damage after each battle, with how many places each moved
+//   BOARD   top 5 by pt after each question (owner 2026-12-09: 5 rows, big enough to read), with how many places each moved
 //   FINAL   the podium: top 5 with gold / silver / bronze frames, then the full class list
 (function () {
   var DH = window.DH, K = DH.HostGame.kit;
+  var BOARD_TOP = 5;
 
   function move(r) {
     if (!r.move) return '<span class="hb-move">–</span>';
@@ -30,14 +31,14 @@
         ? (v.day ? 'หลังจบเควสวันที่ ' + v.day.no : 'หลังจบเควส')
         : 'หลังข้อ ' + v.qNum + '/' + v.qTotal;
       var indiv =
-        '<div class="hb-card">' +
+        '<div class="hb-card is-top">' +
           '<div class="hb-title">🏆 อันดับคะแนนสะสม (pt) <span>' + sub + '</span></div>' +
-          '<ol class="hb-list">' + v.board.map(function (r, i) {
+          '<ol class="hb-list">' + v.board.slice(0, BOARD_TOP).map(function (r, i) {
             return '<li class="hb-row' + (i < 3 ? " r" + (i + 1) : "") + '" style="animation-delay:' + (i * 0.06) + 's">' +
               '<span class="hb-rank">' + r.rank + '</span>' + head(r.look, r.job) +
               '<span class="hb-name">' + nameWithBadge(r, true) + '</span>' +
               '<span class="hb-track"><i style="width:' + Math.round(100 * r.score / top) + '%"></i></span>' +
-              '<span class="hb-score">' + r.score.toLocaleString() + ' pt' + (r.lastDmg ? '<small>+' + r.lastDmg.toLocaleString() + ' pt</small>' : '') + '</span>' +
+              '<span class="hb-score">' + r.score.toLocaleString() + ' pt' + (r.lastPt ? '<small>+' + r.lastPt.toLocaleString() + ' pt</small>' : '') + '</span>' +
               move(r) +
             '</li>';
           }).join("") + '</ol>' +

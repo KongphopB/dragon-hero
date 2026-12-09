@@ -109,10 +109,9 @@
 
   function partyHtml(party) {
     return (party || []).slice(0, 5).map(function (p, i) {
-      var st = (p.streak >= 2 && DH.Combat) ? ' ' + DH.Combat.streakBadge(p.streak) : '';
       return '<div class="actor-unit hg-hero" data-i="' + i + '" data-id="' + esc(p.id || "") + '">' +
         DH.Avatar.render(p.look, p.job, { streak: p.streak || 0, streakBroken: !!p.streakBroken }) +
-        '<div class="actor-tag">' + esc(p.name) + st + '</div></div>';
+        '<div class="actor-tag">' + esc(p.name) + '</div></div>';
     }).join("");
   }
 

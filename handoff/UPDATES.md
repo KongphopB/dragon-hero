@@ -14,6 +14,58 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T69 — Student-test feedback: damage sign, board angle labels, phone screens — DONE — 2026-12-09
+- Changed: `classroom/js/host/battle.js`, `classroom/css/host-game.css`, `js/ui/screens/battle.js`, `css/scenes.css`, `js/ui/fbd-board.js`, `classroom/js/play/{game,scene}.js`, `classroom/css/play-game.css`, `server/{game,selfpaced,tactics}.js`, `tests/lab.test.js`, `server/test.js`, HTML stamps (`python tools/stamp.py`), `handoff/{TASKS,UPDATES}.md`
+- Per item:
+  - **A (Damage sign on hits):** Teacher battle (`host/battle.js`, `host-game.css`) shows red/white `−N` over the monster (and `☄️ −N` for meteor) only when `!v.noHp`, keeping the total `-N` pop; each hero gets small green/gold `+N pt` (`.is-pt`, plus partial/crit note when applicable) on both normal and `noHp`/work rounds. Phone battle (`play/scene.js`) mirrors the same rule (no monster number in `noHp`, `−N` in normal HP mode, `+N pt` over hero). Single-player (`js/ui/screens/battle.js`, `css/scenes.css`) shows red/white `−N` over the monster and removes the old `+dmg ⚔️` pop over the hero.
+  - **B (Board angle θ labels):** Added `angleMarksFor(q)` and `angleMarksSvg(q)` in `js/ui/fbd-board.js` drawing dashed reference lines, arcs, and θ boxes at full brightness (even under `opts.freeBody`) for angled `q.rp` ropes and `q.fa` given forces only (skipping straight 0°/90°/180°/270°, slope-parallel, and student-drawn forces). Reference axis follows `q.t` (vertical `กับแนวดิ่ง` → 90°, slope `กับผิวลาด/เหนือผิวลาด/กับผิวทางลาด` → slope line, else horizontal). All 22 angled bank questions + parked + quest overrides match `q.t` with 0 mismatches and 0 overlaps.
+  - **C1 (p1 top bar):** Removed quest day/scene chip (`วันที่ n`) and emoji from `.pg-score` → plain `0 pt`; rank `#5/7` kept.
+  - **C2 (p1/p5 work banner):** Confirmed `play/scene.js` already omits work bar & `แต้มงาน x / y` when `m.work`, keeping only the quest name.
+  - **C3 (p1/p2/p5 cards):** Removed `ฉาก a/b` from `DAY_START` and `questHead`, and removed the `.pg-sub` question-count lines in `questEncounter` (both work and fight scenes).
+  - **C4 (p3 work question):** Confirmed work-bar row hidden via `monsterMini()`; enlarged countdown timer row `.pg-matk` with prominent seconds pill `#pgTsec` and thicker track; hid tactics UI (`intentBar`, `ultBar`, `hand`, `boardOpts`, `revealLog`) in work scenes and blocked `T.useCard` on work scenes in `server/tactics.js`.
+  - **C5 (p4 scene-done):** Removed `· ฉาก a/b` from `SCENE_DONE` and changed `rankCard()` to `คะแนนของคุณ <N> pt` (no emoji).
+  - **C6 (p6 waiting after send):** Replaced `✅` on the waiting/locked-board card with CSS-animated turning hourglass `⌛` (`.pg-hourglass`, respects `prefers-reduced-motion`) and `ส่งแล้ว รอครูเฉลย`.
+  - **C7 (p7 phone summary + server):** Plain `<N> pt` with label `คะแนนรวม` (no emoji) on `FINAL` and `DONE`. Stored `qNum`/`place`/`full` in `p.log` (`server/game.js` & `server/selfpaced.js`) and sent per-player `v.me.questions` (`{ n, qid, t, key, q, stage, place, codes, acc, ok, full }`) ONLY on `FINAL`/`SUMMARY` (never other students' answers, never before end). Added `phoneQuestionsHtml` below `.pg-mistakes` listing `ข้อ 1 … ข้อ N`, question text, compact readOnly `FBD.mount` with **เฉลย / คำตอบของฉัน** toggle, mistake labels + tips / `✅ ถูกครบ` / `ไม่ได้ส่งคำตอบ`.
+- Tests: `python tools/stamp.py` → `all stamps up to date`; `npm test` → `all passed` ×3 (added T69 tests in `tests/lab.test.js` & `server/test.js`, updated T55 meteor sign & T67 hourglass checks).
+- Checked: Node parity check across all 56 bank + parked + quest-override questions for Part B (0 mismatches, 0 overlaps); n/a browser (AGENTS.md rule).
+- Decisions: drew `fa` angle arcs along the visible `(a + 180)°` ray where `appliedArrows()` draws the red `F` arrow so student arrows don't cover the angle mark; also kept `selfpaced.js` logging `place`/`q` so self-paced end screens work with C7 too.
+- Questions for lead: none (stopping at **STOP** for owner playtest).
+- Commit: not committed (`git status` dirty with lead's uncommitted work).
+
+---
+
+### T68 — Story check: quest question texts match quest narratives — DONE — 2026-12-09
+- Changed: `js/data/quest-days.js`, HTML stamps (`python tools/stamp.py`), `handoff/{TASKS,UPDATES}.md`
+- Per-quest changes (`old → new`):
+  - `d_veg_cart`: `s1_cart_dirt_push.win` (`ถึงยุ้งฉางของลุงแพะ` → `พ้นถนนดินเข้าใกล้เขตเมือง` to match Scene 3 town entrance).
+  - `d_shop_sign`, `d_slime_swarm`, `d_guild_storehouse`, `d_supply_sled`: checked lead edits & bank lines; coherent as-is.
+  - `d_boss_slime`: Scene 3 `line` (+ `พ่นก้อนเมือกใส่ทุกคน`), `s1_hang_pull_left.t` (`มือ` → `ราชาสไลม์แขวน... แล้วดึงรั้ง...`).
+  - `d_squirrel_lift`: `s2_crate_2rope_45.lose` (removed goblin laughing → `ชาวบ้านกระรอกยังลงมาไม่ได้`); `s2_cage_2rope_60_30.t` (`อยู่กลางป่า` → `อยู่ข้างลิฟต์ของหมู่บ้านกระรอก`).
+  - `d_stolen_goods`: `s2_sack_branch` `win`/`lose` (removed goblin combat → work unhook); `s2_chest_push_const` `t`/`win`/`lose` (guild chest pulled by goblin → Cheche's chest behind bushes); Scene 3 `line` + `s2_cart_ramp_oil_rope.t` (`รถเข็นของชาวบ้าน` → `รถเข็นเสบียงของเชเช` on return trip).
+  - `d_goblin_scout`: Scene 2 `line` (+ boulder trap setup); `s2_flat_angled_pull` `t`/`win`/`lose` & `s2_inc_30_smooth_rope` `t`/`win` (named `ก๊อบลินสอดแนม` + `หีบสมบัติที่ขโมยมา`).
+  - `d_boss_goblin`: Scene 1 `line` (+ spiked ball); `s2_inc_45_rope_15` `t`/`win` (`ก๊อบลิน`/`ค่าย` → `ราชาก๊อบลิน`); Scene 2 `line` (`หน้ารัง` → `ด้านในรัง`); `s2_inc_30_smooth_rope` `t`/`win` (named `ราชาก๊อบลิน`).
+  - `d_silver_trail`: `s3_trunk_rough_rest.win` (`รุ่นพี่` → `ปาร์ตี้ดาบเงิน`), `s3_lantern_hang.win` (`รุ่นหลัง` → `คนที่ตามมา`).
+  - `d_snow_wolves`: `open` (added ice-lake supply sled); `s3_block_ice_slide_down.win` (`มองทะลุกลลวง` → `อ่านแรงขาด!`); `s3_sled_wolf_push_ice` `win`/`lose` (drove off alpha wolf, no `อย่างสนุก`).
+  - `d_ice_balls`: `s3_ws_30_vert`, `s3_ws_30_perp`, `s3_ws_37_sw` `t`/`win`/`lose` (removed live Fenrir attacks → post-Fenrir path-clearing work with `นักเวทดาบเงิน`).
+  - `d_boss_fenrir`: Scene 2 `line` (reordered teammate injury + Fenrir snow assault).
+  - `d_mountain_lanterns`: `s3_lantern_hang.lose` (`ทางข้างหน้ามืดสนิท` → `จุดพักมืดสนิท`).
+  - `d_mine_cart`: `s4_dec_cart_push_down_30` `win`/`lose` (no fort-gate crash → `ดันรถเหมืองขนอาวุธตกรางพังขวางทางได้สำเร็จ`); `s4_dec_beam_steel_pull_53` `t`/`win`/`lose` (`ในป้อมออร์ค`/`ประตู` → `ข้างรางรถเหมือง`).
+  - `d_fort_traps`: `s4_dec_spiked_wall_45.win` (loud crash → quiet stealth release `ปลดสลักรั้งลูกตุ้มหนามลงวางนิ่งอย่างปลอดภัย ไม่ส่งเสียงดัง`).
+  - `d_orc_guard`: `s4_dec_pull_37.t` (named `ทหารยามออร์ค`); `s4_dec_rope_60_30.win` (`หอคอยออร์ค` → `ทหารยามออร์ค`).
+  - `d_siege_yard`: `s4_b2_spheres`, `s4_b3_cyl_rope`, `s4_b3_cyl_box` `t`/`win`/`lose` (removed `จอมทัพออร์ค`, bridge explosions, and live combat → stealth sabotage work).
+  - `d_boss_orc`: Scene 1 `line` (+ ramming logs); `s4_b3_cyl_rope.win` (hit `จอมทัพออร์คเอง`); `s4_b3_cyl_box` `t`/`win` (bridge explosion → `เตรียมจุดระเบิดใส่คุณกลางลานศึก!` / `กระแทกใส่จอมทัพออร์คเต็มแรง`); `s4_dec_rope_60_30` `t`/`win` (named `จอมทัพออร์ค`).
+  - `d_open_path`: `s5_boss_inc_pull_53_f.lose` (removed dragon roar); Scene 2 `line` + `s5_lava_rock_push_up.win` (`อุดปากปล่อง` → `พ้นทางลงรัง`).
+  - `d_hoard`: `s5_dec_crystal_obsidian_53.win` (`เตรียมเอาไปหลอม` → `จึงดักเก็บไว้ทันก่อนร่วงลงลาวา`).
+  - `d_egg_carrier`: fixed timeline before mother dragon wakes (`win`/`fail`, Scene 1 `line`, `s5_egg_cage_2chain_60` `win`/`lose`, `s5_boss_dec_rope_vert` `win`/`lose` using `ลูกน้องออร์ค` instead of `หางมังกร`, Scene 2 `line`, `s5_egg_obsidian_push_horiz.lose` removing `แม่มังกรพ่นไฟ`).
+  - `d_boss_dragon`: Scene 1 `line` (+ `หินลาวายักษ์`); `s5_boss_eq_incline_push.t` (`หินออบซิเดียน` → `ผลึกหินออบซิเดียนก้อนใหญ่` to match `ob=crystal_shard`); `s5_boss_eq_pull_30.lose` (`ลวกขนหางไหม้เกรียม` → `โดนเปลวไฟมังกรเฉี่ยวเข้าเต็มๆ ร้อนแทบไหม้`).
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js`, `tests/mastery.test.js`); `stamp.py`: `stamped js/data/quest-days.js?v=ba5c39cf` (0 warnings).
+- Checked: `node tools/quest-story.js` full dump + script verifying all 24 quests / 51 overrides preserve physics numbers, angles, directions, `crewFor` push/pull verbs, valid keys, and no English leftovers (`Issues found: 0`); n/a browser (AGENTS.md rule).
+- Decisions: kept every board `[ob=...]` aligned with text without altering `ob`/`q`/scene order or bank `js/data/questions.js`; noted stage-level `ob` stand-ins (`boulder`/`iron_ball`/`wooden_beam`) stay untouched per rule.
+- Questions for lead: none (stopping at **STOP** for lead check & owner review).
+- Commit: not committed (`git status` dirty with lead's uncommitted work including `js/data/quest-days.js`).
+
+---
+
 ### T67 — Teacher screen round 2 (no-HP mode, question on reveal, partial pt, answer once, streak on leaderboard, solo home button) — DONE — 2026-12-09
 - Changed: `server/{rooms,game,tactics,test}.js`, `classroom/js/{setup,lobby}.js`, `classroom/js/host/{game,question,story,battle,board}.js`, `classroom/js/play/{game,scene}.js`, `classroom/css/{host-game,play-game}.css`, `js/ui/{creator,screens/lobby,screens/common}.js`, `tests/lab.test.js`, HTML stamps (`classroom/{host,play}.html`, `index.html`, `preview.html`), `handoff/{TASKS,UPDATES}.md`
 - Items 1–6:

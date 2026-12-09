@@ -775,10 +775,67 @@ function questBalanceTest() {
     const d0 = g.answers.get(p0.id).dmg, d1 = g.answers.get(p1.id).dmg, d2 = g.answers.get(p2.id).dmg;
     const partAcc = g.answers.get(p1.id).res.acc;
     ok(d0 === m.baseDmg && d1 === Math.round(m.baseDmg * partAcc) && d1 > 0 && d1 < d0 && d2 === 0 && !p2.workRetry && !g.answers.get(p0.id).crit,
-      "T67 work pt: full=" + d0 + ", partial(" + Math.round(partAcc * 100) + "%)=" + d1 + ", zero=" + d2 + ", no retry (cards " + cards + ")");
+      "T67 work done: full=" + d0 + ", partial(" + Math.round(partAcc * 100) + "%)=" + d1 + ", zero=" + d2 + ", no retry (cards " + cards + ")");
     ok(g.battle.total === d0 + d1 + d2, "the work bar moves by total work pt");
     G.stop(r);
   });
+
+  // --- pt (owner 2026-12-09): the leaderboard uses one rule for every job/card/ultimate, in fights and work scenes;
+  //     faster = more pt; damage to the monster is a separate number
+  {
+    const C = require("./shared").DH.Combat;
+    const r = mkRoom(2, { days: ["d_slime_swarm"], opts: { cards: true, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const g = r.game, [pw, pa] = [...r.players.values()];   // warrior, archer
+    ok(!g.monster.work && pw.job === "warrior" && pa.job === "archer", "pt test: a fight scene, warrior vs archer");
+    pw.ultArmed = true; pw.ult = 0;                            // the warrior's x3 ultimate
+    const full = G.botPlace(g.q, 1);
+    G.answer(r, pw, { qn: g.qNum, place: full });
+    G.answer(r, pa, { qn: g.qNum, place: full });
+    g.botTimers.forEach(clearTimeout); g.botTimers = [];
+    g.answers.get(pw.id).remRatio = 0.5; g.answers.get(pa.id).remRatio = 0.5;
+    G.next(r);                                                 // -> REVEAL
+    const aw = g.answers.get(pw.id), aa = g.answers.get(pa.id);
+    ok(aw.pt === aa.pt && aw.pt === C.points(1, 0.5, 1) && aw.dmg > aa.dmg && pw.score === aw.pt && pw.lastPt === aw.pt,
+      "pt: warrior with ultimate and archer, both right at the same time, get the same pt (" + aw.pt + ") but different damage (" + aw.dmg + " vs " + aa.dmg + ")");
+    G.stop(r);
+  }
+  {
+    const r = mkRoom(2, { days: ["d_shop_sign"], opts: { cards: false, hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const g = r.game, [p0, p1] = [...r.players.values()];
+    const full = G.botPlace(g.q, 1);
+    G.answer(r, p0, { qn: g.qNum, place: full });
+    G.answer(r, p1, { qn: g.qNum, place: full });
+    g.botTimers.forEach(clearTimeout); g.botTimers = [];
+    g.answers.get(p0.id).remRatio = 0.9; g.answers.get(p1.id).remRatio = 0.1;
+    G.next(r);
+    const a0 = g.answers.get(p0.id), a1 = g.answers.get(p1.id);
+    ok(g.monster.work && a0.pt > a1.pt && a1.pt > 100 && a0.pt > 140 && a0.dmg === a1.dmg,
+      "pt: work scene, faster right answer gets more pt (" + a0.pt + " vs " + a1.pt + "), not capped at 100; work done stays equal");
+    const v = G.playerView(r, p0);
+    ok(v.mine && v.mine.pt === a0.pt, "the phone's reveal shows its own pt");
+    G.stop(r);
+  }
+
+  // --- quest wording (owner 2026-12-09): a quest may retell a shared question to fit its story; physics untouched
+  {
+    const quests = require("./shared").DH.QUEST_DAYS.quests;
+    const badKeys = [];
+    quests.forEach((Q) => Q.scenes.forEach((sc) => Object.keys(sc.text || {}).forEach((qid) => {
+      const o = sc.text[qid];
+      if (sc.q.indexOf(qid) < 0) badKeys.push(Q.id + ":" + qid + " not in scene");
+      if (typeof o !== "string" && Object.keys(o).some((k) => ["t", "win", "lose"].indexOf(k) < 0)) badKeys.push(Q.id + ":" + qid + " bad field");
+    })));
+    ok(!badKeys.length, "quest text overrides name a question of their own scene and only t/win/lose " + (badKeys.join(", ") || ""));
+    const r = mkRoom(2, { days: ["d_guild_storehouse"], opts: { hideWrong: true, autoNext: false } });
+    G.start(r); toQuestion(r);
+    const base = require("./shared").DH.QUESTIONS.find((q) => q.id === r.game.q.id);
+    ok(r.game.q.id === "s2_chest_push_const" && /โกดัง/.test(r.game.q.t) && !/ก๊อบลิน/.test(r.game.q.t + r.game.q.win + r.game.q.lose) &&
+      /ก๊อบลิน/.test(base.t) && r.game.q.why === base.why && JSON.stringify(r.game.q.ans || null) === JSON.stringify(base.ans || null),
+      "guild storehouse serves its own wording (no goblin), same key as the bank question, bank text untouched");
+    G.stop(r);
+  }
 
   // --- T67 item 3: 1 of 3 forces right (acc = 1/3 < 0.5) gets pt > 0 and < full pt; 0 forces right -> 0 pt
   {
@@ -837,6 +894,56 @@ function questBalanceTest() {
     ok(sawBoardStreak && sawBoardBroken,
       "T67 streak on leaderboard: BOARD rows include streak >= 2 and streakBroken >= 3");
     G.stop(rNoHp);
+  }
+
+  // --- T69 C4 & C7: work scenes reject cards; phone FINAL view lists every question in order with only that student's own place (skipped -> place: null)
+  {
+    const rSum = mkRoom(2, { days: ["d_guild_storehouse"], opts: { cards: true, hideWrong: true, autoNext: false } });
+    G.start(rSum);
+    const [sp0, sp1] = [...rSum.players.values()];
+    const p0Places = [];
+    const p1Places = [];
+    let leakedEarly = false, cardBlockedOnWork = false, qSeen = 0;
+    for (let safety = 0; rSum.phase !== "FINAL" && safety < 80; safety++) {
+      const g = rSum.game;
+      const pv0 = G.playerView(rSum, sp0);
+      if (pv0.me && pv0.me.questions) leakedEarly = true;
+      if (rSum.phase === "QUESTION") {
+        qSeen++;
+        g.botTimers.forEach(clearTimeout); g.botTimers = [];
+        if (qSeen === 1 && g.monster && g.monster.work) {
+          cardBlockedOnWork = !T.useCard(rSum, sp0, { qn: g.qNum, idx: 0 });
+        }
+        const pl0 = G.botPlace(g.q, 1);
+        const pl1 = { all: { W: 90 } }; // distinctive wrong answer for player 1
+        p0Places.push(pl0);
+        G.answer(rSum, sp0, { qn: g.qNum, place: pl0 });
+        if (qSeen !== 2) {
+          p1Places.push(pl1);
+          G.answer(rSum, sp1, { qn: g.qNum, place: pl1 });
+        } else {
+          p1Places.push(null); // player 1 skips question 2
+        }
+      }
+      G.next(rSum);
+    }
+    const end0 = G.playerView(rSum, sp0);
+    const end1 = G.playerView(rSum, sp1);
+    const qs0 = (end0.me && end0.me.questions) || [];
+    const qs1 = (end1.me && end1.me.questions) || [];
+    ok(cardBlockedOnWork, "T69 C4: cards cannot be played on work scenes");
+    ok(!leakedEarly && rSum.phase === "FINAL" && qs0.length === 3 && qs1.length === 3,
+      "T69 C7: player end view lists all 3 questions only at FINAL/SUMMARY (never earlier)");
+    ok(qs0.map((x) => x.n).join(",") === "1,2,3" &&
+       qs0.every((x, i) => x.qid && x.t && x.key && JSON.stringify(x.place) === JSON.stringify(p0Places[i]) && x.ok === true) &&
+       /โกดัง/.test(qs0[0].t) && !/ก๊อบลิน/.test(qs0[0].t),
+      "T69 C7: end view preserves question order, quest wording, key, and only that player's own place");
+    ok(qs1[0].place && qs1[0].place.all && qs1[0].place.all.W === 90 &&
+       qs1[1].place === null && qs1[1].ok === false &&
+       qs1[2].place && qs1[2].place.all && qs1[2].place.all.W === 90 &&
+       JSON.stringify(qs1[0].place) !== JSON.stringify(qs0[0].place),
+      "T69 C7: skipped question gets place=null and phones never receive another student's answers");
+    G.stop(rSum);
   }
 
   // --- scene backgrounds: a quest's own place once its picture exists, else its stand-in, else the zone

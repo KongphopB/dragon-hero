@@ -59,6 +59,17 @@ window.DH.ULTIMATES = {
 window.DH.Combat = {
   CRIT_MULT: 1.3,
   CRIT_REM_MIN: 0.6,
+  // Leaderboard pt (owner 2026-12-09): the same rule for every job, card and ultimate, in fight AND work scenes.
+  // 100 pt for a fully right answer, +up to 50% for time left, x streak (max 180). Partial = acc share.
+  // Damage to the monster is a separate number (jobs/cards/crits change damage only).
+  PT_BASE: 100,
+  PT_SPEED: 0.5,
+  points: function (acc, remRatio, streak) {
+    acc = Number(acc) || 0;
+    if (!(acc > 0)) return 0;
+    var rem = Math.max(0, Math.min(1, Number(remRatio) || 0));
+    return Math.round(this.PT_BASE * Math.min(1, acc) * (1 + this.PT_SPEED * rem) * this.streakMult(streak));
+  },
   streakMult: function (s) {
     s = Number(s) || 0;
     return s >= 5 ? 1.2 : (s >= 3 ? 1.1 : (s >= 2 ? 1.05 : 1));

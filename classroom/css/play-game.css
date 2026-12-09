@@ -23,6 +23,21 @@
 .pg-hero { display: flex; justify-content: center; margin-top: 6px; }
 .pg-sent { border-color: var(--ok); }
 .pg-locked-board { width: 100%; margin-top: 8px; opacity: 0.88; pointer-events: none; }
+.pg-hourglass {
+  display: inline-block;
+  font-size: 2.6rem;
+  line-height: 1;
+  animation: pgHourglass 2.8s ease-in-out infinite;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.45));
+}
+@keyframes pgHourglass {
+  0%, 38%   { transform: rotate(0deg) scale(1); }
+  48%, 88%  { transform: rotate(180deg) scale(1.06); }
+  100%      { transform: rotate(360deg) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pg-hourglass { animation: none; }
+}
 
 /* question */
 .pg-timer { display: flex; align-items: center; gap: 8px; }
@@ -112,26 +127,34 @@
 .pg-pt-ev.is-sweep { border-color: #f97316; background: rgba(194, 65, 12, 0.28); color: #ffedd5; }
 .pg-pt-ev.is-knight { border-color: #60a5fa; background: rgba(37, 99, 235, 0.2); color: #dbeafe; }
 
-/* ---------- T31: Thin Phone Monster Attack Bar (zero extra height) ---------- */
+/* ---------- T31 / T69: Prominent Phone Countdown Timer Bar ---------- */
 .pg-matk {
-  display: flex; flex-direction: column; gap: 2px;
-  padding: 3px 8px; border-radius: 9px;
-  background: rgba(15, 23, 42, 0.92); border: 1.5px solid #475569;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px 12px; border-radius: 12px;
+  background: linear-gradient(180deg, #1e293b, #0f172a); border: 2px solid #475569;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
 }
 .pg-matk.is-sweep {
   border-color: #f97316;
   background: linear-gradient(90deg, rgba(153, 27, 27, 0.45), rgba(15, 23, 42, 0.94));
 }
-.pg-matk.is-danger { border-color: #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.55); }
-.pg-matk-top { display: flex; align-items: center; gap: 6px; font-size: 0.74rem; line-height: 1.1; }
+.pg-matk.is-danger { border-color: #ef4444; box-shadow: 0 0 16px rgba(239, 68, 68, 0.65); }
+.pg-matk-top { display: flex; align-items: center; gap: 8px; font-size: 0.92rem; line-height: 1.15; }
 .pg-matk-top > b:first-child { flex: 1; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-matk.is-sweep .pg-matk-top > b:first-child { color: #fed7aa; }
 .pg-matk.is-danger .pg-matk-top > b:first-child { color: #fca5a5; }
-.pg-matk-top > span { color: #7dd3fc; font-weight: 800; white-space: nowrap; }
-.pg-matk-top > b:last-child { min-width: 36px; text-align: right; color: #f8fafc; white-space: nowrap; }
-.pg-matk.is-danger .pg-matk-top > b:last-child { color: #fca5a5; }
+.pg-matk-top > span { color: #7dd3fc; font-weight: 800; font-size: 0.84rem; white-space: nowrap; }
+.pg-matk-top > b:last-child {
+  min-width: 64px; text-align: center; white-space: nowrap;
+  font-size: 1.25rem; font-weight: 900; line-height: 1.1;
+  padding: 3px 10px; border-radius: 999px;
+  color: #fef08a; background: rgba(251, 191, 36, 0.16); border: 1.5px solid #fbbf24;
+}
+.pg-matk.is-danger .pg-matk-top > b:last-child {
+  color: #fff; background: rgba(239, 68, 68, 0.85); border-color: #fca5a5;
+}
 .pg-matk-track {
-  position: relative; height: 7px; border-radius: 99px; overflow: hidden;
+  position: relative; height: 11px; border-radius: 99px; overflow: hidden;
   background: linear-gradient(90deg, rgba(56, 189, 248, 0.25), rgba(34, 197, 94, 0.4));
 }
 .pg-matk-track i {
@@ -141,6 +164,29 @@
 }
 .pg-matk.is-sweep .pg-matk-track i { background: linear-gradient(90deg, #dc2626, #ef4444, #f97316); }
 .pg-matk.is-danger .pg-matk-track i { background: linear-gradient(90deg, #ef4444, #dc2626, #fde047); }
+
+/* ---------- T69: Per-question review list on phone end summary ---------- */
+.pg-qrev h3 { margin: 0 0 10px; color: var(--gold); font-size: 1rem; }
+.pg-qrev-item {
+  background: var(--panel2); border: 1px solid #334155; border-radius: 12px;
+  padding: 10px 12px; margin-bottom: 10px;
+}
+.pg-qrev-item:last-child { margin-bottom: 0; }
+.pg-qrev-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.pg-qrev-num { font-weight: 900; color: #fde68a; font-size: 0.92rem; }
+.pg-qrev-pill { font-size: 0.76rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid #475569; }
+.pg-qrev-pill.is-ok { color: #86efac; border-color: #22c55e; background: rgba(34, 197, 94, 0.14); }
+.pg-qrev-pill.is-part { color: #fde047; border-color: #eab308; background: rgba(234, 179, 8, 0.14); }
+.pg-qrev-pill.is-bad { color: #fca5a5; border-color: #ef4444; background: rgba(239, 68, 68, 0.14); }
+.pg-qrev-pill.is-skip { color: #cbd5e1; border-color: #64748b; background: rgba(100, 116, 139, 0.18); }
+.pg-qrev-text { margin: 0 0 8px; font-size: 0.88rem; line-height: 1.45; color: #e2e8f0; font-weight: 600; }
+.pg-qrev-board { max-width: 340px; margin: 0 auto 8px; }
+.pg-qrev-st { font-size: 0.86rem; font-weight: 800; padding: 6px 10px; border-radius: 8px; }
+.pg-qrev-st.is-ok { color: #86efac; background: rgba(34, 197, 94, 0.12); }
+.pg-qrev-st.is-part { color: #fde047; background: rgba(234, 179, 8, 0.12); }
+.pg-qrev-st.is-bad { color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+.pg-qrev-st.is-skip { color: #cbd5e1; background: rgba(100, 116, 139, 0.16); }
+.pg-qrev-mis { margin-top: 6px; margin-bottom: 0; }
 
 /* ---------- T61: Phone quest-day cards ---------- */
 .pg-cap.pg-day.is-morning {

@@ -97,7 +97,7 @@ function newGame(room) {
   const per = steps ? steps.map((st) => st.qids.length) : (LENGTHS[s.length] || DH.STAGES.map((st) => st.count));
   const players = [...room.players.values()].filter((p) => p.ready);
   players.forEach((p) => {
-    p.score = 0; p.streak = 0; p.lastStreakBroken = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
+    p.score = 0; p.streak = 0; p.lastStreakBroken = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0; p.lastPt = 0;
     if (s.opts.cards) T.setupPlayer(p);
   });
   return {
@@ -245,12 +245,23 @@ function encounter(room) {
   setPhase(room, "ENCOUNTER");
 }
 
+// A quest's own wording of a shared question: only the story fields, never the physics.
+function pickText(o) {
+  const out = {};
+  ["t", "win", "lose"].forEach((k) => { if (typeof o[k] === "string" && o[k]) out[k] = o[k]; });
+  return out;
+}
+
 function startQuestion(room) {
   const g = room.game;
   if (g.quest) {
     // quest days: the scene's own questions, in the author's order
-    const qid = g.steps[g.stepIdx].qids[g.qInStage];
-    g.q = DH.QUESTIONS.filter((q) => q.id === qid)[0];
+    const step = g.steps[g.stepIdx];
+    const qid = step.qids[g.qInStage];
+    const base = DH.QUESTIONS.filter((q) => q.id === qid)[0];
+    // a quest may retell a shared question to fit its own story (same physics, only the wording)
+    const own = step.texts && step.texts[qid];
+    g.q = base && own ? Object.assign({}, base, typeof own === "string" ? { t: own } : pickText(own)) : base;
     g.focus = null;
   } else {
     const st = DH.STAGES[g.stageIdx];
@@ -306,8 +317,9 @@ function answer(room, p, msg) {
   const meta = cleanMeta(msg);
   g.answers.set(p.id, {
     place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs,
-    tries: 0, first: null, firstPlace: null
+    tries: 0, first: p.scFirst || null, firstPlace: null
   });
+  p.scFirst = null;
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
   // Everyone who is here has answered: no need to wait for the clock.
@@ -458,6 +470,7 @@ function reveal(room) {
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
     p.lastDmg = 0;
+    p.lastPt = 0;
     p.lastRes = null;
     p.lastStreakBroken = 0;
     if (!a) {
@@ -479,16 +492,19 @@ function reveal(room) {
     if (!a) {
       if (p.bot || p.sock) {
         p.log = p.log || [];
-        p.log.push({ n: p.log.length + 1, qid: g.q.id, stage: m.stage, topic: g.q.topic || "general", codes: [], acc: 0, ok: false, crit: false, ms: (g.timeTotal || 0) * 1000, firstMs: null, edits: 0 });
+        p.log.push({ n: p.log.length + 1, qNum: g.qNum, qid: g.q.id, stage: m.stage, topic: g.q.topic || "general", codes: [], acc: 0, ok: false, full: false, crit: false, ms: (g.timeTotal || 0) * 1000, firstMs: null, edits: 0, place: null });
       }
       return;
     }
     const dmg = a.dmg;
     // mastery and class stats use the first try (a work scene may retry); damage uses the final answer
     const r0 = a.first || a.res;
+    // pt (the leaderboard) is the same rule for every job and card: first try, time left, streak (DH.Combat.points)
+    a.pt = DH.Combat.points(r0.acc, a.remRatio, p.streak);
     p.lastDmg = dmg;
+    p.lastPt = a.pt;
     p.lastRes = a;
-    p.score += dmg;
+    p.score += a.pt;
     p.answered++;
     p.accSum += r0.acc;
     if (r0.acc >= 0.999) { p.correct++; full++; } else if (r0.acc >= 0.5) part++; else wrong++;
@@ -506,17 +522,20 @@ function reveal(room) {
     p.log = p.log || [];
     p.log.push({
       n: p.log.length + 1,
+      qNum: g.qNum,
       qid: g.q.id,
       stage: m.stage,
       topic: g.q.topic || "general",
       codes: r0.codes.slice(),
       acc: r0.acc,
       ok: r0.acc >= 0.5,
+      full: r0.acc >= 0.999,
       tries: a.tries || 0,
       crit: !!a.crit,
       ms: Math.max(0, Math.round((a.secs || 0) * 1000)),
       firstMs: a.firstMs != null ? a.firstMs : null,
-      edits: a.edits || 0
+      edits: a.edits || 0,
+      place: clone(a.firstPlace || a.place || {})
     });
   });
   const n = g.answers.size;
@@ -564,7 +583,7 @@ function buildBattle(room, total, tac) {
   const card = (r, hit) => {
     return {
       id: r.p.id, name: hit || !hide ? r.p.name : "???", job: r.p.job, look: r.p.look,
-      hit, dmg: r.a.dmg || 0, crit: !!r.a.crit, streak: r.p.streak || 0, streakBroken: r.p.lastStreakBroken || 0,
+      hit, dmg: r.a.dmg || 0, pt: r.a.pt || 0, crit: !!r.a.crit, streak: r.p.streak || 0, streakBroken: r.p.lastStreakBroken || 0,
       secs: Math.round(r.a.secs * 10) / 10, acc: r.a.res.acc,
       card: r.p.tac ? r.p.tac.card : null, ult: r.p.tac ? r.p.tac.ult : null, meteor: r.a.meteor || 0
     };
@@ -578,7 +597,7 @@ function buildBattle(room, total, tac) {
     // a work target: the fastest full-marks answers do the job, one per spot the question's forces call for
     const spots = DH.QuestDays.crewFor(g.q);
     out.crew = fast.slice(0, spots.length).map((r, i) => Object.assign({
-      id: r.p.id, name: r.p.name, job: r.p.job, look: r.p.look, dmg: r.a.dmg || 0, secs: Math.round(r.a.secs * 10) / 10
+      id: r.p.id, name: r.p.name, job: r.p.job, look: r.p.look, dmg: r.a.dmg || 0, pt: r.a.pt || 0, secs: Math.round(r.a.secs * 10) / 10
     }, spots[i]));
   }
   return out;
@@ -860,7 +879,7 @@ function standings(room) {
 function leaderboard(room, n) {
   return standings(room).slice(0, n).map((p) => ({
     id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
-    lastDmg: p.lastDmg, correct: p.correct, answered: p.answered,
+    lastDmg: p.lastDmg, lastPt: p.lastPt || 0, correct: p.correct, answered: p.answered,
     streak: p.streak || 0,
     streakBroken: (p.lastStreakBroken || 0) >= 3 ? p.lastStreakBroken : 0
   }));
@@ -977,7 +996,7 @@ function playerView(room, p) {
     const a = g.answers.get(p.id);
     v.q = g.q;
     v.mine = a ? {
-      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0,
+      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0, pt: a.pt || 0,
       crit: !!a.crit, secs: Math.round(a.secs * 10) / 10, tries: a.tries || 0
     } : null;
     v.classAcc = g.reveal.avgAcc;
@@ -999,6 +1018,7 @@ function playerView(room, p) {
   if (g.quest) { v.day = dayView(room); if (ph === "SCENE_DONE") v.sceneResult = g.sceneResult; }
   if (ph === "BATTLE" || ph === "BOARD") {
     v.lastDmg = p.lastDmg || 0;
+    v.lastPt = p.lastPt || 0;
     v.inBattle = ph === "BATTLE" && g.battle.attackers.some((x) => x.id === p.id);
     v.move = p.prevRank ? p.prevRank - p.rank : 0;
   }
@@ -1015,6 +1035,44 @@ function playerView(room, p) {
         label: (DH.MISTAKE_META[c] || {}).label || c, tip: (DH.MISTAKE_META[c] || {}).tip || "", count: p.mistakes[c]
       }))
     };
+    if (ph === "FINAL" || ph === "SUMMARY") {
+      if (g.self) {
+        v.me.questions = pLog.map((e, i) => ({
+          n: e.qNum || (i + 1),
+          qid: e.qid,
+          t: (e.q && e.q.t) || "",
+          key: e.q ? clone(e.q.ex) : null,
+          q: e.q ? clone(e.q) : null,
+          stage: e.stage,
+          place: e.place ? clone(e.place) : null,
+          codes: (e.codes || []).slice(),
+          acc: e.acc || 0,
+          ok: !!e.ok,
+          full: e.acc >= 0.999
+        }));
+      } else {
+        const byQNum = new Map();
+        pLog.forEach((e) => { if (e.qNum != null && !byQNum.has(e.qNum)) byQNum.set(e.qNum, e); });
+        v.me.questions = (g.history || []).map((h, i) => {
+          const qn = h.qNum || (i + 1);
+          const e = byQNum.get(qn) || null;
+          const answered = !!(e && e.place);
+          return {
+            n: qn,
+            qid: h.id,
+            t: h.t,
+            key: h.q ? clone(h.q.ex) : null,
+            q: h.q ? clone(h.q) : null,
+            stage: h.stage,
+            place: answered ? clone(e.place) : null,
+            codes: e ? (e.codes || []).slice() : [],
+            acc: e ? (e.acc || 0) : 0,
+            ok: e ? !!e.ok : false,
+            full: e ? (e.acc >= 0.999) : false
+          };
+        });
+      }
+    }
   }
   return v;
 }

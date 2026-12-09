@@ -347,6 +347,9 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
         "T30: weaponTier levels up iron -> bronze -> silver -> gold -> fire at 0/2/3/4/5+");
       ok(C.isCrit(1, 0.6, true) && !C.isCrit(1, 0.599, true) && !C.isCrit(0.9, 0.9, true) && !C.isCrit(1, 0.95, false),
         "T30: isCrit requires acc=1, first 40% of time (rem>=0.6), and timed mode");
+      ok(C.points(1, 0, 1) === 100 && C.points(1, 1, 1) === 150 && C.points(1, 0.5, 1) === 125 && C.points(1, 1, 5) === 180 &&
+        C.points(0.5, 0, 0) === 50 && C.points(0, 1, 5) === 0 && C.points(1, 2, 1) === 150 && C.points(1, 0.9, 1) > C.points(1, 0.2, 1),
+        "pt: 100 right, +50% max for time left, x streak, partial = share, wrong = 0, faster = more");
 
       // Single-player timed crit vs slow vs untimed + streak crack
       G.getChar().timed = true;
@@ -1137,8 +1140,8 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     const ultFxFn = (battleJs.match(/function playUltFx[\s\S]*?\n  \}/) || [""])[0];
     const clearFn = (battleJs.match(/function clearFx[\s\S]*?\n  \}/) || [""])[0];
     const leaveFn = (battleJs.match(/leave:\s*function\s*\(\)\s*\{[\s\S]*?\n    \}/) || [""])[0];
-    ok(meteorFn.includes("monFx()") && meteorFn.includes("meteor-fx") && meteorFn.includes("el.remove()") && meteorFn.includes("☄️ +"),
-      "T55: playMeteor calls monFx(), pops '☄️ +<meteor>', and removes .meteor-fx on a timer");
+    ok(meteorFn.includes("monFx()") && meteorFn.includes("meteor-fx") && meteorFn.includes("el.remove()") && meteorFn.includes("☄️ −"),
+      "T55/T69: playMeteor calls monFx(), pops '☄️ −<meteor>', and removes .meteor-fx on a timer");
     ok(ultFxFn.includes("hg-ult-fx") && ultFxFn.includes('"warrior"') && ultFxFn.includes('"archer"')
       && ultFxFn.includes('"knight"') && ultFxFn.includes('"priest"') && ultFxFn.includes("el.remove()"),
       "T55: playUltFx handles warrior/archer/knight/priest battlefield FX and removes .hg-ult-fx on a timer");
@@ -1240,8 +1243,20 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(hostGameJs.includes("PROP_SPRITES[") && sceneJs.includes("PROP_SPRITES["), "teacher world and phone scene draw a work target from DH.PROP_SPRITES");
   const iStory = hostHtml.indexOf("js/host/story.js"), iDays = hostHtml.indexOf("js/host/days.js");
   ok(iDays > iStory && iStory > 0, "host.html loads host/days.js after host/story.js");
-  ok(playJs.includes("✅ ส่งแล้ว รอครูเฉลย") && playJs.includes("pgLockedBoard") && playJs.includes("readOnly: true"),
-    "T67: Kahoot sync phone locks the board after send and shows '✅ ส่งแล้ว รอครูเฉลย'");
+  ok(playJs.includes("ส่งแล้ว รอครูเฉลย") && playJs.includes("pg-hourglass") && playJs.includes("⌛") && !playJs.includes("✅ ส่งแล้ว") && playJs.includes("pgLockedBoard") && playJs.includes("readOnly: true"),
+    "T67/T69: Kahoot sync phone locks the board after send and shows animated hourglass ⌛ 'ส่งแล้ว รอครูเฉลย'");
+  ok(!playJs.includes("· ฉาก ") && !playJs.includes("pg-day-sc") && !playJs.includes("ทั้งห้องช่วยกันทำให้เสร็จ") && !playJs.includes("⭐ "),
+    "T69 C1/C3/C5/C7: phone omits scene-number clutter, work sub-lines, and score emojis");
+  ok(playJs.includes("คะแนนของคุณ ") && playJs.includes("phoneQuestionsHtml") && playJs.includes("ไม่ได้ส่งคำตอบ") && playJs.includes("pgSumBoard"),
+    "T69 C5/C7: phone uses 'คะแนนของคุณ ... pt' and renders per-question summary review with toggleable FBD boards");
+  ok(playJs.includes("var isWork = !!(v.monster && v.monster.work)") && playJs.includes("(v.tac && !isWork)"),
+    "T69 C4: phone hides tactics (ultimate/cards) during work scenes");
+  ok(battleJs.includes('if (mon && !v.noHp)') && battleJs.includes('"−" + a.dmg') && battleJs.includes('"☄️ −"') && battleJs.includes('"is-pt"'),
+    "T69 A: teacher battle shows −N on monster (omitted in noHp) and +N pt over each hero");
+  ok(!read("js/ui/screens/battle.js").includes("r2.dmg + ' ⚔️'") && read("js/ui/screens/battle.js").includes("−' : '−') + r2.dmg"),
+    "T69 A: single-player battle shows −N on monster without +damage over hero");
+  ok(sceneJs.includes("var bigPop = !v.noHp") && sceneJs.includes("−') + v.lastDmg"),
+    "T69 A: phone battle shows −N on monster only when HP mode is active and +N pt over hero");
   ok(read("js/ui/creator.js").includes("classroom/index.html") && read("js/ui/screens/lobby.js").includes("classroom/index.html") && read("js/ui/screens/common.js").includes("classroom/index.html"),
     "T67: single-player creator, lobby, and HUD link back to classroom/index.html");
   const qJsCheck = read("classroom/js/host/question.js"), bdJsCheck = read("classroom/js/host/board.js");
@@ -1539,6 +1554,38 @@ suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/
     "the phone's send button lives in the board's docked row, and a new question scrolls to the board");
   const css = fs.readFileSync(path.join(ROOT, "css/theme.css"), "utf8");
   ok(/\.fbd-dock\.is-docked\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/.test(css), "the docked row sticks to the bottom of the screen");
+
+  // T69 B: angle θ marks on ropes (q.rp) and given forces (q.fa) match the number written in q.t
+  const withRpFa = Q.filter((q) => (q.rp && q.rp.length) || (q.fa && q.fa.length));
+  const badAngles = [];
+  let angledQs = 0;
+  withRpFa.forEach((q) => {
+    const marks = F.angleMarksFor(q);
+    if (!marks.length) return;
+    angledQs++;
+    const rendered = svg(q, true);
+    const [, topPart] = split(rendered);
+    marks.forEach((m) => {
+      const label = m.deg + "°";
+      if (!String(q.t || "").includes(label)) badAngles.push(q.id + ": " + label + " not in q.t");
+      if (!topPart.includes(">" + label + "</text>")) badAngles.push(q.id + ": " + label + " missing at full strength");
+    });
+  });
+  ok(angledQs >= 20 && !badAngles.length,
+    "T69 B: every bank question with angled rp/fa shows the exact angle(s) written in q.t at full strength (" + angledQs + " questions; " + (badAngles.join("; ") || "0 mismatches") + ")");
+  const qVert = Q.find((q) => q.id === "s5_egg_cage_2chain_60");
+  const qSlopeRp = Q.find((q) => q.id === "s2_inc_45_rope_15");
+  const qSlopeFa = Q.find((q) => q.id === "s5_dec_chest_pull_53");
+  const qFlatDown = Q.find((q) => q.id === "s4_dec_cart_push_down_30");
+  const qStraight = Q.find((q) => q.id === "s1_hang_1");
+  ok(F.angleMarksFor(qVert).map((m) => m.deg + "@" + m.ref).join(",") === "30@90,53@90",
+    "T69 B: vertical-reference ropes measure from 90° (s5_egg_cage_2chain_60 -> 30°, 53°)");
+  ok(F.angleMarksFor(qSlopeRp).map((m) => m.deg + "@" + m.ref).join(",") === "15@45" &&
+     F.angleMarksFor(qSlopeFa).map((m) => m.deg + "@" + m.ref).join(",") === "20@210",
+    "T69 B: slope-reference rope & applied force measure from slope line (15°, 20°)");
+  ok(F.angleMarksFor(qFlatDown).map((m) => m.deg + "@" + m.ref).join(",") === "30@180" &&
+     F.angleMarksFor(qStraight).length === 0,
+    "T69 B: downward angled F labels 30° from horizontal; straight vertical rope adds no angle mark");
 });
 
 // ------------------------------------------------------------------ Hero creator v4 (face + hair + body choices)

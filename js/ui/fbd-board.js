@@ -476,6 +476,75 @@
     }).join("");
   }
 
+  // Angle marks for given ropes (q.rp) and given applied forces (q.fa), matching q.t's reference axis.
+  // Never marks student-drawn forces (N, f, W, components); skips straight 0°/90°/180°/270° and slope-parallel lines.
+  function angleMarksFor(q) {
+    if (!q || isMulti(q)) return [];
+    var txt = String(q.t || "");
+    var refVert = /กับ\s*['"]?แนวดิ่ง['"]?/.test(txt);
+    var refSlope = q.k === "inc" && /(?:กับผิวลาด|เหนือผิวลาด|กับผิวทางลาด|ใต้ผิวลาด)/.test(txt);
+    var ia = q.k === "inc" ? (q.ia || 30) : null;
+    var out = [];
+
+    function push(kind, rawAng) {
+      var a = ((Number(rawAng) % 360) + 360) % 360;
+      if (!isFinite(a) || a % 90 === 0) return;
+      if (ia !== null && (angDist(a, ia) < 1 || angDist(a, (ia + 180) % 360) < 1)) return;
+      // Ropes extend outward along a; appliedArrows draws F on the opposite ray (a + 180)° pointing into the object.
+      var ray = kind === "fa" ? (a + 180) % 360 : a;
+      var ref;
+      if (refSlope) {
+        ref = angDist(ray, ia) <= 90 ? ia : (ia + 180) % 360;
+      } else if (refVert) {
+        ref = angDist(ray, 90) <= 90 ? 90 : 270;
+      } else {
+        ref = angDist(ray, 0) <= 90 ? 0 : 180;
+      }
+      var deg = Math.round(angDist(ray, ref));
+      if (deg <= 0 || deg >= 90) return;
+      var diff = ((ray - ref) % 360 + 360) % 360;
+      var signed = diff > 180 ? diff - 360 : diff;
+      var mid = ((ref + signed / 2) % 360 + 360) % 360;
+      out.push({ kind: kind, ang: a, ray: ray, ref: ref, deg: deg, signed: signed, mid: mid });
+    }
+
+    (q.rp || []).forEach(function (a) { push("rp", a); });
+    (q.fa || []).forEach(function (a) { push("fa", a); });
+    return out;
+  }
+
+  function angleMarksSvg(q) {
+    var marks = angleMarksFor(q);
+    if (!marks.length) return "";
+    var s = '<g class="fbd-angle-marks" pointer-events="none">';
+    var drawnRefs = {};
+    marks.forEach(function (m) {
+      var rKey = Math.round(m.ref);
+      if (drawnRefs[rKey]) return;
+      drawnRefs[rKey] = true;
+      var p1 = pt(m.ref, 16);
+      var p2 = pt(m.ref, 92);
+      s += '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) + '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) + '" stroke="#7dd3fc" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.9"/>';
+    });
+    marks.forEach(function (m) {
+      var arcR = m.kind === "fa" ? 64 : (m.deg <= 25 ? 66 : 58);
+      var pStart = pt(m.ref, arcR);
+      var pEnd = pt(m.ray, arcR);
+      var sweep = m.signed > 0 ? 0 : 1; // SVG y grows downward: +angle = counter-clockwise (sweep 0)
+      s += '<path d="M ' + pStart[0].toFixed(1) + ' ' + pStart[1].toFixed(1) + ' A ' + arcR + ' ' + arcR + ' 0 0 ' + sweep + ' ' + pEnd[0].toFixed(1) + ' ' + pEnd[1].toFixed(1) + '" fill="none" stroke="#38bdf8" stroke-width="2" opacity="0.95"/>';
+      var lblR = m.kind === "fa" ? (m.deg <= 25 ? 92 : 90) : (m.deg <= 25 ? 98 : 84);
+      var lp = pt(m.mid, lblR);
+      var lx = Math.max(20, Math.min(340, lp[0]));
+      var ly = Math.max(14, Math.min(256, lp[1]));
+      var txt = m.deg + "°";
+      var w = txt.length >= 3 ? 34 : 28;
+      var h = 18;
+      s += '<rect x="' + (lx - w / 2).toFixed(1) + '" y="' + (ly - h / 2).toFixed(1) + '" width="' + w + '" height="' + h + '" rx="5" fill="rgba(15,23,42,0.88)" stroke="#38bdf8" stroke-width="1"/>' +
+        '<text x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#7dd3fc">' + txt + '</text>';
+    });
+    return s + '</g>';
+  }
+
   function geo(q, tm) {
     tm = tm || resolveBiome(q);
     var b = {}, s = "", s2 = "", r = 36;
@@ -590,15 +659,15 @@
         (upright ? "" : (propObjSvg(q, 175, isKey) || (q.dot ? orbObjSvg(180, 135, 40, isKey, false, "") : boxObjSvg(140, 95, 80, 80, isKey)))) +
         '</g>' + (upright ? propObjSvg(q, 135 + 40 * Math.cos(rad) + 6, isKey, 180 + 40 * Math.sin(rad)) : "") + '<rect x="282" y="238" width="66" height="22" rx="6" fill="rgba(15,23,42,0.85)" stroke="#38bdf8" stroke-width="1"/>' +
         '<text x="315" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="#7dd3fc">θ = ' + ia + '°</text>' +
-        appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
+        appliedArrows(q) + angleMarksSvg(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else if (q.k === "flat") {
       bgSvg = fade(renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228])) +
         (propObjSvg(q, 175, isKey, null, opts.heroSrc) || boxObjSvg(140, 95, 80, 80, isKey)) +
-        appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
+        appliedArrows(q) + angleMarksSvg(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else {
       bgSvg = fade(ropesSvg(q, tm)) + (free ? ropeLabelsSvg(q) : "") +
         (propObjSvg(q, null, isKey) || boxObjSvg(140, 95, 80, 80, isKey)) +
-        appliedArrows(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
+        appliedArrows(q) + angleMarksSvg(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     }
 
     var axesSvg = "";
@@ -1096,6 +1165,7 @@
   global.FBD = {
     mount: mount,
     renderSceneSvg: renderSceneSvg,
+    angleMarksFor: angleMarksFor,
     LOCK_ANGLES: LOCK_ANGLES,
     snapAngle: snapAngle,
     flipAngle: flipAngle,

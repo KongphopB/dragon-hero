@@ -23,8 +23,7 @@
     return '<div class="pg-hud">' +
       '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac && !v.noHp ? ' ' + PT.hearts(v.tac) : '') + '</span>' +
       (v.self && v.stageIdx != null ? '<span class="pg-stagechip">ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</span>' : '') +
-      (v.day ? '<span class="pg-stagechip">วันที่ ' + v.day.no + '</span>' : '') +
-      '<span class="pg-score">⭐ ' + (v.score || 0).toLocaleString() + ' pt</span>' +
+      '<span class="pg-score">' + (v.score || 0).toLocaleString() + ' pt</span>' +
       (v.rank ? '<span class="pg-rank">#' + v.rank + '<small>/' + v.players + '</small></span>' : '') +
     '</div>';
   }
@@ -66,21 +65,21 @@
     var mv = v.move > 0 ? '<span class="pg-up">▲ ขึ้น ' + v.move + ' อันดับ</span>' : (v.move < 0 ? '<span class="pg-down">▼ ลง ' + (-v.move) + ' อันดับ</span>' : '');
     return '<div class="pg-rankrow' + (v.rank && v.rank <= 3 ? " rank-frame-" + v.rank : "") + '">' +
       '<span>อันดับของคุณ</span><b class="pg-bigrank">#' + v.rank + '<small>/' + v.players + '</small></b>' + mv +
-      '<div class="pg-total">คะแนนสะสม ⭐ ' + v.score.toLocaleString() + ' pt' + (v.lastDmg ? ' <small>(+' + v.lastDmg.toLocaleString() + ' pt)</small>' : '') + streakChip() + '</div>' +
+      '<div class="pg-total">คะแนนของคุณ ' + v.score.toLocaleString() + ' pt' + (v.lastPt ? ' <small>(+' + v.lastPt.toLocaleString() + ' pt)</small>' : '') + streakChip() + '</div>' +
     '</div>';
   }
 
   // Quest days: the day's quest and this scene, from v.day.
   function questHead() {
     var d = v.day;
-    return '<div class="pg-story"><b>' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</b>' +
+    return '<div class="pg-story"><b>' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + '</b>' +
       (d.scene.line ? '<span>📖 ' + esc(d.scene.line) + '</span>' : '') + '</div>';
   }
   function questEncounter() {
     var m = v.monster;
     return onStage(scene({ monAnim: "anim-mon-enter" }), questHead() +
-      (m.work ? '🛠️ <b>งาน:</b> ' + esc(m.name) + '<div class="pg-sub">' + m.count + ' ข้อ · ทั้งห้องช่วยกันทำให้เสร็จ</div>'
-              : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + monName() + '<div class="pg-sub">ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องช่วยกันตี</div>'),
+      (m.work ? '🛠️ <b>งาน:</b> ' + esc(m.name)
+              : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + monName()),
       m.isBoss ? "is-boss" : "", WAIT_Q);
   }
 
@@ -97,8 +96,7 @@
     DAY_START: function () {
       var d = v.day;
       return onStage(scene({ monAnim: "anim-mon-enter", walking: true }),
-        '<div class="pg-day-top"><span class="pg-day-pill is-sun">☀️ วันที่ ' + d.no + '</span>' +
-          '<span class="pg-day-sc">ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</span></div>' +
+        '<div class="pg-day-top"><span class="pg-day-pill is-sun">☀️ วันที่ ' + d.no + '</span></div>' +
         '<div class="pg-day-title">' + esc(d.quest.icon || "📋") + ' <b>' + esc(d.quest.title) + '</b></div>' +
         dayGiverHtml(d.quest.who, d.quest.open) +
         '<div class="pg-sub">ดูเรื่องบนจอหน้าห้อง</div>', "pg-day is-morning");
@@ -107,7 +105,7 @@
       var done = v.sceneResult === "done", m = v.monster, d = v.day;
       return onStage(scene({ monAnim: m.work ? (done ? "anim-mon-idle work-done" : "anim-mon-idle work-fail") : "anim-mon-idle" }),
         '<div class="pg-day-status">' + (done ? '✅ <b>ผ่านฉากนี้แล้ว!</b>' : '😅 <b>ทำได้บางส่วน ไปต่อกันเถอะ</b>') + '</div>' +
-        (d ? '<div class="pg-sub">' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + ' · ฉาก ' + (d.scene.idx + 1) + '/' + d.scene.total + '</div>' : '') +
+        (d ? '<div class="pg-sub">' + esc(d.quest.icon || "📋") + ' ' + esc(d.quest.title) + '</div>' : '') +
         rankCard(), (done ? "is-good" : "is-warn") + " pg-day", WAIT_Q);
     },
     DAY_END: function () {
@@ -178,7 +176,7 @@
       var me = v.me || {};
       return onStage(scene({ monAnim: v.result === "win" ? "anim-mon-dead" : "anim-mon-idle" }),
         '🏁 <b>จบการผจญภัยของคุณแล้ว!</b> ' + (v.result === "win" ? "ปราบมังกรสำเร็จ 🐉✅" : "มังกรยังไม่ล้ม") +
-        '<div class="pg-stats pg-stats-sm"><span>⭐ ' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
+        '<div class="pg-stats pg-stats-sm"><span>' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>#' + v.rank + '<small>อันดับตอนนี้</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
         '<div class="pg-waitq">⏳ รอเพื่อนเล่นให้จบ (' + v.doneCount + '/' + v.doneOf + ' คน) หรือครูกดจบเกม</div>', v.result === "win" ? "is-good" : "");
@@ -202,20 +200,21 @@
     if (v.answered || sentQn === v.qNum) {
       return hud() + timerBar() +
         '<div class="rpg-card pg-watch pg-sent">' +
-          '<div class="pl-big-ico">✅</div>' +
-          '<b>✅ ส่งแล้ว รอครูเฉลย</b>' +
+          '<div class="pl-big-ico pg-hourglass" aria-hidden="true">⌛</div>' +
+          '<b>ส่งแล้ว รอครูเฉลย</b>' +
           '<span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' +
           '<div id="pgLockedBoard" class="pg-locked-board"></div>' +
         '</div>';
     }
     var me = ctx.me();
+    var isWork = !!(v.monster && v.monster.work);
     var qCard = '<div class="rpg-card pg-q">' +
         '<div class="pg-qhead"><span>📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span></div>' +
         '<p class="pg-qtext">' + esc(q.t) + '</p>' +
         (v.self ? retryBox() : '') +
         '<div id="pgBoard"></div>' +     // the send button (#pgSubmit) sits in the board's docked row
       '</div>';
-    var tacHtml = v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
+    var tacHtml = (v.tac && !isWork) ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
     return hud() + monsterMini() + timerBar() +
       (!v.timeTotal && v.sweep ? '<div class="pg-sweep">⚠️ <b>มอนกำลังชาร์จท่าใหญ่!</b> วาด FBD ถูก = โดนน้อยลง</div>' : '') +
       tacHtml + qCard;
@@ -242,10 +241,10 @@
     var storyOutcome = v.q ? (passed ? v.q.win : v.q.lose) : "";
     return hud() +
       '<div class="rpg-card pg-res is-' + t[2] + '">' +
-        '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.dmg ? '+' + mine.dmg.toLocaleString() : '+0') + ' pt</b></div>' +
+        '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.pt ? '+' + mine.pt.toLocaleString() : '+0') + ' pt</b></div>' +
         (storyOutcome ? '<div class="rev-story ' + (passed ? "is-win" : "is-lose") + '">📖 ' + esc(storyOutcome) + '</div>' : '') +
         (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%' + streakChip() + '</div>' : '') +
-        (v.tac ? PT.revealLog(v.tac, ctx.me().job) : '') +
+        (v.tac && !(v.monster && v.monster.work) ? PT.revealLog(v.tac, ctx.me().job) : '') +
         soloSweepReveal(passed) +
         '<div id="pgRevBoard"></div>' +
         (mine ? '<ul class="fb-list">' + mine.rows.map(function (row) {
@@ -272,6 +271,44 @@
     '</div>';
   }
 
+  function phoneQuestionsHtml(me) {
+    var list = (me && me.questions) || [];
+    if (!list.length) return "";
+    return '<div class="rpg-card pg-qrev"><h3>📜 สรุปรายข้อ (' + list.length + ' ข้อ)</h3>' +
+      list.map(function (it, idx) {
+        var skipped = !it.place;
+        var full = !skipped && (it.full || it.acc >= 0.999);
+        var pill = skipped
+          ? '<span class="pg-qrev-pill is-skip">ไม่ได้ส่งคำตอบ</span>'
+          : (full
+            ? '<span class="pg-qrev-pill is-ok">✅ ถูกครบ</span>'
+            : (it.acc > 0
+              ? '<span class="pg-qrev-pill is-part">🟡 ' + Math.round(it.acc * 100) + '%</span>'
+              : '<span class="pg-qrev-pill is-bad">💥 ยังไม่ถูก</span>'));
+        var feedback = "";
+        if (skipped) {
+          feedback = '<div class="pg-qrev-st is-skip">⏱ ไม่ได้ส่งคำตอบ</div>';
+        } else if (full) {
+          feedback = '<div class="pg-qrev-st is-ok">✅ ถูกครบ</div>';
+        } else {
+          var mis = (it.codes || []).map(function (c) {
+            var meta = (DH.MISTAKE_META && DH.MISTAKE_META[c]) || {};
+            return '<div class="pg-mis pg-qrev-mis"><b>⚠️ ' + esc(meta.label || c) + '</b>' +
+              (meta.tip ? '<div>💡 ' + esc(meta.tip) + '</div>' : '') + '</div>';
+          }).join("");
+          feedback = mis || '<div class="pg-qrev-st ' + (it.acc > 0 ? 'is-part' : 'is-bad') + '">' +
+            (it.acc > 0 ? '🟡 ถูกบางส่วน (' + Math.round(it.acc * 100) + '%)' : '💥 ยังไม่ถูก') + '</div>';
+        }
+        return '<article class="pg-qrev-item">' +
+          '<div class="pg-qrev-head"><span class="pg-qrev-num">ข้อ ' + it.n + '</span>' + pill + '</div>' +
+          '<p class="pg-qrev-text">' + esc(it.t || (it.q && it.q.t) || "") + '</p>' +
+          (it.q ? '<div class="pg-qrev-board" id="pgSumBoard' + idx + '"></div>' : '') +
+          feedback +
+        '</article>';
+      }).join("") +
+    '</div>';
+  }
+
   function finalScreen() {
     var me = v.me || {}, place = v.rank;
     var medal = place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : "⚔️";
@@ -283,7 +320,7 @@
           : (v.result === "win" ? "🎉 ห้องเราปราบมังกรสำเร็จ!" : "🐉 มังกรยังไม่ล้ม ครั้งหน้าเอาใหม่!")) + '</div>' +
         hero({ large: true }) +
         '<b class="pg-bigrank">' + medal + ' อันดับ ' + place + '<small>/' + v.players + '</small></b>' +
-        '<div class="pg-stats"><span>⭐ ' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
+        '<div class="pg-stats"><span>' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>' + (me.correct || 0) + '/' + (me.answered || 0) + '<small>ถูกครบ</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
       '</div>' +
@@ -295,6 +332,7 @@
               return '<div class="pg-mis"><b>⚠️ ' + esc(m.label) + '</b> <span class="su-chip">' + m.count + ' ครั้ง</span><div>💡 ' + esc(m.tip) + '</div></div>';
             }).join("") : '<p style="color:#86efac;font-weight:700">🌟 ไม่มีจุดผิดซ้ำเลย เยี่ยมมาก!</p>')) +
       '</div>' +
+      phoneQuestionsHtml(me) +
       '<div class="pg-tip">ครูอาจกดเล่นอีกรอบ รอที่หน้านี้ได้เลย</div>';
   }
 
@@ -329,7 +367,7 @@
         initialState: Object.keys(draft).length ? draft : undefined,
         onChange: function (st) { draft = st; },
         submit: { id: "pgSubmit", label: (v.self && v.retry) ? "🔁 ส่งอีกครั้ง" : (v.monster && v.monster.work ? "🛠️ ส่งคำตอบ!" : "⚔️ ส่งคำตอบ!"), onClick: sendAnswer }
-      }, v.tac ? PT.boardOpts(v.tac, q) : {}));
+      }, (v.tac && !(v.monster && v.monster.work)) ? PT.boardOpts(v.tac, q) : {}));
       // a new question: scroll to it, so the board and the docked buttons fill the screen (cards stay just above)
       if (fresh && document.querySelector(".pg-q")) document.querySelector(".pg-q").scrollIntoView({ block: "start" });
       document.querySelectorAll("[data-card]").forEach(function (b) {
@@ -353,6 +391,18 @@
         readOnly: true,
         initialState: v.mine ? v.mine.place : {},
         revealData: { revealMode: "key" }
+      });
+    }
+    if ((v.phase === "FINAL" || v.phase === "SUMMARY") && v.me && v.me.questions && window.FBD) {
+      v.me.questions.forEach(function (it, idx) {
+        var el = $("pgSumBoard" + idx);
+        if (!el || !it.q) return;
+        window.FBD.mount(el, it.q, {
+          freeBody: true,
+          readOnly: true,
+          initialState: it.place || {},
+          revealData: { revealMode: "key" }
+        });
       });
     }
   }

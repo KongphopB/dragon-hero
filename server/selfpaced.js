@@ -126,7 +126,8 @@ function answer(room, p, msg, timedOut) {
   if (!timedOut && game.tactics && T.wantsRetry(r, p, res)) { send(room, p); return; }
   const remRatio = r.timeTotal ? Math.max(0, Math.min(1, (r.endsAt - t) / (r.timeTotal * 1000))) : 0.4;
   const meta = G().cleanMeta(msg);
-  const a = { place, at: t, secs: (t - r.qStartAt) / 1000, res, remRatio, timedOut: !!timedOut, edits: meta.edits, firstMs: meta.firstMs };
+  const a = { place, at: t, secs: (t - r.qStartAt) / 1000, res, remRatio, timedOut: !!timedOut, edits: meta.edits, firstMs: meta.firstMs, first: p.scFirst || null };
+  p.scFirst = null;
   r.answer = a;
 
   let dmg, meteor = 0, effect = null;
@@ -146,7 +147,10 @@ function answer(room, p, msg, timedOut) {
   if (m.isBoss) m.phase = G().bossPhase(m);
 
   // personal and class statistics
-  p.score += total;
+  // pt (the leaderboard): same rule for every job and card: first try, time left, streak
+  a.pt = DH.Combat.points((a.first || res).acc, remRatio, p.streak);
+  p.score += a.pt;
+  p.lastPt = a.pt;
   p.lastDmg = total;
   p.lastRes = a;
   p.answered++;
@@ -175,16 +179,20 @@ function answer(room, p, msg, timedOut) {
   p.log = p.log || [];
   p.log.push({
     n: p.log.length + 1,
+    qNum: r.qNum,
     qid: r.q.id,
     stage: m.stage,
     topic: r.q.topic || "general",
     codes: res.codes.slice(),
     acc: res.acc,
     ok: res.acc >= 0.5,
+    full: res.acc >= 0.999,
     crit: !!a.crit,
     ms: Math.max(0, Math.round((a.secs || 0) * 1000)),
     firstMs: a.firstMs != null ? a.firstMs : null,
-    edits: a.edits || 0
+    edits: a.edits || 0,
+    place: (timedOut && !Object.keys(place).length) ? null : JSON.parse(JSON.stringify(place)),
+    q: G().qSnap(r.q)
   });
   G().rank(room);
 
@@ -297,7 +305,7 @@ function playerView(room, p) {
     const a = r.answer;
     v.q = r.q;
     v.mine = a && !(a.timedOut && !Object.keys(a.place).length) ? {
-      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0,
+      place: a.place, acc: a.res.acc, outcome: a.res.outcome, rows: a.res.rows, dmg: a.dmg || 0, pt: a.pt || 0,
       crit: !!a.crit, secs: Math.round(a.secs * 10) / 10
     } : null;
     v.classAcc = p.answered ? p.accSum / p.answered : 0;     // on your own: your running accuracy
@@ -309,6 +317,7 @@ function playerView(room, p) {
   if (r.phase === "BATTLE") {
     const a = r.answer, t = p.tac || {};
     v.lastDmg = p.lastDmg || 0;
+    v.lastPt = p.lastPt || 0;
     v.inBattle = true;
     v.my = {
       answered: !!a && !a.timedOut, acc: a ? a.res.acc : 0, crit: !!(a && a.crit), streakBroken: p.lastStreakBroken || 0,

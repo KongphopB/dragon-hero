@@ -66,7 +66,7 @@
       var anim = hitMon ? "anim-atk atk-" + atkStyle : (shielded ? "anim-block" : "anim-hurt");
       var monAnim = hitMon ? (g.monster.hp <= 0 ? "anim-mon-dead" : (isCrit ? "anim-mon-crit" : "anim-mon-hurt")) : "anim-mon-lunge";
       var pop = hitMon
-        ? '<div class="actor-dmg ' + (isCrit ? 'is-crit' : 'ok') + '">' + (isCrit ? '⚡ CRIT! +' : '+') + r2.dmg + ' ⚔️</div>'
+        ? ''
         : (shielded ? '<div class="actor-dmg" style="color:#60a5fa">🛡️ ป้องกัน!</div>'
           : '<div class="actor-dmg bad">' + (r2.heartsLost ? '💥 -' + r2.heartsLost + ' ❤️' : '💥') + (r2.streakBroken ? ' <span class="streak-crack-pop">💔 🔥' + r2.streakBroken + '</span>' : '') + '</div>');
       var ultDef = r2.ult ? DH.ULTIMATES[r2.ult] : null;
@@ -100,7 +100,7 @@
       return '<div class="scene-stage stage-' + DH.esc(m2.id) + ' ' + (isCrit ? "shake-crit" : (hitMon ? "shake-hero-hit" : (!shielded ? "shake-hit" : ""))) + '">' +
         '<img class="scene-bg" src="' + DH.esc(m2.bg) + '" style="' + K.bgFilterStyle(m2) + '">' +
         '<div class="mon-hud"><div class="mon-title">' + DH.esc(m2.name) + '</div><div class="hp-track"><div class="hp-fill" style="width:' + (100 * m2.hp / m2.maxHp) + '%"></div></div><div class="hp-text">HP ' + m2.hp + ' / ' + m2.maxHp + '</div>' + K.targetLine(g) + '</div>' +
-        (hitMon ? '<div class="boss-impact-zone"><div class="big-dmg-pop' + (isCrit ? ' is-crit' : '') + '">' + (isCrit ? '⚡ CRIT! -' : '-') + r2.dmg + '</div></div>' : '') +
+        (hitMon ? '<div class="boss-impact-zone"><div class="big-dmg-pop' + (isCrit ? ' is-crit' : '') + '">' + (isCrit ? '⚡ CRIT! −' : '−') + r2.dmg + '</div></div>' : '') +
         impact +
         tacticFx +
         (r2.phaseUp ? '<div class="phase-up-flash"></div><div class="phase-up-banner">🔥 มังกรโกรธจัด! <b>เข้าสู่เฟส ' + r2.phaseUp + '</b><span>' + (r2.phaseUp === 3 ? 'เกล็ดลุกเป็นไฟ ใกล้ล้มแล้ว สู้ต่อ!' : 'มังกรเริ่มเคลื่อนไหวเร็วขึ้น!') + '</span></div>' : '') +

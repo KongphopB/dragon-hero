@@ -31,7 +31,7 @@
         if (DH.SFX && DH.SFX.join) DH.SFX.join();      // a light "done" chime, not the hit crunch
         crew.forEach(function (c, i) {
           var el = slot.querySelector('.work-crew[data-id="' + c.id + '"]');
-          later(250 + i * 200, function () { if (el) K.pop(el, "+" + c.dmg.toLocaleString() + " pt", "is-hit"); });
+          later(250 + i * 200, function () { if (el) K.pop(el, "+" + (c.pt || 0).toLocaleString() + " pt", "is-pt"); });
         });
       });
     }
@@ -348,7 +348,7 @@
     }
     ctx.restore();
   }
-  function playMeteor(amount) {
+  function playMeteor(amount, noHp) {
     var fx = K.$("hgFx");
     if (!fx) return;
     monFx();
@@ -780,7 +780,7 @@
       if (DH.SFX && DH.SFX.hit) DH.SFX.hit();
       K.restartMonsterAnim("anim-mon-crit");
       var mon = K.$("hgWorld") && K.$("hgWorld").querySelector(MON_SEL);
-      if (mon && amount > 0) K.pop(mon, "☄️ +" + amount.toLocaleString(), "is-hit is-crit is-meteor");
+      if (mon && amount > 0 && !noHp) K.pop(mon, "☄️ −" + amount.toLocaleString(), "is-hit is-crit is-meteor");
     });
     later(1720, function () { stopLoop(); el.remove(); });
   }
@@ -1056,7 +1056,7 @@
       }
       if (b.meteor) {
         var meteorAt = ultList.length ? 1120 : 120;
-        later(meteorAt, function () { playMeteor(b.meteor); });
+        later(meteorAt, function () { playMeteor(b.meteor, v.noHp); });
         ultList.forEach(function (u) { if (u.job === "mage") playedUlts[ultKey(u)] = true; });
         lastMonPop = Math.max(lastMonPop, meteorAt + 620);
         t = Math.max(t, meteorAt + 730);
@@ -1098,10 +1098,14 @@
             later(520, function () {
               var mon = K.$("hgWorld").querySelector(MON_SEL);
               var isPart = a.acc > 0 && a.acc < 0.999;
-              var txt = isPart
-                ? '🟡 ถูกบางส่วน (' + Math.round(a.acc * 100) + '%) +' + a.dmg.toLocaleString() + ' pt'
-                : (a.crit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "+" + a.dmg.toLocaleString() + " pt";
-              K.pop(mon, txt, a.crit ? "is-hit is-crit" : (isPart ? "is-hit is-part" : "is-hit"));
+              if (mon && !v.noHp) {
+                var monTxt = (a.crit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "−" + a.dmg.toLocaleString();
+                K.pop(mon, monTxt, a.crit ? "is-hit is-crit" : (isPart ? "is-hit is-part" : "is-hit"));
+              }
+              var heroPt = isPart
+                ? '🟡 ถูกบางส่วน (' + Math.round(a.acc * 100) + '%) +' + (a.pt || 0).toLocaleString() + ' pt'
+                : "+" + (a.pt || 0).toLocaleString() + " pt";       // pt: same rule for every job (crit/cards change damage only)
+              K.pop(h, heroPt, isPart ? "is-pt is-part" : "is-pt");
               K.pop(h, "⚡ " + a.secs + " วิ", "is-fast");
             });
           });

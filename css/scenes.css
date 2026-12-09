@@ -142,8 +142,8 @@
 .big-dmg-pop {
   font-size: 2.5rem;
   font-weight: 900;
-  color: #fbbf24;
-  text-shadow: 0 4px 12px #7c2d12, 0 2px 0 #000;
+  color: #fff;
+  text-shadow: -2px -2px 0 #991b1b, 2px -2px 0 #991b1b, -2px 2px 0 #991b1b, 2px 2px 0 #991b1b, 0 4px 14px rgba(220, 38, 38, 0.9);
   animation: popDmg 1.6s ease-out 0.5s both;
 }
 

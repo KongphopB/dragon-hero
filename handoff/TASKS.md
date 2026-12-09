@@ -29,6 +29,116 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T68 [x] (owner asked 2026-12-09) Story check: every quest's question texts must make sense in that quest (size M)
+**Why:** one question is reused by several quests, and its text still carries the story of the quest it was first
+written for (e.g. "จัดโกดังกิลด์" asked about a chest "ที่ก๊อบลินขโมยมา" in a forest). The owner wants every quest to
+read as one sensible story. The lead already fixed 5 quests (`d_veg_cart`, `d_shop_sign`, `d_slime_swarm`,
+`d_guild_storehouse`, `d_mountain_lanterns`) and the egg lines of `d_boss_dragon` — check those too, then all the rest.
+
+**How to read what the class sees:** `node tools/quest-story.js` (or `node tools/quest-story.js <quest id>`). It prints
+each quest's open/win/fail, every scene line, and each question's text + win/lose line AFTER the quest's own
+overrides — `(quest)` marks an overridden field.
+
+**What to check, per quest:**
+1. Who/where: the question names the right place, NPC, monster and objects for this quest (no goblin in the guild
+   storehouse, no "ราชาสไลม์" when the enemy is a ลูกสไลม์, no ป้ามิว on Cheche's mountain shop…).
+2. Order: scene lines and questions follow each other in time (nothing used/rescued before it appears, nothing
+   that already happened happens again).
+3. The win/lose line after the reveal fits this scene (work scene = the job, fight = the fight).
+4. The object on the board (`ob=` in the dump: the picture students draw on) matches what the text talks about.
+   If it can't match by wording, write `[?]` in UPDATES.md instead of changing `ob`.
+5. Thai reads naturally for a ม.4 student; no English leftovers.
+
+**How to fix (rules — read carefully):**
+- Fix ONLY in `js/data/quest-days.js`, with the scene's `text` field:
+  `text: { <questionId>: { t: "...", win: "...", lose: "..." } }` (any of the three; a plain string = `t` only).
+  See the existing ones (e.g. `d_guild_storehouse`) for the format. Scene `line`, quest `open`/`win`/`fail` may be
+  reworded too.
+- **Never change physics.** Keep every number, angle (and how it is measured: "จากแนวราบ" vs "กับแนวดิ่ง"),
+  direction (ขวา/ซ้าย/ขึ้น/ลง), surface (ลื่นสนิท / ฝืด / ไร้แรงเสียดทาน), motion state (นิ่ง / ความเร็วคงตัว /
+  เร่ง / ชะลอ / กำลังจะไถล), mass, and who pushes/pulls, exactly as in the bank question. When in doubt, copy the
+  physics part word for word and change only the names/places around it.
+- Don't touch `js/data/questions.js` (single-player uses those texts as they are) and don't change any `q` list,
+  `ob`, `mon` or scene order.
+- Never hint the answer in a text or line (no "ไม่มีแรงเสียดทานจึง…", no listing forces).
+
+**Done when:** every playable quest read and fixed where needed; `npm test` → `all passed` ×3 (a test checks that
+every `text` key is a question of its own scene and only uses t/win/lose); `python tools/stamp.py`.
+In `handoff/UPDATES.md` list per quest what you changed (old → new in short) and every `[?]`.
+`git status` is NOT clean (the lead's uncommitted work, including `js/data/quest-days.js`) → **don't commit**.
+**STOP** after T68: the lead checks it and the owner reads it.
+
+## T69 [x] (owner asked 2026-12-09: Antigravity does ALL of it) Student-test feedback: damage sign, angle labels, phone screens (size L) — do T68 first
+**Read the feedback first:** `handoff/feedback/2026-12-09-user-comment.pdf` (7 iPad screenshots of the **student phone**
+on the live site, handwritten Thai notes in orange; the same pages as pictures `handoff/feedback/2026-12-09-user-comment-pNN.png`).
+Some screenshots are from before T67 (e.g. the "✅ ส่งแล้ว" screen); apply each note to the screen as it is now.
+When the picture and this list disagree, the picture wins; ask in UPDATES.md (`[?]`).
+Never write or repeat the test player's name from the screenshots anywhere.
+
+### A. Damage sign on hits (owner's own note)
+"When each hero hits the boss it shows '+damage' — shouldn't it be '−damage'?"
+- Teacher battle (`classroom/js/host/battle.js`, the hit pops ~line 1097–1105 and the meteor pop ~line 783): a number
+  over the **monster** is HP it loses → show `−N` (red/white hit style). The student's own gain is pt → show
+  `+N pt` over that **hero** (small, green/gold), not over the monster. The total pop `-N` (~line 1147) stays.
+- No-HP mode (`v.noHp`) and work scenes: nothing loses HP, so no number over the monster/object; only `+N pt` over
+  each hero.
+- Single-player (`js/ui/screens/battle.js`, reveal) has the same pops: same rule (monster `−N`, your `+N pt` if pt
+  is shown there; leave single-player text otherwise).
+
+### B. Show the angle θ on the board (owner's own note)
+"Every question with an angled force has no θ in the picture, so it's hard to see at what angle the rope/force acts."
+- Board: `js/ui/fbd-board.js` (used by phone, teacher and single-player). Today only the incline shows `θ = ia°`
+  (~line 592). Ropes (`q.rp`, angles measured counter-clockwise from +x, e.g. `[45, 135]`) and given forces
+  (`q.fa`, e.g. `[37]`, drawn by `appliedArrows`) have no angle mark.
+- Add, for every rope in `q.rp` and every given force in `q.fa`: a small arc from the reference line to the rope /
+  force line, at the object's anchor, plus a label like `37°` (same label style as the incline's θ box). Draw a short
+  dashed reference line (horizontal, vertical or along the slope) so the angle is readable.
+- **The reference must match the question text** (`q.t`):
+  - text says "กับแนวดิ่ง" / "'แนวดิ่ง'" → measure from the vertical (e.g. `s5_egg_cage_2chain_60`: rope at 60° from
+    horizontal is "30° กับแนวดิ่ง" → show 30° from the vertical);
+  - text says "กับผิวลาด" / "เหนือผิวลาด" / "กับผิวทางลาด" → measure from the slope surface (rope angle − `q.ia`);
+  - otherwise from the horizontal (the acute angle to the x-axis).
+  The number shown must equal the number written in the question text; add a test in `tests/lab.test.js` that, for
+  every bank question with `rp` or `fa`, each label number appears in `q.t` (list any that don't as `[?]` instead of
+  guessing).
+- Rope/force lines only — never draw angles or arrows for forces the student must find (N, f, W, components).
+- Keep it readable on a phone: labels must not cover the object, the rope name tags ("เชือก 1/2") or each other;
+  with the faded free-body scenery (`opts.freeBody`) the arcs/labels stay at full strength (like `ropeLabelsSvg`).
+
+### C. Student phone screens (PDF pages) — `classroom/js/play/game.js`, `play/scene.js`, `play/tactics.js`, `classroom/css/play-game.css`
+1. **p1 top bar:** remove the "วันที่ n · ฉาก a/b" chip. The score `⚔️ 0` → plain `0 pt` (no emoji). Rank `#5/7` stays.
+2. **p1/p5 banner over the picture (work scenes):** keep only the quest name; remove the work bar and
+   "แต้มงาน x / y".
+3. **p1/p2/p5 card under the picture:** remove every "ฉาก n/m" (title line and the day chip next to "วันที่ 1"), and
+   the line under "งาน: …" ("1 ข้อ · ต้องช่วยกันทำให้เสร็จ" etc.). Note on p2: whatever scene it is, don't say which
+   scene number.
+4. **p3 work-scene question:** remove the work-bar row; make the countdown timer row much more prominent (bigger,
+   clear seconds); in **work scenes** don't show the tactics block at all (ultimate bar "ท่าไม้ตาย" + "การ์ดของคุณ")
+   — cards/ultimates only in fight scenes.
+5. **p4 scene-done card ("ผ่านฉากนี้แล้ว!"):** remove "ฉาก n/m"; the line "⚔️ ดาเมจสะสม 120" → "คะแนนของคุณ 120 pt".
+6. **p6 after sending:** the big ✅ on the waiting screen → an hourglass (⌛, a gently turning/flowing hourglass is
+   nice; CSS only). Same on the T67 locked-board state "✅ ส่งแล้ว รอครูเฉลย".
+7. **p7 end summary on the phone:**
+   - "⚔️ 554 ดาเมจรวม" → "554 pt" with label "คะแนนรวม" (no ⚔️). Use "pt" for points everywhere on the phone; keep
+     "ดาเมจ" only where it really means HP (hearts/tactics texts).
+   - **New, below the mistakes box:** every question of the game in order ("ข้อ 1 … ข้อ N"), each with its question
+     text, a small board with a toggle **เฉลย / คำตอบของฉัน** (same look as the phone reveal: `FBD.mount` readOnly,
+     the student's own arrows vs the key), and what this student got wrong on it (mistake labels + tip, or
+     "✅ ถูกครบ"). A question the student didn't answer says "ไม่ได้ส่งคำตอบ".
+   - Server: keep each answer's arrows in the player's log (`p.log` entries in `server/game.js` — add `place` for the
+     first try) and send the list only in the end view for that player (`playerView`, phase FINAL/summary): per
+     question `{ n, qid, t (as shown, incl. T66/T68 quest wording), key, place, codes, ok }`. Never send other
+     students' answers to a phone, and never send keys before a question's reveal.
+   - Tests (`server/test.js`): the end view of a player lists every question once, in order, with their own place;
+     a player who skipped one gets it with no place.
+
+**Rules:** don't change `js/data/questions.js`; never hint right/wrong before submit; teacher-screen motion uses
+`translate`/`scale`, never `transform` on `#hgWorld` / `.scene-stage`; keep `npm test` green (`all passed` ×3) and run
+`python tools/stamp.py`; update tests that check removed UI, don't delete tests of rules that still hold.
+`git status` is NOT clean (the lead's uncommitted work) → **don't commit**. Write in `handoff/UPDATES.md` what you
+did per item (A, B, C1–C7) and anything skipped and why.
+**STOP** after T69: the owner plays it.
+
 ## T67 [x] (owner asked 2026-12-09: Antigravity does ALL of it, dev parts too) Teacher screen round 2: no-HP mode, question on reveal, partial pt, answer once, streak on the leaderboard, single-player home button (size L)
 Do the 6 items in order. Items 1–5 are in the **classroom** game (`server/` + `classroom/`); item 6 is the only
 single-player (`js/ui/`) change. When this text and the code disagree, write `[?]` in UPDATES.md and do the safe thing.

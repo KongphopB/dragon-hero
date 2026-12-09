@@ -81,15 +81,15 @@
         o.crew = cm;
         o.crewHtml = DH.Screens.kit.workCrewHtml([{ id: "me", name: me.name, job: me.job, look: me.look, pose: cm.pose, side: cm.side, flip: cm.flip }])
           .replace('class="work-crew ', 'class="work-crew is-working ')
-          .replace('<div class="actor-tag">', '<div class="actor-dmg ok">+' + v.lastDmg.toLocaleString() + ' pt</div><div class="actor-tag">');
+          .replace('<div class="actor-tag">', '<div class="actor-dmg ok">+' + (v.lastPt || 0).toLocaleString() + ' pt</div><div class="actor-tag">');
       } else {
-        o.pop = hit ? '<div class="actor-dmg ok">' + (partial ? '🟡 ' : '') + '+' + v.lastDmg.toLocaleString() + ' pt</div>' : '<div class="actor-dmg">😅</div>';
+        o.pop = hit ? '<div class="actor-dmg ok">' + (partial ? '🟡 ' : '') + '+' + (v.lastPt || 0).toLocaleString() + ' pt</div>' : '<div class="actor-dmg">😅</div>';
       }
       var workText = cm
-        ? '💪 <b>คุณได้ลงมือทำงาน!</b> +' + v.lastDmg.toLocaleString() + ' pt'
+        ? '💪 <b>คุณได้ลงมือทำงาน!</b> +' + (v.lastPt || 0).toLocaleString() + ' pt'
         : (partial
-          ? '🟡 <b>ถูกบางส่วน (' + Math.round(my.acc * 100) + '%)</b> +' + v.lastDmg.toLocaleString() + ' pt'
-          : (hit ? '🛠️ <b>ช่วยงานได้!</b> +' + v.lastDmg.toLocaleString() + ' pt' : (my.answered ? '😅 <b>ข้อนี้ยังไม่ถูก</b> ข้อหน้าเอาใหม่!' : '⏱ <b>ไม่ได้ส่งคำตอบ</b>')));
+          ? '🟡 <b>ถูกบางส่วน (' + Math.round(my.acc * 100) + '%)</b> +' + (v.lastPt || 0).toLocaleString() + ' pt'
+          : (hit ? '🛠️ <b>ช่วยงานได้!</b> +' + (v.lastPt || 0).toLocaleString() + ' pt' : (my.answered ? '😅 <b>ข้อนี้ยังไม่ถูก</b> ข้อหน้าเอาใหม่!' : '⏱ <b>ไม่ได้ส่งคำตอบ</b>')));
       return {
         scene: html(v, me, o),
         text: workText,
@@ -102,14 +102,14 @@
       o.impact = impactOnMonster(style);
       o.projectile = style === "ranged";
       o.shake = isCrit ? "shake-crit" : "shake-hero-hit";
-      var bigPop = v.noHp
-        ? (isCrit ? '⚡ CRIT! +' : '+') + v.lastDmg.toLocaleString() + ' pt'
-        : (isCrit ? '⚡ CRIT! -' : '-') + v.lastDmg.toLocaleString();
-      o.fx = '<div class="boss-impact-zone"><div class="big-dmg-pop' + (isCrit ? ' is-crit' : '') + '">' + bigPop + '</div></div>' +
+      var bigPop = !v.noHp
+        ? '<div class="boss-impact-zone"><div class="big-dmg-pop' + (isCrit ? ' is-crit' : '') + '">' + (isCrit ? '⚡ CRIT! −' : '−') + v.lastDmg.toLocaleString() + '</div></div>'
+        : '';
+      o.fx = bigPop +
         (my.ult ? '<div class="ult-flash" style="--ult:' + DH.ULTIMATES[my.ult].color + '"></div><div class="ult-banner" style="--ult:' + DH.ULTIMATES[my.ult].color + '">' + DH.ULTIMATES[my.ult].icon + ' ' + DH.ULTIMATES[my.ult].name + '!</div>' : '') +
         (my.meteor ? '<div class="meteor-fx"><span></span></div>' : '') +
         (my.card && !my.ult ? '<div class="card-cast kind-' + DH.CARDS[my.card].kind + '">' + DH.CARDS[my.card].icon + '</div>' : '');
-      o.pop = '<div class="actor-dmg ' + (isCrit ? 'is-crit' : 'ok') + '">' + (partial ? '🟡 +' : (isCrit ? '⚡ CRIT! +' : '+')) + v.lastDmg.toLocaleString() + ' pt</div>';
+      o.pop = '<div class="actor-dmg ' + (isCrit ? 'is-crit' : 'ok') + '">' + (partial ? '🟡 +' : '+') + (v.lastPt || 0).toLocaleString() + ' pt</div>';
     } else {
       o.heroAnim = blocked ? "anim-block" : "anim-hurt";
       o.monAnim = "anim-mon-lunge";
@@ -122,10 +122,10 @@
     if (!v.noHp && v.effect && v.effect.type === "heal" && m.hp > 0 && monHealed > 0) o.fx = (o.fx || "") + '<div class="mon-heal-pop">+' + monHealed.toLocaleString() + ' 💧</div>';
     var text = hit
       ? (isCrit
-          ? '⚡ <b>คริติคอล ×1.3!</b> +' + v.lastDmg.toLocaleString() + ' pt'
+          ? '⚡ <b>คริติคอล! ดาเมจ ×1.3</b> · +' + (v.lastPt || 0).toLocaleString() + ' pt'
           : (partial
-              ? '🟡 <b>ถูกบางส่วน (' + Math.round(my.acc * 100) + '%)</b> +' + v.lastDmg.toLocaleString() + ' pt' + (!v.noHp && my.lost ? ' · เสีย ' + my.lost + ' หัวใจ' : '')
-              : '⚔️ <b>ถูกครบ!</b> +' + v.lastDmg.toLocaleString() + ' pt'))
+              ? '🟡 <b>ถูกบางส่วน (' + Math.round(my.acc * 100) + '%)</b> +' + (v.lastPt || 0).toLocaleString() + ' pt' + (!v.noHp && my.lost ? ' · เสีย ' + my.lost + ' หัวใจ' : '')
+              : '⚔️ <b>ถูกครบ!</b> +' + (v.lastPt || 0).toLocaleString() + ' pt'))
       : (blocked ? '🛡️ <b>ป้องกันไว้ได้!</b>' + (!v.noHp ? ' ไม่เสียหัวใจ' : '')
                  : (my.answered ? (v.noHp ? '💥 <b>ยังไม่ถูก</b>' : '💥 <b>โดนมอนสวนกลับ!</b>') : '⏱ <b>ไม่ได้ส่งคำตอบ</b>') + (!v.noHp && my.lost ? ' เสีย ' + my.lost + ' หัวใจ' : ''));
     return { scene: html(v, me, o), text: text, good: hit || blocked };
