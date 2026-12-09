@@ -53,9 +53,10 @@
     '</div>';
   }
 
-  // Timed mode: how many students have sent so far, beside the clock (count only, no right/wrong hint).
+  // Timed mode: how many students have sent so far, as a line under the clock (count only, no right/wrong hint).
+  function sentText(v) { return "📨 ส่งแล้ว " + (v.answered || 0) + "/" + (v.players || 0) + " คน"; }
   function sentHtml(v) {
-    return '<div class="hq-sent"><b id="hqSent">' + (v.answered || 0) + '/' + (v.players || 0) + '</b><small>ส่งแล้ว</small></div>';
+    return '<div class="hq-sent" id="hqSent">' + sentText(v) + '</div>';
   }
 
   function clearWindup() {
@@ -97,7 +98,7 @@
     },
     update: function (v) {
       var el = document.getElementById(v.timeTotal ? "hqSent" : "hqSec");
-      if (el) el.textContent = (v.answered || 0) + "/" + (v.players || 0);
+      if (el) el.textContent = v.timeTotal ? sentText(v) : (v.answered || 0) + "/" + (v.players || 0);
     },
     tick: function (v) {
       if (!v.timeTotal) { clearWindup(); return; }
@@ -111,6 +112,8 @@
       var wrap = document.getElementById("hqClockWrap");
       if (sec) sec.textContent = String(s);
       if (fg) fg.style.strokeDashoffset = (CLOCK_C * (1 - rem)).toFixed(2);
+      // The ring fades from green (full time) through yellow to red (time up).
+      if (wrap) wrap.style.setProperty("--clock-c", "hsl(" + Math.round(120 * rem) + " 85% 52%)");
       if (wrap) wrap.classList.toggle("is-danger", danger);
       var slot = document.querySelector("#hgWorld .monster-slot");
       if (slot && !(v.monster && v.monster.work)) {     // a work target doesn't wind up to strike
