@@ -110,7 +110,7 @@ function cleanSettings(s) {
     team: "solo",   // party mode was removed (2026-12-06): every room plays solo
     length: ["short", "medium", "long"].indexOf(s.length) >= 0 ? s.length : "medium",
     pace: ["normal", "slow", "untimed"].indexOf(s.pace) >= 0 ? s.pace : "normal",
-    opts: { cards: o.cards !== false, hideWrong: o.hideWrong !== false, showCounts: !!o.showCounts, autoNext: !!o.autoNext, sound: o.sound !== false },
+    opts: { cards: o.cards !== false, noHp: mode === "sync" && !!o.noHp, hideWrong: o.hideWrong !== false, showCounts: !!o.showCounts, autoNext: !!o.autoNext, sound: o.sound !== false },
     // quest days (sync only): the teacher's quest per day, in order; empty = the classic run through every zone
     days: mode === "sync" ? DH.QuestDays.cleanDays(Array.isArray(s.days) ? s.days.map(String) : [], DH.QUESTIONS) : [],
     dayStart: Math.max(1, Math.min(999, Math.round(Number(s.dayStart) || 1)))   // the class's next day number

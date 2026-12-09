@@ -392,9 +392,13 @@
     st.scroll = {};
 
     var app = document.getElementById("app");
+    var homeHref = !opt.assetBase ? "classroom/index.html" : "";
     app.innerHTML =
       '<div class="rpg-card cc-card">' +
-        '<h1 class="cc-title">' + opt.title + '</h1>' +
+        '<div class="cc-top-row" style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px">' +
+          '<h1 class="cc-title" style="margin:0">' + opt.title + '</h1>' +
+          (homeHref ? '<a class="btn-sec cc-home-btn" href="' + homeHref + '" style="flex:0 0 auto;padding:6px 12px;font-size:0.86rem;text-decoration:none">🏠 หน้าแรก</a>' : '') +
+        '</div>' +
         (opt.intro ? '<p class="cc-intro">' + opt.intro + '</p>' : '') +
         resumeBannerHtml() +
         '<div class="cc-stage" id="ccStage">' +

@@ -201,8 +201,8 @@
     var where = d ? 'วันที่ ' + d.no : 'ด่าน ' + (v.stageIdx + 1) + '/' + v.stages;
     $("hgStage").innerHTML = m ? '<small>' + where + '</small><b>' + esc(m.name.split(" (")[0]) + '</b>' : "";
     var hpEl = $("hgHp");
-    if ((!m || m.work) && hpEl) hpEl.innerHTML = "";     // no HP bar on self-paced endings or work scenes
-    if (m && !m.work && hpEl) {
+    if ((!m || m.work || v.noHp) && hpEl) hpEl.innerHTML = "";     // no HP bar on self-paced endings, work scenes, or no-HP mode
+    if (m && !m.work && !v.noHp && hpEl) {
       var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
       var txt = 'HP ' + m.hp.toLocaleString() + ' / ' + m.maxHp.toLocaleString() + (m.isBoss ? ' · เฟส ' + m.phase + '/3' : '');
       var fill = hpEl.querySelector(".hg-hp-track i");

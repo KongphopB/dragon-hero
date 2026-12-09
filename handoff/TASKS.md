@@ -29,6 +29,100 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T67 [x] (owner asked 2026-12-09: Antigravity does ALL of it, dev parts too) Teacher screen round 2: no-HP mode, question on reveal, partial pt, answer once, streak on the leaderboard, single-player home button (size L)
+Do the 6 items in order. Items 1–5 are in the **classroom** game (`server/` + `classroom/`); item 6 is the only
+single-player (`js/ui/`) change. When this text and the code disagree, write `[?]` in UPDATES.md and do the safe thing.
+
+**Where things are (read before you start):**
+- Room settings list: `classroom/js/setup.js` (the `opts` list around line 35: `cards`, `hideWrong`, `showCounts`,
+  `autoNext`, `sound`; `syncOnly: true` hides an option in self-paced mode). Saved into `room.settings.opts`.
+- Class game server: `server/game.js` — `scoreAnswer()` (pt of one answer, ~line 350), `workPoints()` (~line 181,
+  work scenes), answer intake (~line 296: `g.answers.has(p.id)` already ignores a 2nd answer to the same question),
+  work-scene retries (~lines 300–345: `g.tries`, `p.workRetry`, `retryText()`), monster HP / scene end
+  (~lines 640–680: `m.hp <= 0`, `g.sceneResults`), `leaderboard(room, n)` (~line 860), views sent to screens
+  (~lines 880–1010). Cards on: `server/tactics.js` `damage()` (~line 255) and hearts.
+- Teacher screen: `classroom/js/host/game.js` (top bar, HP bar `#hgHp` ~line 203), `question.js` (QUESTION scene
+  ~line 70, REVEAL scene ~line 190, streak chips ~line 147), `battle.js` (hits, "💥 พลาด 💔🔥" ~line 1116),
+  `board.js` (pt leaderboard), `days.js` / `story.js` (scene result text).
+- Phone: `classroom/js/play/game.js` (streak badge lines ~23 and ~65, send button + `sendAnswer` ~line 299,
+  result text ~line 226), `classroom/js/play/scene.js` (hit text ~line 113).
+
+### 1. "โหมดไม่ใช้เลือด" (no-HP mode) — new room setting
+- Add to the `opts` list in `setup.js`: `{ id: "noHp", name: "โหมดไม่ใช้เลือด", note: "ไม่มีหลอดเลือดมอนและหัวใจ แข่งกันเก็บ pt อย่างเดียว ทุกฉากเล่นครบทุกข้อ", syncOnly: true }`. Default **off**.
+  Off = everything exactly as now.
+- On (server, `server/game.js` + `server/tactics.js`):
+  - Monsters take no HP damage (pt is still counted per student exactly as normal); a fight or work scene ends only
+    when its questions are used up, never early by HP. Every scene counts as finished/won
+    (`g.sceneResults[...] = "done"`, win story text, no defeat/escape/"partial" ending).
+  - With cards on as well: no hearts lost, no "exhausted" state, the monster's hit-back does nothing to hearts.
+    Cards that change pt (double, etc.) still change pt.
+  - Boss phases: don't move by HP; keep phase 1 the whole fight.
+- On (screens): no HP bar in the teacher top bar (`#hgHp` empty, like work scenes), no HP/heart UI on the phone,
+  no "HP x / y" text anywhere. Hit animations still play (the monster still flinches), and the pt pops still show.
+  At the end of a fight's questions play the normal win/defeat-of-monster clip.
+- Tests (`server/test.js`): a room with `noHp` plays a quest day to the end: every scene result is `"done"`,
+  monster `hp` never changes, players' pt still go up on right answers.
+
+### 2. Show the question on the teacher's reveal screen
+- In the REVEAL scene (`question.js` ~line 198) put the question text `v.q.t` at the top of `.hq-text`, above the
+  story line and "ตอบถูก x / y คน" — same look as the QUESTION screen (`<p>` inside `.hq-text`), so the teacher can
+  explain the answer with the question in view. Same for the monster-fight reveal.
+
+### 3. Partial answers get partial pt
+Today: `scoreAnswer()` and `tactics.damage()` give **0 pt** when fewer than half the forces are right
+(`acc < 0.5`), and `workPoints()` gives **0 pt** unless the answer is fully right (`acc < 0.999`). Owner: a partly
+right answer must get some pt.
+- New rule for pt (all three functions): any answer with `acc > 0` gets `round(baseDmg × acc × speed × streak ×
+  job/card mults)`; `acc = 0` → 0 pt. Speed bonus applies to partial answers too. Crit stays fully-right only.
+  Streak still grows only on a fully right answer and resets on anything less.
+- Work scenes: `workPoints = round(baseDmg × acc)` (item 4 removes the retry, so the 0.7 retry factor goes).
+- Keep the hit-back / hearts / class-shield rules on their current `half` (acc ≥ 0.5) thresholds — only pt changes.
+- Phone and teacher text for a partial answer: "🟡 ถูกบางส่วน (x%) +N pt" instead of "💥 พลาด" (phone result
+  ~line 226 of `play/game.js`, `play/scene.js` ~113, teacher hit pop in `battle.js`). Never before the reveal.
+- Mastery/class stats keep using "fully right" as now (don't touch `js/core/mastery.js`).
+- Tests: an answer with 1 of 3 forces right gets pt > 0 and < a fully right answer's pt; 0 forces right → 0 pt;
+  a partial answer in a work scene gets pt > 0.
+
+### 4. Kahoot mode (sync, "ทั้งห้องโจทย์เดียวกัน"): press send = final answer
+- Owner: in the whole-class mode a student answers once and that's it. Today a wrong answer in a work scene comes
+  back with hints and "🔁 ส่งอีกครั้ง". Remove that in sync mode: the first answer is final, no `p.workRetry`, no
+  retry text, no hints before the reveal.
+- After pressing send, the phone board locks (no dragging, buttons disabled) and shows "✅ ส่งแล้ว รอครูเฉลย"
+  until the reveal. Server already ignores a second answer; keep it that way.
+- Self-paced mode keeps its own flow (don't change `server/selfpaced.js` behaviour).
+- Tests: in a sync work scene a wrong answer gets no retry (`v.retry` absent) and a second `answer` message for the
+  same question is ignored.
+
+### 5. Streak: show it on the leaderboard, not as a "bonus" during the question
+- Remove the streak hints during play: phone badge "🔥 ถูกติดกัน n ข้อ" (`play/game.js` ~23 and ~65), the teacher's
+  streak chips with "(×multiplier)" on the question screen (`question.js` ~147), and the "💔🔥n" streak-break pop
+  in `battle.js` ~1116. Don't say anywhere that a streak gives extra pt. (The streak multiplier itself stays in the
+  pt formula, just not advertised. The job perk text on the join screen stays.)
+- Show it on the pt leaderboard after each question / quest (`board.js`, data from `leaderboard()` in
+  `server/game.js` — add `streak` to each row): next to the name "🔥 n" when the student's current streak ≥ 2, and a
+  small "💔" when a streak of ≥ 3 just broke on this question. Also on the phone's own result line if there is room.
+
+### 6. Single-player: a way back to the home page (owner 2026-12-09)
+- Today single-player (`index.html`) has no exit: from the character creator (or the town lobby) a player can't get
+  back to the home page. The home page is the classroom landing `classroom/index.html` (Render's `/` redirects
+  there; it links to single-player with "🎮 ฝึกเล่นคนเดียว").
+- Add a "🏠 หน้าแรก" button that goes to `classroom/index.html` (a plain relative link — must work from `file://`,
+  GitHub Pages and Render; no `fetch`, no `import`):
+  - character creator `js/ui/creator.js` (top of the card, next to the title; small `btn-sec`/`btn-link` style);
+  - town lobby `js/ui/screens/lobby.js` (beside "✏️ แก้ไขตัวละคร");
+  - during a run: in the HUD strip (`DH.Screens.kit.hudBar` in `js/ui/screens/common.js`) as a small 🏠 icon that
+    asks first with `confirm("ออกไปหน้าแรก? ...")` — say in the text whether the run is kept (check how runs are
+    saved in `js/core/game.js` and write the true answer).
+- This is the one single-player change in T67; nothing else in `js/ui/` changes.
+- Test (`tests/lab.test.js`): the creator and lobby markup contain a link/button to `classroom/index.html`.
+
+**Rules:** don't change `js/data/questions.js`; keep `npm test` green (`all passed` ×3) and run `python tools/stamp.py`;
+update tests that check removed UI, don't delete tests of rules that still hold; teacher-screen motion uses
+`translate`/`scale`, never `transform` on `#hgWorld` / `.scene-stage`. At the start `git status` shows only `handoff/TASKS.md` (this task) → commit everything
+locally when done as `T67: teacher screen round 2` (don't push). Write in `handoff/UPDATES.md` what you did per item
+number and anything you skipped and why.
+**STOP** after T67: the owner plays it.
+
 ## T63 [x] (dev, owner asked 2026-12-07) Hero faces and hairstyles as separate pieces (size L) — do this before T61
 The owner wants players to pick a face (ชาย / หญิง) first and then a hairstyle on top, so new hairstyles and
 clothes can be mixed. This is dev work the owner chose to give you as a try-out.

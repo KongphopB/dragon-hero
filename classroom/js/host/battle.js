@@ -37,14 +37,15 @@
     }
     later(crew.length ? 1700 : 300, function () {
       K.bar(v);
-      if (m.hp <= 0) K.setMonsterAnim("anim-mon-idle work-done");
+      var workDone = v.noHp ? (v.qInStage >= m.count) : (m.hp <= 0);
+      if (workDone) K.setMonsterAnim("anim-mon-idle work-done");
       var names = crew.map(function (c) { return '<b>' + K.esc(c.name) + '</b>'; }).join(" กับ ");
-      var left = m.hp <= 0 ? 'งานเสร็จแล้ว!' : 'ไปต่อกันเถอะ';
+      var left = workDone ? 'งานเสร็จแล้ว!' : 'ไปต่อกันเถอะ';
       K.caption(crew.length
         ? '🛠️ ' + names + ' ลงมือทำงานสำเร็จ!<span>' + left + '</span>'
         : (b.total > 0 ? '🛠️ ลงมือทำงานแล้ว!<span>' + left + '</span>'
                        : '😶 ยังไม่มีใครตอบถูก<span>งานยังไม่คืบหน้า</span>'),
-        m.hp <= 0 ? "is-good" : (crew.length ? "" : "is-warn"));
+        workDone ? "is-good" : (crew.length ? "" : "is-warn"));
     });
   }
   var meteorImgs = (function () {
@@ -1063,7 +1064,9 @@
 
       party.innerHTML = K.partyHtml(b.attackers);
       if (!b.attackers.length) {
-        K.caption('😶 ไม่มีใครส่งคำตอบทัน<span>มอนสเตอร์ยังไม่เสียเลือด</span>', "is-warn");
+        K.caption(v.noHp
+          ? '😶 ไม่มีใครส่งคำตอบทัน<span>ไปต่อข้อถัดไป</span>'
+          : '😶 ไม่มีใครส่งคำตอบทัน<span>มอนสเตอร์ยังไม่เสียเลือด</span>', "is-warn");
       }
       var heroes = party.querySelectorAll(".hg-hero");
       // each hero dashes exactly to the monster
@@ -1094,7 +1097,11 @@
             if (a.card) K.pop(h, DH.CARDS[a.card].icon, "is-card");
             later(520, function () {
               var mon = K.$("hgWorld").querySelector(MON_SEL);
-              K.pop(mon, (a.crit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "+" + a.dmg.toLocaleString(), a.crit ? "is-hit is-crit" : "is-hit");
+              var isPart = a.acc > 0 && a.acc < 0.999;
+              var txt = isPart
+                ? '🟡 ถูกบางส่วน (' + Math.round(a.acc * 100) + '%) +' + a.dmg.toLocaleString() + ' pt'
+                : (a.crit ? '<span class="crit-tag">⚡ CRIT!</span> ' : "") + "+" + a.dmg.toLocaleString() + " pt";
+              K.pop(mon, txt, a.crit ? "is-hit is-crit" : (isPart ? "is-hit is-part" : "is-hit"));
               K.pop(h, "⚡ " + a.secs + " วิ", "is-fast");
             });
           });
@@ -1113,7 +1120,7 @@
             hurtScreen(560, [h]);
             later(560, function () { if (DH.SFX && DH.SFX.hurt) DH.SFX.hurt(); });
             impact("on-hero" + monImpactCls(m));
-            later(650, function () { K.pop(h, "💥 พลาด" + (a.streakBroken ? " 💔🔥" + a.streakBroken : ""), "is-miss"); });
+            later(650, function () { K.pop(h, "💥 พลาด", "is-miss"); });
           });
           t += STEP_MISS;
         }
@@ -1132,9 +1139,9 @@
         later(at, function () { playUltFx(u.job, null); });
       });
 
-      // total damage goes in the middle, bigger, after the per-hero pops fade
+      // total damage goes in the middle, bigger, after the per-hero pops fade (normal HP mode only)
       var totalAt = Math.max(t + 150, lastMonPop ? lastMonPop + 1050 : 0);
-      if (b.total > 0) {
+      if (b.total > 0 && !v.noHp) {
         later(totalAt, function () {
           var mon = K.$("hgWorld").querySelector(MON_SEL);
           K.pop(mon, "-" + b.total.toLocaleString(), "is-total");
@@ -1142,6 +1149,16 @@
       }
       later(t + 150, function () {
         var mon = K.$("hgWorld").querySelector(MON_SEL);
+        if (v.noHp) {
+          K.bar(v);
+          var doneQ = v.qInStage >= m.count;
+          K.setMonsterAnim(doneQ ? "anim-mon-dead" : "anim-mon-idle");
+          K.caption(doneQ
+            ? '⚔️ จบครบ ' + m.count + ' ข้อแล้ว!<span>ไปดูผลการปราบมอนกัน!</span>'
+            : '⚔️ จบรอบนี้แล้ว!<span>เหลืออีก ' + Math.max(0, m.count - v.qInStage) + ' ข้อ</span>',
+            doneQ ? "is-good" : "");
+          return;
+        }
         var healAmt = (b.healed != null) ? b.healed : (b.effect && b.effect.type === "heal" ? b.effect.amount : 0);
         var hasHeal = !!(b.effect && b.effect.type === "heal" && m.hp > 0 && healAmt > 0);
         if (hasHeal && b.hpAfterHit != null) barWithHp(v, b.hpAfterHit);

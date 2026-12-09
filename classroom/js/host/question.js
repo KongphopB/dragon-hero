@@ -144,9 +144,6 @@
           (r.noAnswer ? '<span class="none">… ไม่ได้ส่ง ' + r.noAnswer + '</span>' : '') + '</div>'
       : '') +
       '<div class="hr-correct"><span>ตอบถูก</span><b>' + r.full + ' / ' + total + '</b><span>คน</span></div>' +
-      (v.topStreaks && v.topStreaks.length ? '<div class="hg-streaks">' + v.topStreaks.map(function (s) {
-        return '<span class="hg-st-chip">🔥 ' + K.esc(s.name) + ' ' + s.streak + ' (×' + (DH.Combat ? DH.Combat.streakMult(s.streak) : 1) + ')</span>';
-      }).join("") + '</div>' : '') +
       (r.mistakes.length ? '<div class="hr-mis"><div class="hr-mis-h">⚠️ จุดที่ห้องพลาดมากที่สุด</div>' + r.mistakes.map(function (m) {
         return '<div class="hr-mis-row"><b>' + K.esc(m.label) + '</b>' + (counts ? ' <span class="su-chip">' + m.count + ' คน</span>' : '') + '<div>💡 ' + K.esc(m.tip) + '</div></div>';
       }).join("") + '</div>' : '<div class="hr-mis is-clean">🌟 ไม่มีจุดผิดซ้ำเลย</div>');
@@ -196,6 +193,7 @@
           head(v, '<span class="hq-num hq-key">✅ เฉลย</span>') +
           '<div class="hq-body">' +
             '<div class="hq-text">' +
+              '<p>' + K.esc(v.q.t) + '</p>' +
               (storyOutcome ? '<div class="rev-story ' + (classWin ? "is-win" : "is-lose") + '">📖 ' + K.esc(storyOutcome) + '</div>' : '') +
               statsHtml(v) + tacticsHtml(v) +
             '</div>' +

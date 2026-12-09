@@ -35,6 +35,7 @@
   var DAY_COUNTS = { 1: { name: "1 วัน" }, 2: { name: "2 วัน" }, 3: { name: "3 วัน" }, 4: { name: "4 วัน" }, 5: { name: "5 วัน" } };
   var TOGGLES = [
     { id: "cards", name: "การ์ดกลยุทธ์ & ท่าไม้ตาย", note: "นักเรียนใช้การ์ดบนมือถือ มอนประกาศท่าก่อนทุกข้อ" },
+    { id: "noHp", name: "โหมดไม่ใช้เลือด", note: "ไม่มีหลอดเลือดมอนและหัวใจ แข่งกันเก็บ pt อย่างเดียว ทุกฉากเล่นครบทุกข้อ", syncOnly: true },
     { id: "hideWrong", name: "ซ่อนชื่อคนที่ตอบผิด", note: "ฉากตีมอนบนจอครูไม่โชว์ชื่อคนที่ตอบผิด" },
     { id: "showCounts", name: "โชว์จำนวนคนถูก/ผิดตอนเฉลย", note: "ปิดไว้ = เห็นแค่ลูกศรของทั้งห้องกับจุดที่ควรระวัง" },
     { id: "autoNext", name: "เฉลยแล้วไปต่อเองใน 10 วิ", note: "ปิดไว้ = ครูกดไปต่อเอง (มีเวลาอธิบายเฉลย)", syncOnly: true },
@@ -49,7 +50,7 @@
     mode: MODES[saved.mode] ? saved.mode : "sync",
     length: LENGTHS[saved.length] ? saved.length : "medium",
     pace: PACES[saved.pace] ? saved.pace : "normal",
-    opts: Object.assign({ cards: true, hideWrong: true, showCounts: false, autoNext: false, sound: true }, saved.opts || {}),
+    opts: Object.assign({ cards: true, noHp: false, hideWrong: true, showCounts: false, autoNext: false, sound: true }, saved.opts || {}),
     plan: PLANS[saved.plan] ? saved.plan : "days",
     ndays: DAY_COUNTS[saved.ndays] ? String(saved.ndays) : "1",      // days in this lesson (a string, like the other choices)
     // one quest id per day ("" = not picked yet); only quests that can still be played are kept
@@ -285,6 +286,7 @@
               '<dt>โจทย์</dt><dd>' + (isDays ? questCount(pickedDays()) + ' ข้อ' : n + ' ข้อ · ' + LENGTHS[st.length].name) + '</dd>' +
               '<dt>เวลาต่อข้อ</dt><dd>' + PACES[st.pace].name + '</dd>' +
               '<dt>การ์ดกลยุทธ์</dt><dd>' + (st.opts.cards ? "เปิด" : "ปิด") + '</dd>' +
+              (mode === "sync" && st.opts.noHp ? '<dt>โหมดไม่ใช้เลือด</dt><dd>เปิด</dd>' : '') +
             '</dl>' +
             '<div class="su-sum-row">' +
               '<div class="su-time"><b>≈ ' + minutes() + ' นาที</b><span>เวลาเล่นโดยประมาณ</span></div>' +

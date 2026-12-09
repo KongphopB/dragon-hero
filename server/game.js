@@ -32,7 +32,7 @@ const FIGHTERS = 3;               // heroes on the battlefield in a fight (the r
 const WORK_PTS = { first: 1, retry: 0.7 };
 const WORK_NEED = 0.6;
 // A quest fight's HP factor by room setting (cards on/off x timed/untimed): a typical class wins ~3 in 4.
-const QUEST_FIGHT_HP = { cards: { timed: 1.5, untimed: 1.4 }, plain: { timed: 1.25, untimed: 1.15 } };
+const QUEST_FIGHT_HP = { cards: { timed: 1.5, untimed: 1.4 }, plain: { timed: 1.20, untimed: 1.12 } };
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -97,12 +97,13 @@ function newGame(room) {
   const per = steps ? steps.map((st) => st.qids.length) : (LENGTHS[s.length] || DH.STAGES.map((st) => st.count));
   const players = [...room.players.values()].filter((p) => p.ready);
   players.forEach((p) => {
-    p.score = 0; p.streak = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
+    p.score = 0; p.streak = 0; p.lastStreakBroken = 0; p.crits = 0; p.answered = 0; p.correct = 0; p.accSum = 0; p.mistakes = {}; p.log = []; p.rank = 0; p.prevRank = 0; p.lastDmg = 0;
     if (s.opts.cards) T.setupPlayer(p);
   });
   return {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),   // one game (a room can play again)
     tactics: !!s.opts.cards,
+    noHp: s.mode === "sync" && !!(s.opts && s.opts.noHp),
     intent: null,
     n: Math.max(1, players.length),
     perStage: per,
@@ -177,10 +178,10 @@ function questFightFactor(room) {
   return s.pace === "untimed" ? row.untimed : row.timed;
 }
 
-// One student's work points (a work scene): right is what counts, not speed, cards or the clock.
+// One student's pt on a work scene: proportional to accuracy (partial answers get partial pt).
 function workPoints(m, a) {
-  if (a.res.acc < 0.999) return 0;
-  return Math.round(m.baseDmg * (a.tries ? WORK_PTS.retry : WORK_PTS.first));
+  if (!(a.res.acc > 0)) return 0;
+  return Math.round(m.baseDmg * a.res.acc);
 }
 
 // Quest days: one scene of one day. The quest's zone sets the background and the damage scale.
@@ -297,27 +298,6 @@ function answer(room, p, msg) {
   const place = cleanPlace(msg.place);
   const t = now();
   const res = DH.Grading.gradeAnswer(g.q, place);
-  if (g.monster.work && res.acc < 0.999) {
-    // work scene: try again until right; no hint after the 1st miss, mistake hints after that, let go after the 4th
-    if (!g.firstRes.has(p.id)) {
-      g.firstRes.set(p.id, res);
-      if (g.firstPlace) g.firstPlace.set(p.id, place);
-    }
-    const n = g.tries.get(p.id) || 0;
-    if (n < WORK_TRIES - 1) {
-      g.tries.set(p.id, n + 1);
-      p.workRetry = { tries: n + 1, text: retryText(n + 1, res) };
-      if (p.bot) {
-        const qn = g.qNum;
-        g.botTimers.push(setTimeout(() => {
-          if (room.phase === "QUESTION" && g.qNum === qn) answer(room, p, { qn, place: botPlace(g.q, p.skill) });
-        }, (300 + Math.random() * 900) * (room.botSpeed || 1)));
-      }
-      if (p.sock) p.sock.sendJson(playerView(room, p));
-      return;
-    }
-    p.workRetry = { tries: n, text: "ไปดูเฉลยพร้อมเพื่อนนะ", letGo: true };
-  }
   if (g.tactics && !g.monster.work && T.wantsRetry(g, p, res)) {
     if (p.sock) p.sock.sendJson(playerView(room, p));
     return;
@@ -326,9 +306,7 @@ function answer(room, p, msg) {
   const meta = cleanMeta(msg);
   g.answers.set(p.id, {
     place, at: t, secs: (t - g.qStartAt) / 1000, res, remRatio, edits: meta.edits, firstMs: meta.firstMs,
-    tries: (g.tries && g.tries.get(p.id)) || 0,
-    first: (g.firstRes && g.firstRes.get(p.id)) || null,
-    firstPlace: (g.firstPlace && g.firstPlace.get(p.id)) || null
+    tries: 0, first: null, firstPlace: null
   });
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
@@ -337,25 +315,14 @@ function answer(room, p, msg) {
   if (!waiting.length) setTimeout(() => { if (room.phase === "QUESTION" && g.qNum === msg.qn) reveal(room); }, 600);
 }
 
-// A work scene's message after wrong try n (n = 1..3): check it yourself first, then the mistake's tip, then its name.
-const WORK_TRIES = 4;
-const FIRST_MISS = "ยังไม่ถูก ลองเช็คดูเองอีกที";
-function retryText(n, res) {
-  const meta = DH.MISTAKE_META[(res.codes || [])[0]];
-  if (n === 2 && meta && meta.tip) return meta.tip;
-  if (n === 3 && meta && meta.label) return meta.label;
-  return FIRST_MISS;
-}
-
 function scoreAnswer(g, p, a) {
   const m = g.monster;
   const full = a.res.acc >= 0.999;
-  const half = a.res.acc >= 0.5;
   const prevStreak = p.streak || 0;
   if (full) p.streak = prevStreak + 1; else p.streak = 0;
   a.streakBroken = prevStreak >= 2 && p.streak === 0 ? prevStreak : 0;
   a.crit = false;
-  if (!half) return 0;
+  if (!(a.res.acc > 0)) return 0;
   const maxSpd = p.job === "archer" ? 0.6 : 0.5;
   const sSpeed = 1 + maxSpd * a.remRatio;
   const mStreak = DH.Combat.streakMult(p.streak);
@@ -582,12 +549,16 @@ function buildBattle(room, total, tac) {
   const rows = [];
   g.answers.forEach((a, id) => { const p = room.players.get(id); if (p) rows.push({ p, a }); });
   const fast = rows.filter((r) => r.a.res.acc >= 0.999).sort((x, y) => x.a.at - y.a.at);
-  const wrongs = rows.filter((r) => r.a.res.acc < 0.5);
-  for (let i = wrongs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]]; }
   const hitters = fast.slice(0, FIGHTERS);
   const used = new Set(hitters.map((r) => r.p.id));
   const extra = rows.filter((r) => !used.has(r.p.id) && r.a.dmg > 0).sort((x, y) => y.a.dmg - x.a.dmg || x.a.at - y.a.at);
-  while (hitters.length < FIGHTERS && extra.length) hitters.push(extra.shift());
+  while (hitters.length < FIGHTERS && extra.length) {
+    const nxt = extra.shift();
+    hitters.push(nxt);
+    used.add(nxt.p.id);
+  }
+  const wrongs = rows.filter((r) => !used.has(r.p.id) && r.a.dmg <= 0);
+  for (let i = wrongs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]]; }
   const missers = wrongs.slice(0, FIGHTERS - hitters.length);
   const hide = room.settings.opts.hideWrong;
   const card = (r, hit) => {
@@ -617,19 +588,27 @@ function battle(room) {
   const g = room.game;
   if (room.phase !== "REVEAL") return;
   const m = g.monster;
-  const before = m.isBoss ? bossPhase(m) : 1;
   const hpBefore = m.hp;
-  const hpAfterHit = Math.max(0, m.hp - g.battle.total);
-  m.hp = hpAfterHit;
-  // the monster's own move: charge / regen heal it if it is still standing
-  const eff = g.battle.effect;
-  if (eff && eff.type === "heal" && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + eff.amount);
-  g.battle.hpBefore = hpBefore;
-  g.battle.hpAfterHit = hpAfterHit;
-  g.battle.healed = m.hp - hpAfterHit;
-  if (m.isBoss) {
-    m.phase = bossPhase(m);
-    g.battle.phaseUp = m.phase > before && m.hp > 0 ? m.phase : 0;
+  if (g.noHp) {
+    // No-HP mode: monsters take no HP damage and stay in phase 1; students compete for pt only.
+    g.battle.hpBefore = hpBefore;
+    g.battle.hpAfterHit = hpBefore;
+    g.battle.healed = 0;
+    if (m.isBoss) { m.phase = 1; g.battle.phaseUp = 0; }
+  } else {
+    const before = m.isBoss ? bossPhase(m) : 1;
+    const hpAfterHit = Math.max(0, m.hp - g.battle.total);
+    m.hp = hpAfterHit;
+    // the monster's own move: charge / regen heal it if it is still standing
+    const eff = g.battle.effect;
+    if (eff && eff.type === "heal" && m.hp > 0) m.hp = Math.min(m.maxHp, m.hp + eff.amount);
+    g.battle.hpBefore = hpBefore;
+    g.battle.hpAfterHit = hpAfterHit;
+    g.battle.healed = m.hp - hpAfterHit;
+    if (m.isBoss) {
+      m.phase = bossPhase(m);
+      g.battle.phaseUp = m.phase > before && m.hp > 0 ? m.phase : 0;
+    }
   }
   rank(room);
   setPhase(room, "BATTLE", BATTLE_MS, () => afterBattle(room));
@@ -639,6 +618,12 @@ function afterBattle(room) {
   const g = room.game;
   const m = g.monster;
   if (g.quest) return afterScene(room);
+  if (g.noHp) {
+    if (g.qInStage < m.count) return setPhase(room, "BOARD");
+    if (m.isBoss) { g.result = "win"; return setPhase(room, "VICTORY"); }
+    if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
+    return setPhase(room, "MON_DEFEAT");
+  }
   if (m.hp <= 0) {
     if (m.isBoss) { g.result = "win"; return setPhase(room, "VICTORY"); }
     if (g.tactics) {
@@ -661,6 +646,21 @@ function afterBattle(room) {
 function afterScene(room) {
   const g = room.game;
   const m = g.monster;
+  if (g.noHp) {
+    if (g.qInStage < m.count) {
+      g.afterBoard = null;
+      g.boardKind = "question";
+      return setPhase(room, "BOARD");
+    }
+    g.sceneResults[g.stepIdx] = "done";
+    if (!m.work) {
+      if (g.tactics) { T.offerDrafts(room); botsPickDrafts(room); }
+      return setPhase(room, "MON_DEFEAT");
+    }
+    g.afterBoard = lastOfDay(g) ? "DAY_END" : "SCENE_DONE";
+    g.boardKind = lastOfDay(g) ? "quest" : "question";
+    return setPhase(room, "BOARD");
+  }
   if (m.hp > 0 && g.qInStage < m.count) {
     g.afterBoard = null;
     g.boardKind = "question";
@@ -860,7 +860,9 @@ function standings(room) {
 function leaderboard(room, n) {
   return standings(room).slice(0, n).map((p) => ({
     id: p.id, name: p.name, job: p.job, look: p.look, score: p.score, rank: p.rank, move: p.prevRank ? p.prevRank - p.rank : 0,
-    lastDmg: p.lastDmg, correct: p.correct, answered: p.answered
+    lastDmg: p.lastDmg, correct: p.correct, answered: p.answered,
+    streak: p.streak || 0,
+    streakBroken: (p.lastStreakBroken || 0) >= 3 ? p.lastStreakBroken : 0
   }));
 }
 
@@ -888,12 +890,13 @@ function hostView(room) {
     v.walkers = all.slice(0, 5).map((p) => ({ name: p.name, job: p.job, look: p.look }));
   }
   v.tactics = g.tactics;
+  v.noHp = !!g.noHp;
   v.showCounts = !!(room.settings && room.settings.opts && room.settings.opts.showCounts);
   if (g.tactics && (ph === "QUESTION" || ph === "REVEAL")) {
     v.intent = T.intentInfo(g);
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = !g.monster.work && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && !g.noHp && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (g.tactics && ph === "MON_DEFEAT") v.drafts = T.draftProgress(room);
   if (ph === "QUESTION" || ph === "REVEAL") {
@@ -951,7 +954,8 @@ function playerView(room, p) {
   const ph = room.phase;
   const v = {
     t: "game", phase: ph, now: now(), autoAt: g.autoAt, qNum: g.qNum, qTotal: g.qTotal, monster: monsterView(g.monster),
-    score: p.score || 0, rank: p.rank || 0, players: [...room.players.values()].filter((x) => x.ready).length, streak: p.streak || 0
+    score: p.score || 0, rank: p.rank || 0, players: [...room.players.values()].filter((x) => x.ready).length,
+    streak: p.streak || 0, streakBroken: (p.lastStreakBroken || 0) >= 3 ? p.lastStreakBroken : 0, noHp: !!g.noHp
   };
   if (g.tactics) {
     v.tac = T.playerTactics(room, p);
@@ -959,7 +963,7 @@ function playerView(room, p) {
     if (ph === "MON_DEFEAT") { v.draft = p.draft; v.draftPicked = p.draftPicked; }
   }
   if (ph === "QUESTION" || ph === "REVEAL" || ph === "BATTLE") {
-    v.sweep = !g.monster.work && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
+    v.sweep = !g.monster.work && !g.noHp && T.isSweep(g.qInStage || 0, g.monster && g.monster.count);
   }
   if (ph === "QUESTION") {
     v.q = publicQuestion(g.q);

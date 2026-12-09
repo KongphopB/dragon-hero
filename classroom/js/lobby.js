@@ -127,6 +127,7 @@
         '<dt>โหมด</dt><dd>' + (s.mode === "sync" ? "ทั้งห้องโจทย์เดียวกัน" : "ต่างคนต่างทำ") + '</dd>' +
         '<dt>' + (s.days && s.days.length ? 'เวลาต่อข้อ' : 'ความยาว') + '</dt><dd>' + (s.days && s.days.length ? '' : ({ short: "สั้น", medium: "กลาง", long: "ยาว" })[s.length] + ' · ') + ({ normal: "เวลาปกติ", slow: "ให้เวลาเพิ่ม", untimed: "ไม่จับเวลา" })[s.pace] + '</dd>' +
         '<dt>การ์ดกลยุทธ์</dt><dd>' + (s.opts.cards ? "เปิด" : "ปิด") + '</dd>' +
+        (s.opts.noHp ? '<dt>โหมดไม่ใช้เลือด</dt><dd>เปิด</dd>' : '') +
       '</dl>' +
       '<div class="lb-panel-sec">ทดสอบ</div>' +
       '<button type="button" class="btn-sec" data-bots="5">🤖 เพิ่มนักเรียนทดสอบ 5 คน' + (bots ? ' <small>(มีอยู่ ' + bots + ')</small>' : '') + '</button>' +

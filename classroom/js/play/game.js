@@ -12,7 +12,7 @@
   function left(ts) { return Math.max(0, (ts - (Date.now() + skew)) / 1000); }
 
   function soloSweepReveal(passed) {
-    if (!v.sweep || !v.tac || !v.tac.last) return "";
+    if (v.noHp || !v.sweep || !v.tac || !v.tac.last) return "";
     if (v.tac.last.lost) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-sweep">⚠️ ท่าใหญ่: เสีย −' + v.tac.last.lost + ' หัวใจ</div></div>';
     if (passed) return '<div class="pg-pt-rev"><div class="pg-pt-ev is-knight">🛡️ ท่าใหญ่: วาด FBD ถูก กันไว้ได้!</div></div>';
     return "";
@@ -20,21 +20,20 @@
 
   function hud() {
     var me = ctx.me(), jb = DH.JOBS[me.job] || DH.JOBS.warrior;
-    var st = (v.streak >= 2 && DH.Combat) ? ' ' + DH.Combat.streakBadge(v.streak) : '';
     return '<div class="pg-hud">' +
-      '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac ? ' ' + PT.hearts(v.tac) : '') + st + '</span>' +
+      '<span class="pg-me">' + jb.icon + ' ' + esc(me.name) + (v.tac && !v.noHp ? ' ' + PT.hearts(v.tac) : '') + '</span>' +
       (v.self && v.stageIdx != null ? '<span class="pg-stagechip">ด่าน ' + (v.stageIdx + 1) + '/' + v.stages + '</span>' : '') +
-      (v.day ? '<span class="pg-stagechip">วันที่ ' + v.day.no + ' · ฉาก ' + (v.day.scene.idx + 1) + '/' + v.day.scene.total + '</span>' : '') +
-      '<span class="pg-score">⚔️ ' + (v.score || 0).toLocaleString() + '</span>' +
+      (v.day ? '<span class="pg-stagechip">วันที่ ' + v.day.no + '</span>' : '') +
+      '<span class="pg-score">⭐ ' + (v.score || 0).toLocaleString() + ' pt</span>' +
       (v.rank ? '<span class="pg-rank">#' + v.rank + '<small>/' + v.players + '</small></span>' : '') +
     '</div>';
   }
 
   function monsterMini() {
     var m = v.monster;
-    if (!m) return "";
+    if (!m || v.noHp || m.work) return "";
     var pct = Math.max(0, Math.min(100, 100 * m.hp / Math.max(1, m.maxHp)));
-    return '<div class="pg-mon"><b>' + esc(m.name.split(" (")[0]) + '</b><div class="pg-mon-track"><i' + (m.work ? ' class="work-fill"' : '') + ' style="width:' + pct + '%"></i></div><span>' + (m.work ? 'แต้มงาน ' : 'HP ') + m.hp.toLocaleString() + '</span></div>';
+    return '<div class="pg-mon"><b>' + esc(m.name.split(" (")[0]) + '</b><div class="pg-mon-track"><i style="width:' + pct + '%"></i></div><span>HP ' + m.hp.toLocaleString() + '</span></div>';
   }
 
   function hero(opts) { var me = ctx.me(); return '<div class="pg-hero">' + DH.Avatar.render(me.look, me.job, opts || {}) + '</div>'; }
@@ -57,12 +56,17 @@
     return '<button type="button" class="btn-pri pg-go" id="pgNext"' + (disabled ? " disabled" : "") + '>' + label + '</button>';
   }
 
+  function streakChip() {
+    if ((v.streak || 0) >= 2) return ' · 🔥 ' + v.streak;
+    if ((v.streakBroken || 0) >= 3) return ' · 💔';
+    return '';
+  }
+
   function rankCard() {
     var mv = v.move > 0 ? '<span class="pg-up">▲ ขึ้น ' + v.move + ' อันดับ</span>' : (v.move < 0 ? '<span class="pg-down">▼ ลง ' + (-v.move) + ' อันดับ</span>' : '');
     return '<div class="pg-rankrow' + (v.rank && v.rank <= 3 ? " rank-frame-" + v.rank : "") + '">' +
       '<span>อันดับของคุณ</span><b class="pg-bigrank">#' + v.rank + '<small>/' + v.players + '</small></b>' + mv +
-      '<div class="pg-total">ดาเมจสะสม ⚔️ ' + v.score.toLocaleString() + (v.lastDmg ? ' <small>(+' + v.lastDmg.toLocaleString() + ')</small>' : '') + '</div>' +
-      (v.streak >= 2 ? '<div class="pg-streak">🔥 ถูกติดกัน ' + v.streak + ' ข้อ</div>' : '') +
+      '<div class="pg-total">คะแนนสะสม ⭐ ' + v.score.toLocaleString() + ' pt' + (v.lastDmg ? ' <small>(+' + v.lastDmg.toLocaleString() + ' pt)</small>' : '') + streakChip() + '</div>' +
     '</div>';
   }
 
@@ -174,7 +178,7 @@
       var me = v.me || {};
       return onStage(scene({ monAnim: v.result === "win" ? "anim-mon-dead" : "anim-mon-idle" }),
         '🏁 <b>จบการผจญภัยของคุณแล้ว!</b> ' + (v.result === "win" ? "ปราบมังกรสำเร็จ 🐉✅" : "มังกรยังไม่ล้ม") +
-        '<div class="pg-stats pg-stats-sm"><span>⚔️ ' + (v.score || 0).toLocaleString() + '<small>ดาเมจรวม</small></span>' +
+        '<div class="pg-stats pg-stats-sm"><span>⭐ ' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>#' + v.rank + '<small>อันดับตอนนี้</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
         '<div class="pg-waitq">⏳ รอเพื่อนเล่นให้จบ (' + v.doneCount + '/' + v.doneOf + ' คน) หรือครูกดจบเกม</div>', v.result === "win" ? "is-good" : "");
@@ -197,14 +201,18 @@
     var q = v.q;
     if (v.answered || sentQn === v.qNum) {
       return hud() + timerBar() +
-        '<div class="rpg-card pg-watch pg-sent"><div class="pl-big-ico">✅</div><b>ส่งคำตอบแล้ว!</b>' +
-        (v.retry && v.retry.letGo ? '<span>' + esc(v.retry.text) + '</span>' : '') + '<span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' + hero({ large: true }) + '</div>';
+        '<div class="rpg-card pg-watch pg-sent">' +
+          '<div class="pl-big-ico">✅</div>' +
+          '<b>✅ ส่งแล้ว รอครูเฉลย</b>' +
+          '<span>รอเพื่อนส่งให้ครบ <b id="pgCount">' + (v.count || 0) + '/' + v.players + '</b></span>' +
+          '<div id="pgLockedBoard" class="pg-locked-board"></div>' +
+        '</div>';
     }
     var me = ctx.me();
     var qCard = '<div class="rpg-card pg-q">' +
         '<div class="pg-qhead"><span>📜 ข้อ ' + v.qNum + '/' + v.qTotal + '</span><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span></div>' +
         '<p class="pg-qtext">' + esc(q.t) + '</p>' +
-        retryBox() +
+        (v.self ? retryBox() : '') +
         '<div id="pgBoard"></div>' +     // the send button (#pgSubmit) sits in the board's docked row
       '</div>';
     var tacHtml = v.tac ? PT.intentBar(v.tac) + PT.ultBar(v.tac, me.job) + PT.hand(v.tac) : '';
@@ -213,7 +221,7 @@
       tacHtml + qCard;
   }
 
-  // Work scene, after a wrong send: the arrows stay, a box says what to check (no hint after the 1st miss).
+  // Self-paced retry box (unused in Kahoot sync mode where first send is final).
   function retryBox() {
     var r = v.retry;
     if (!r || r.letGo) return "";
@@ -223,8 +231,8 @@
 
   function resultTitle(mine) {
     if (!mine) return ["⏱", "หมดเวลา · ไม่ได้ส่งคำตอบ", "bad"];
-    if (mine.acc >= 0.999) return mine.crit ? ["⚡", "CRIT! ถูกครบและไว (×1.3)", "ok"] : ["⚔️", "ถูกครบ! โจมตีเต็มแรง", "ok"];
-    if (mine.acc >= 0.5) return ["🟡", "ถูกบางส่วน (" + Math.round(mine.acc * 100) + "%)", "part"];
+    if (mine.acc >= 0.999) return mine.crit ? ["⚡", "CRIT! ถูกครบและไว (×1.3)", "ok"] : ["⚔️", "ถูกครบ!", "ok"];
+    if (mine.acc > 0) return ["🟡", "ถูกบางส่วน (" + Math.round(mine.acc * 100) + "%)", "part"];
     return ["💥", "ยังไม่ถูก", "bad"];
   }
 
@@ -234,9 +242,9 @@
     var storyOutcome = v.q ? (passed ? v.q.win : v.q.lose) : "";
     return hud() +
       '<div class="rpg-card pg-res is-' + t[2] + '">' +
-        '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.dmg ? '+' + mine.dmg.toLocaleString() : '+0') + ' ดาเมจ</b></div>' +
+        '<div class="pg-res-head"><b>' + t[0] + ' ' + t[1] + '</b><b class="pg-dmg">' + (mine && mine.dmg ? '+' + mine.dmg.toLocaleString() : '+0') + ' pt</b></div>' +
         (storyOutcome ? '<div class="rev-story ' + (passed ? "is-win" : "is-lose") + '">📖 ' + esc(storyOutcome) + '</div>' : '') +
-        (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%</div>' : '') +
+        (mine ? '<div class="pg-res-sub">ตอบใน ' + mine.secs + ' วิ · ' + (v.myAcc ? 'ความแม่นยำของคุณตอนนี้ ' : 'ห้องนี้ถูกเฉลี่ย ') + Math.round(v.classAcc * 100) + '%' + streakChip() + '</div>' : '') +
         (v.tac ? PT.revealLog(v.tac, ctx.me().job) : '') +
         soloSweepReveal(passed) +
         '<div id="pgRevBoard"></div>' +
@@ -275,7 +283,7 @@
           : (v.result === "win" ? "🎉 ห้องเราปราบมังกรสำเร็จ!" : "🐉 มังกรยังไม่ล้ม ครั้งหน้าเอาใหม่!")) + '</div>' +
         hero({ large: true }) +
         '<b class="pg-bigrank">' + medal + ' อันดับ ' + place + '<small>/' + v.players + '</small></b>' +
-        '<div class="pg-stats"><span>⚔️ ' + (v.score || 0).toLocaleString() + '<small>ดาเมจรวม</small></span>' +
+        '<div class="pg-stats"><span>⭐ ' + (v.score || 0).toLocaleString() + ' pt<small>คะแนนรวม</small></span>' +
           '<span>' + (me.correct || 0) + '/' + (me.answered || 0) + '<small>ถูกครบ</small></span>' +
           '<span>' + Math.round(100 * (me.acc || 0)) + '%<small>แม่นยำ</small></span></div>' +
       '</div>' +
@@ -292,15 +300,25 @@
 
   // ---------------------------------------------------------------- wiring per phase
   function afterDraw() {
+    if (v.phase === "QUESTION" && $("pgLockedBoard")) {
+      window.FBD.mount($("pgLockedBoard"), v.q, {
+        biome: v.monster && v.monster.id,
+        freeBody: true,
+        readOnly: true,
+        initialState: Object.keys(draft).length ? draft : {}
+      });
+    }
     if (v.phase === "QUESTION" && $("pgBoard")) {
       var fresh = draftQn !== v.qNum;
       if (fresh) { draft = {}; draftQn = v.qNum; }
       var q = JSON.parse(JSON.stringify(v.q));
-      var sendAnswer = function () {
+      var sendAnswer = function (btn) {
+        if (sentQn === v.qNum) return;
+        if (btn) btn.disabled = true;
         var place = board ? board.getState() : draft;
         var meta = (board && board.getMeta) ? board.getMeta() : ((place && place._meta) || {});
         sentQn = v.qNum;
-        draft = place;      // a work scene may send it back for another try: keep the arrows
+        draft = place;
         ctx.send({ t: "answer", qn: v.qNum, place: place, edits: meta.edits || 0, firstMs: meta.firstMs != null ? meta.firstMs : null });
         if (navigator.vibrate) navigator.vibrate(30);
         draw();
@@ -310,7 +328,7 @@
         freeBody: true,   // the scenery around the object faded (owner 2026-12-08)
         initialState: Object.keys(draft).length ? draft : undefined,
         onChange: function (st) { draft = st; },
-        submit: { id: "pgSubmit", label: v.retry ? "🔁 ส่งอีกครั้ง" : (v.monster && v.monster.work ? "🛠️ ส่งคำตอบ!" : "⚔️ ส่งคำตอบ!"), onClick: sendAnswer }
+        submit: { id: "pgSubmit", label: (v.self && v.retry) ? "🔁 ส่งอีกครั้ง" : (v.monster && v.monster.work ? "🛠️ ส่งคำตอบ!" : "⚔️ ส่งคำตอบ!"), onClick: sendAnswer }
       }, v.tac ? PT.boardOpts(v.tac, q) : {}));
       // a new question: scroll to it, so the board and the docked buttons fill the screen (cards stay just above)
       if (fresh && document.querySelector(".pg-q")) document.querySelector(".pg-q").scrollIntoView({ block: "start" });

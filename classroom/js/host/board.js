@@ -13,8 +13,12 @@
     return '<span class="hb-head">' + DH.Avatar.render(look, job, { still: true }) + '</span>';
   }
 
-  function nameWithBadge(r) {
-    return K.esc(r.name);
+  function nameWithBadge(r, showStreak) {
+    var s = K.esc(r.name);
+    if (!showStreak) return s;
+    if ((r.streak || 0) >= 2) s += ' <span class="hb-streak">🔥 ' + r.streak + '</span>';
+    else if ((r.streakBroken || 0) >= 3) s += ' <span class="hb-streak is-broke">💔</span>';
+    return s;
   }
 
   DH.HostGame.scene("BOARD", {
@@ -31,7 +35,7 @@
           '<ol class="hb-list">' + v.board.map(function (r, i) {
             return '<li class="hb-row' + (i < 3 ? " r" + (i + 1) : "") + '" style="animation-delay:' + (i * 0.06) + 's">' +
               '<span class="hb-rank">' + r.rank + '</span>' + head(r.look, r.job) +
-              '<span class="hb-name">' + nameWithBadge(r) + '</span>' +
+              '<span class="hb-name">' + nameWithBadge(r, true) + '</span>' +
               '<span class="hb-track"><i style="width:' + Math.round(100 * r.score / top) + '%"></i></span>' +
               '<span class="hb-score">' + r.score.toLocaleString() + ' pt' + (r.lastDmg ? '<small>+' + r.lastDmg.toLocaleString() + ' pt</small>' : '') + '</span>' +
               move(r) +

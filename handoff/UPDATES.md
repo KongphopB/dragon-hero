@@ -14,6 +14,20 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T67 — Teacher screen round 2 (no-HP mode, question on reveal, partial pt, answer once, streak on leaderboard, solo home button) — DONE — 2026-12-09
+- Changed: `server/{rooms,game,tactics,test}.js`, `classroom/js/{setup,lobby}.js`, `classroom/js/host/{game,question,story,battle,board}.js`, `classroom/js/play/{game,scene}.js`, `classroom/css/{host-game,play-game}.css`, `js/ui/{creator,screens/lobby,screens/common}.js`, `tests/lab.test.js`, HTML stamps (`classroom/{host,play}.html`, `index.html`, `preview.html`), `handoff/{TASKS,UPDATES}.md`
+- Items 1–6:
+  1. `noHp` ("โหมดไม่ใช้เลือด", default off, `syncOnly: true`): added to `setup.js`, `lobby.js`, `server/rooms.js`, `server/game.js`, `server/tactics.js`. Monsters take no HP damage, stay phase 1, every scene plays all questions and ends `"done"`/win; no hearts lost or exhausted state with cards on (pt cards still apply, HP/heart intents skipped); teacher & phone hide HP/heart UI while keeping hit animations, flinch, pt pops, and monster defeat clip.
+  2. Reveal screen (`question.js`): added `<p>` question text `v.q.t` at top of `.hq-text` on REVEAL (both work scenes and monster fights).
+  3. Partial pt: `scoreAnswer`, `tactics.damage`, and `workPoints` award `round(baseDmg × acc × mults)` for any `acc > 0` (speed applies; crit/streak full-only; hearts/hit-back/shield keep `acc >= 0.5`); phone & teacher display `"🟡 ถูกบางส่วน (x%) +N pt"` instead of `"💥 พลาด"`.
+  4. Kahoot sync mode (answer once): removed sync work-scene retry loop & `p.workRetry` in `server/game.js`; after sending, phone locks the FBD board (`readOnly: true`, `#pgLockedBoard`, no dragging/buttons) and shows `"✅ ส่งแล้ว รอครูเฉลย"`; self-paced untouched.
+  5. Streak: removed during-play streak badges/chips (`play/game.js` HUD, `play/scene.js` tag/pop, `question.js` `hg-streaks` multiplier chips, `battle.js` `💔🔥` pop); added `streak` & `streakBroken` (≥3) to `leaderboard()` & `BOARD` rows (`🔥 n` / `💔` beside names) and phone post-question rank/result line.
+  6. Single-player home button: added relative `classroom/index.html` `"🏠 หน้าแรก"` links to `js/ui/creator.js` (top of card, solo only), `js/ui/screens/lobby.js` (beside edit button), and `js/ui/screens/common.js` (`K.hudBar` 🏠 icon with `confirm()` truthfully stating progress is saved to `dh_solo_run` and resumable).
+- Tests: `python tools/stamp.py` → `all stamps up to date`; `npm test` → `all passed` ×3 (added T67 tests for `noHp` full quest day, partial `pt` in plain/tactics/work, Kahoot no-retry + 2nd-answer ignored, `BOARD` streak/streakBroken, reveal question, and solo home links).
+- Decisions: nudged `QUEST_FIGHT_HP.plain` from `{1.25, 1.15}` to `{1.20, 1.12}` because removing work-scene retries means bots no longer enter subsequent fights with free streak multipliers (keeps plain quest fight win rate squarely in the 60–90% target band).
+- Questions for lead: none (at **STOP** for owner playtest).
+- Commit: committed locally as `T67: teacher screen round 2` (not pushed)
+
 ### T66 — Teacher-screen feedback from advisor review (all 13 items, design + code) — DONE — 2026-12-08
 - Changed: `classroom/js/setup.js`, `classroom/js/lobby.js`, `classroom/css/classroom.css`, `classroom/css/host-game.css`, `classroom/js/host/{game,days,story,question,battle,board,selfpaced,summary}.js`, `classroom/host.html` (stamps), `server/{game,selfpaced,test}.js`, `tests/lab.test.js`, `assets/bg/bg_farm_goo.webp`, `handoff/{TASKS,UPDATES}.md`
 - Items 1–13:

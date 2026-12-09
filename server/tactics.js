@@ -88,13 +88,18 @@ function turnOf(room, p) {
 // ---------------------------------------------------------------- intents
 function rollIntent(g, room) {
   if (g.stageIdx === 0 && g.qNum === 1) return "open";          // a friendly first question
-  const table = DH.MONSTER_INTENTS[g.monster.id] || { open: 1, heavy: 1 };
+  const raw = DH.MONSTER_INTENTS[g.monster.id] || { open: 1, heavy: 1 };
+  // In no-HP mode, skip HP/heart-only intents (heavy, charge, regen).
+  const table = g.noHp
+    ? Object.keys(raw).reduce((o, k) => { if (k !== "heavy" && k !== "charge" && k !== "regen") o[k] = raw[k]; return o; }, {})
+    : raw;
+  const pool = Object.keys(table).length ? table : { open: 1, guard: 1, haste: 1 };
   const roll = () => {
     let total = 0, k;
-    for (k in table) total += table[k];
+    for (k in pool) total += pool[k];
     let r = Math.random() * total;
-    for (k in table) { r -= table[k]; if (r <= 0) return k; }
-    return Object.keys(table)[0];
+    for (k in pool) { r -= pool[k]; if (r <= 0) return k; }
+    return Object.keys(pool)[0];
   };
   let id = roll();
   if (id === g.intent) id = roll();
@@ -131,9 +136,13 @@ function useCard(room, p, msg) {
   p.cards.splice(idx, 1);
   p.armed = cid;
   if (cid === "heal") {
-    const before = p.hearts;
-    p.hearts = Math.min(MAX_HEARTS, p.hearts + (p.job === "priest" ? 2 : 1));
-    p.hint = { kind: "msg", text: p.hearts > before ? "💚 ฟื้นหัวใจ +" + (p.hearts - before) : "💚 หัวใจเต็มอยู่แล้ว · ถ้าตอบถูกยังได้ดาเมจ +15%" };
+    if (room.game && room.game.noHp) {
+      p.hint = { kind: "msg", text: "💚 ถ้าตอบถูกได้โบนัส +15% pt" };
+    } else {
+      const before = p.hearts;
+      p.hearts = Math.min(MAX_HEARTS, p.hearts + (p.job === "priest" ? 2 : 1));
+      p.hint = { kind: "msg", text: p.hearts > before ? "💚 ฟื้นหัวใจ +" + (p.hearts - before) : "💚 หัวใจเต็มอยู่แล้ว · ถ้าตอบถูกยังได้โบนัส +15% pt" };
+    }
   } else if (cid === "freeze") {
     p.hint = { kind: "msg", text: "❄️ หยุดเวลา: ข้อนี้คุณได้โบนัสความเร็วเต็มไม่ว่าจะตอบช้าแค่ไหน" };
   } else if (cid === "xray") {
@@ -185,8 +194,9 @@ function wantsRetry(turn, p, res) {
 function resolveRound(room, ready) {
   const g = room.game;
   const m = g.monster;
+  const noHp = !!g.noHp;
   const intent = g.intent;
-  const sweep = !m.work && isSweep(g.qInStage || 0, g.monster && g.monster.count);
+  const sweep = !m.work && !noHp && isSweep(g.qInStage || 0, g.monster && g.monster.count);
   const baseMiss = stageDmgFor(g.stageIdx || 0);
   const out = { sweep, effect: null, heartsLost: 0, stolen: 0, cards: {}, ults: [], meteor: 0 };
 
@@ -194,7 +204,7 @@ function resolveRound(room, ready) {
   let fullCount = 0;
   ready.forEach((p) => {
     const a = g.answers.get(p.id);
-    p.tac = { card: p.armed, ult: p.ultArmed ? p.job : null, exhausted: p.hearts <= 0 };
+    p.tac = { card: p.armed, ult: p.ultArmed ? p.job : null, exhausted: !noHp && p.hearts <= 0 };
     if (p.armed) out.cards[p.armed] = (out.cards[p.armed] || 0) + 1;
     if (p.ultArmed) out.ults.push({ id: p.id, name: p.name, job: p.job, look: p.look });
     if (!a) return;
@@ -215,7 +225,7 @@ function resolveRound(room, ready) {
     const acc = a ? a.res.acc : 0;
     const full = acc >= 0.999, half = acc >= 0.5;
     let protectedBy = null, lost = 0;
-    if (!half && !m.work) {                          // a work scene (quest days) has no monster to hit back
+    if (!half && !m.work && !noHp) {                 // no monster hit-back on work scenes or in no-HP mode
       if (p.armed === "shield") protectedBy = "shield";
       else if (p.fortress > 0) { p.fortress--; protectedBy = "fortress"; }
       else if (p.job === "knight" && !p.knightUsed) { p.knightUsed = true; protectedBy = "knight"; }
@@ -224,9 +234,11 @@ function resolveRound(room, ready) {
       }
     }
     if (a && a.dmg < 0 && protectedBy) a.dmg = 0;     // "double" gone wrong, but you were protected
-    p.hearts = Math.max(0, p.hearts - lost);
-    p.heartsLost += lost;
-    if (lost) out.heartsLost++;
+    if (!noHp) {
+      p.hearts = Math.max(0, p.hearts - lost);
+      p.heartsLost += lost;
+      if (lost) out.heartsLost++;
+    }
     const prevStreak = p.streak || 0;
     if (full) p.streak = prevStreak + 1;
     else if (!protectedBy) p.streak = 0;
@@ -237,20 +249,20 @@ function resolveRound(room, ready) {
     }
     if (!p.tac.ult) p.ult = Math.min(DH.ULT_MAX, p.ult + (full ? 1 : (half ? 0.5 : 0)));
     Object.assign(p.tac, {
-      lost, protectedBy, sweep, nowExhausted: p.hearts <= 0,
+      lost, protectedBy, sweep, nowExhausted: !noHp && p.hearts <= 0,
       streakBroken, crit: !!(a && a.crit),
       dmg: a ? a.dmg + (a.meteor || 0) : 0
     });
   });
 
-  // 3. the monster's own move (no class shield)
+  // 3. the monster's own move (no class shield; no monster heal in no-HP mode)
   const total = ready.reduce((s, p) => { const a = g.answers.get(p.id); return s + (a ? Math.max(0, a.dmg) + (a.meteor || 0) : 0); }, 0);
-  if (intent === "charge" && total < chargeTarget(g)) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ชาร์จพลังสำเร็จ" };
-  if (intent === "regen" && fullCount < counted / 2) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ฟื้นตัว" };
+  if (!noHp && intent === "charge" && total < chargeTarget(g)) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ชาร์จพลังสำเร็จ" };
+  if (!noHp && intent === "regen" && fullCount < counted / 2) out.effect = { type: "heal", amount: Math.round(m.maxHp * HEAL_RATE), why: "ฟื้นตัว" };
   return out;
 }
 
-// One student's damage this question (same maths as single-player, minus the timer cards).
+// One student's damage/pt this question (same maths as single-player, minus the timer cards).
 // g: anything with .monster and .intent (the class game, or one student's run)
 function damage(g, p, a) {
   const m = g.monster;
@@ -258,10 +270,10 @@ function damage(g, p, a) {
   const res = a.res;
   const card = p.armed;
   const ult = p.ultArmed ? p.job : null;
-  const full = res.acc >= 0.999, half = res.acc >= 0.5;
+  const full = res.acc >= 0.999, hasAcc = res.acc > 0;
   const remRatio = card === "freeze" || ult === "archer" ? 1 : a.remRatio;
   const maxSpd = p.job === "archer" ? 0.6 : 0.5;
-  const sSpeed = half ? 1 + maxSpd * remRatio : 1;
+  const sSpeed = hasAcc ? 1 + maxSpd * remRatio : 1;
   const streakNext = full ? p.streak + 1 : 0;
   const mStreak = DH.Combat.streakMult(streakNext);
   const mClass = (p.job === "warrior" && streakNext >= 3) ? 1.15 : 1;
@@ -270,13 +282,13 @@ function damage(g, p, a) {
   let dmg = 0;
   if (card === "double") {
     dmg = full ? Math.round(base * sSpeed * mClass * 2 * mStreak) : -Math.round(base * 0.5);
-  } else if (half) {
+  } else if (hasAcc) {
     let mCard = DH.CARD_MULT[card] || 1;
     if (card === "second_chance" && !p.scUsed) mCard = 1;
     dmg = Math.round(base * res.acc * sSpeed * mClass * mCard * mStreak);
   }
   const pierce = card === "breaker" || ult === "warrior" || ult === "archer";
-  const exhausted = p.hearts <= 0;
+  const exhausted = !g.noHp && p.hearts <= 0;
   if (dmg > 0) {
     if (crit) dmg = Math.round(dmg * DH.Combat.CRIT_MULT);
     if (ult === "warrior") dmg = Math.round(dmg * 3);
@@ -387,10 +399,11 @@ function botTurn(room, p) {
 // ---------------------------------------------------------------- views
 function playerTactics(room, p) {
   const g = room.game && room.game.self ? p.run : room.game;
+  const noHp = !!(room.game && room.game.noHp);
   return {
-    hearts: p.hearts, maxHearts: MAX_HEARTS,
+    hearts: p.hearts, maxHearts: noHp ? 0 : MAX_HEARTS,
     cards: p.cards, armed: p.armed, ult: p.ult, ultMax: DH.ULT_MAX,
-    ultArmed: p.ultArmed, fortress: p.fortress, hint: p.hint, retry: p.retry,
+    ultArmed: p.ultArmed, fortress: noHp ? 0 : p.fortress, hint: p.hint, retry: p.retry,
     intent: g && g.intent ? intentInfo(g) : null
   };
 }

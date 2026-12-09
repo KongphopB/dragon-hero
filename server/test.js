@@ -679,17 +679,13 @@ async function questDaysTest() {
     if (phase === "QUESTION") {
       qids.push(v.q.id);
       if (qids.length === 1) {
+        // T67 item 4: Kahoot mode in sync work scene — wrong answer gets NO retry, 2nd answer is ignored
         kid.msgs = [];
         kid.send({ t: "answer", qn: v.qNum, place: { all: {} } });
-        const r1 = await kid.wait((m) => m.t === "game" && m.phase === "QUESTION" && m.retry && m.retry.tries === 1);
-        kid.send({ t: "answer", qn: v.qNum, place: { all: {} } });
-        const r2 = await kid.wait((m) => m.t === "game" && m.phase === "QUESTION" && m.retry && m.retry.tries === 2);
-        const noAnswered = !kid.msgs.some((m) => m.t === "answered");
-        kid.send({ t: "answer", qn: v.qNum, place: keyPlace(v.q.id) });
         await kid.wait((m) => m.t === "answered");
+        kid.send({ t: "answer", qn: v.qNum, place: keyPlace(v.q.id) });
         const rv = await kid.wait((m) => m.t === "game" && m.phase === "REVEAL", 10000);
-        retryOk = r1.retry.text === "ยังไม่ถูก ลองเช็คดูเองอีกที" && Object.keys(DH.MISTAKE_META).some((c) => DH.MISTAKE_META[c].tip === r2.retry.text) &&
-          noAnswered && rv.mine && rv.mine.tries === 2;
+        retryOk = !kid.msgs.some((m) => m.retry) && rv.mine && rv.mine.acc === 0 && rv.mine.dmg === 0;
       } else if (v.monster && !v.monster.work && !sawFightQ) {
         sawFightQ = true;
         kid.msgs = [];
@@ -704,7 +700,7 @@ async function questDaysTest() {
     }
   }
   ok(crewSeen && crewOk, "a work round sends a crew of up to 2 with spots and poses and no idle heroes; a fight sends no crew");
-  ok(retryOk, "a wrong work answer comes back to retry: no hint first, a mistake tip on the 2nd try, tries counted");
+  ok(retryOk, "T67: sync work scene wrong answer gets no retry (v.retry absent) and 2nd answer is ignored");
   ok(fightNoRetry, "a wrong fight answer is stored at once (no retry)");
   // the slime fight may fall after its first question (a strong round), so its 2nd question is optional
   const order = ["s1_sign_1rope", "s1_sign_2rope_sym", "s1_hang_2_sym", "s1_cart_goo_pull", "s1_cart_dirt_push", "s1_flat_rest", "s1_flat_slide_stop"];
@@ -760,24 +756,88 @@ function questBalanceTest() {
   const toQuestion = (r) => { for (let i = 0; i < 6 && r.phase !== "QUESTION"; i++) G.next(r); r.game.botTimers.forEach(clearTimeout); r.game.botTimers = []; };
   const wrongPlace = { all: {} };
 
-  // --- work points: right at once = baseDmg, right after a retry = 70%, never right = 0; the scene needs 60% a head
+  // --- T67 item 3 & 4: partial pt on work scenes (no retry) & partial pt (< 0.5 acc) in fights
   [false, true].forEach((cards) => {
     const r = mkRoom(3, { days: ["d_shop_sign"], opts: { cards, hideWrong: true, autoNext: false } });
     G.start(r); toQuestion(r);
     const g = r.game, m = g.monster, [p0, p1, p2] = [...r.players.values()];
     ok(m.work && m.maxHp === Math.round(3 * 0.6 * m.baseDmg), "a work scene needs 60% of a right answer per student (cards " + cards + ")");
-    G.answer(r, p0, { qn: g.qNum, place: G.botPlace(g.q, 1) });
-    G.answer(r, p1, { qn: g.qNum, place: wrongPlace });
-    G.answer(r, p1, { qn: g.qNum, place: G.botPlace(g.q, 1) });
+    const fullPlace = G.botPlace(g.q, 1);
+    const firstKey = Object.keys(fullPlace.all)[0];
+    const partPlace = { all: { [firstKey]: fullPlace.all[firstKey] } };
+    G.answer(r, p0, { qn: g.qNum, place: fullPlace });
+    G.answer(r, p1, { qn: g.qNum, place: partPlace });
+    G.answer(r, p2, { qn: g.qNum, place: wrongPlace });
+    G.answer(r, p2, { qn: g.qNum, place: fullPlace }); // ignored: answer once
     g.botTimers.forEach(clearTimeout); g.botTimers = [];
-    g.answers.get(p0.id).remRatio = 0;          // slow but right: speed must not matter
-    G.next(r);                                   // -> REVEAL (p2 never answered)
-    const d0 = g.answers.get(p0.id).dmg, d1 = g.answers.get(p1.id).dmg;
-    ok(d0 === m.baseDmg && d1 === Math.round(0.7 * m.baseDmg) && !g.answers.get(p0.id).crit,
-      "work points: right at once " + d0 + ", right after a retry " + d1 + " (cards " + cards + ")");
-    ok(g.battle.total === d0 + d1, "the work bar moves by the work points only");
+    g.answers.get(p0.id).remRatio = 0;          // slow but right: speed must not matter on work scenes
+    G.next(r);                                   // -> REVEAL
+    const d0 = g.answers.get(p0.id).dmg, d1 = g.answers.get(p1.id).dmg, d2 = g.answers.get(p2.id).dmg;
+    const partAcc = g.answers.get(p1.id).res.acc;
+    ok(d0 === m.baseDmg && d1 === Math.round(m.baseDmg * partAcc) && d1 > 0 && d1 < d0 && d2 === 0 && !p2.workRetry && !g.answers.get(p0.id).crit,
+      "T67 work pt: full=" + d0 + ", partial(" + Math.round(partAcc * 100) + "%)=" + d1 + ", zero=" + d2 + ", no retry (cards " + cards + ")");
+    ok(g.battle.total === d0 + d1 + d2, "the work bar moves by total work pt");
     G.stop(r);
   });
+
+  // --- T67 item 3: 1 of 3 forces right (acc = 1/3 < 0.5) gets pt > 0 and < full pt; 0 forces right -> 0 pt
+  {
+    const gPlain = { timeTotal: 30, monster: { baseDmg: 100, count: 2, stage: 1 }, intent: "open", noHp: false };
+    const pFull = { job: "warrior", streak: 0, hearts: 3, armed: null, ultArmed: false, tac: {} };
+    const pPart = { job: "warrior", streak: 2, hearts: 3, armed: null, ultArmed: false, tac: {} };
+    const pZero = { job: "warrior", streak: 2, hearts: 3, armed: null, ultArmed: false, tac: {} };
+    const ptFull = G.scoreAnswer(gPlain, pFull, { res: { acc: 1, codes: [] }, remRatio: 0.5 });
+    const ptPart = G.scoreAnswer(gPlain, pPart, { res: { acc: 1 / 3, codes: [] }, remRatio: 0.5 });
+    const ptZero = G.scoreAnswer(gPlain, pZero, { res: { acc: 0, codes: [] }, remRatio: 0.5 });
+    ok(ptPart > 0 && ptPart < ptFull && ptZero === 0 && pPart.streak === 0,
+      "T67 scoreAnswer: 1/3 forces right gets partial pt (" + ptPart + " < " + ptFull + "), 0 right -> 0, streak resets");
+    const rTac = mkRoom(3, { opts: { cards: true, hideWrong: true, autoNext: false } });
+    G.start(rTac); toQuestion(rTac);
+    const gt = rTac.game;
+    const [tp0, tp1, tp2] = [...rTac.players.values()];
+    gt.answers.set(tp0.id, { res: { acc: 1, codes: [] }, remRatio: 0.5, place: { all: {} } });
+    gt.answers.set(tp1.id, { res: { acc: 1 / 3, codes: [] }, remRatio: 0.5, place: { all: {} } });
+    gt.answers.set(tp2.id, { res: { acc: 0, codes: [] }, remRatio: 0.5, place: { all: {} } });
+    T.resolveRound(rTac, [tp0, tp1, tp2]);
+    const td0 = gt.answers.get(tp0.id).dmg, td1 = gt.answers.get(tp1.id).dmg, td2 = gt.answers.get(tp2.id).dmg;
+    ok(td1 > 0 && td1 < td0 && td2 === 0 && tp1.tac.lost >= 1,
+      "T67 tactics.damage: 1/3 right gets partial pt (" + td1 + " < " + td0 + ") while still losing heart (<0.5), 0 right -> 0");
+    G.stop(rTac);
+  }
+
+  // --- T67 item 1 & 5: noHp mode plays a quest day to the end — every scene done, monster hp never changes, pt increases, leaderboard has streak
+  {
+    const rNoHp = mkRoom(2, { days: ["d_veg_cart", "d_shop_sign"], opts: { noHp: true, cards: true, hideWrong: true, autoNext: false } });
+    G.start(rNoHp);
+    const [np0, np1] = [...rNoHp.players.values()];
+    let hpUnchanged = true, sawBoardStreak = false, sawBoardBroken = false, noHeartsLost = true, qAsked = 0;
+    for (let safety = 0; rNoHp.phase !== "SUMMARY" && safety < 120; safety++) {
+      const g = rNoHp.game;
+      const hv = G.hostView(rNoHp);
+      if (hv.monster && hv.monster.hp !== hv.monster.maxHp) hpUnchanged = false;
+      if (rNoHp.phase === "QUESTION") {
+        qAsked++;
+        g.botTimers.forEach(clearTimeout); g.botTimers = [];
+        G.answer(rNoHp, np0, { qn: g.qNum, place: qAsked <= 3 ? G.botPlace(g.q, 1) : wrongPlace });
+        G.answer(rNoHp, np1, { qn: g.qNum, place: wrongPlace });
+      }
+      if (rNoHp.phase === "BOARD") {
+        const b0 = (hv.board || []).find((x) => x.id === np0.id);
+        if (b0 && b0.streak >= 2) sawBoardStreak = true;
+        if (b0 && b0.streakBroken >= 3) sawBoardBroken = true;
+      }
+      if (np0.hearts < T.MAX_HEARTS || np1.hearts < T.MAX_HEARTS) noHeartsLost = false;
+      G.next(rNoHp);
+    }
+    const gEnd = rNoHp.game;
+    ok(rNoHp.phase === "SUMMARY" && qAsked === 7 && gEnd.sceneResults.length === 6 && gEnd.sceneResults.every((x) => x === "done"),
+      "T67 noHp: plays all 7 questions of 2 quest days, every scene result is 'done'");
+    ok(hpUnchanged && noHeartsLost && np0.score > 0 && np1.score === 0,
+      "T67 noHp: monster hp never changes, no hearts lost, right answers still earn pt (" + np0.score + " pt)");
+    ok(sawBoardStreak && sawBoardBroken,
+      "T67 streak on leaderboard: BOARD rows include streak >= 2 and streakBroken >= 3");
+    G.stop(rNoHp);
+  }
 
   // --- scene backgrounds: a quest's own place once its picture exists, else its stand-in, else the zone
   const fs = require("fs"), pathM = require("path");

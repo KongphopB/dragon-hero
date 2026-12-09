@@ -22,6 +22,7 @@
 .pg-watch > span b { color: #86efac; }
 .pg-hero { display: flex; justify-content: center; margin-top: 6px; }
 .pg-sent { border-color: var(--ok); }
+.pg-locked-board { width: 100%; margin-top: 8px; opacity: 0.88; pointer-events: none; }
 
 /* question */
 .pg-timer { display: flex; align-items: center; gap: 8px; }

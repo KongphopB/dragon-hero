@@ -77,7 +77,9 @@
     var stats = m.work
       ? ''
       : (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
-        '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องต้องช่วยกันตีให้หมด!</span>';
+        (v.noHp
+          ? '<span>ต้องสู้ ' + m.count + ' ข้อ · แข่งกันเก็บ pt!</span>'
+          : '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ · ทั้งห้องต้องช่วยกันตีให้หมด!</span>');
     K.caption(head + stats, m.isBoss ? "is-boss" : "");
   }
 
@@ -95,13 +97,15 @@
       var q = autoQuestOf(m.id);
       var qHtml = q ? npcRow(q.who, '<b>📋 เควสกิลด์: ' + K.esc(q.title) + '</b> — ' + K.esc(q.flavour), "sm") : "";
       K.caption((S ? '📖 <b>' + K.esc(S.title) + '</b>' + qHtml +
-          '<span>' + K.esc(S.open) + (m.isBoss && v.bossBonusHp > 0 && S.openBonus ? ' ' + K.esc(S.openBonus) : '') + '</span>' +
+          '<span>' + K.esc(S.open) + (!v.noHp && m.isBoss && v.bossBonusHp > 0 && S.openBonus ? ' ' + K.esc(S.openBonus) : '') + '</span>' +
           '<span class="hg-boss-line">💬 "' + K.esc(S.boss) + '"</span>' +
           npcRow(tipWho, '<b>' + K.esc(tipWho) + ':</b> ' + K.esc(S.hooky), "sm") : '') +
         (m.isBoss ? '🔥 <b>บอสใหญ่ปรากฏตัว!</b> ' : '⚠️ <b>พบศัตรูขวางทาง!</b> ') + K.esc(m.name) +
-        '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ' +
-        (m.isBoss && v.bossBonusHp > 0 ? ' · ได้เลือดเสริม +' + v.bossBonusHp.toLocaleString() + ' จากมอนที่หนีไป' : '') +
-        ' · ทั้งห้องต้องช่วยกันตีให้หมด!</span>', m.isBoss ? "is-boss" : "");
+        (v.noHp
+          ? '<span>ต้องสู้ ' + m.count + ' ข้อ · แข่งกันเก็บ pt!</span>'
+          : '<span>HP ' + m.maxHp.toLocaleString() + ' · ต้องสู้ ' + m.count + ' ข้อ' +
+            (m.isBoss && v.bossBonusHp > 0 ? ' · ได้เลือดเสริม +' + v.bossBonusHp.toLocaleString() + ' จากมอนที่หนีไป' : '') +
+            ' · ทั้งห้องต้องช่วยกันตีให้หมด!</span>'), m.isBoss ? "is-boss" : "");
       K.setButtons("▶ เริ่มข้อที่ " + (v.qNum + 1));
     }
   });

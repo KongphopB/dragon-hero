@@ -1240,7 +1240,15 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(hostGameJs.includes("PROP_SPRITES[") && sceneJs.includes("PROP_SPRITES["), "teacher world and phone scene draw a work target from DH.PROP_SPRITES");
   const iStory = hostHtml.indexOf("js/host/story.js"), iDays = hostHtml.indexOf("js/host/days.js");
   ok(iDays > iStory && iStory > 0, "host.html loads host/days.js after host/story.js");
-  ok(playJs.includes("v.retry") && playJs.includes("💡") && playJs.includes("pgRetry"), "the phone shows the retry box and lets the student send again");
+  ok(playJs.includes("✅ ส่งแล้ว รอครูเฉลย") && playJs.includes("pgLockedBoard") && playJs.includes("readOnly: true"),
+    "T67: Kahoot sync phone locks the board after send and shows '✅ ส่งแล้ว รอครูเฉลย'");
+  ok(read("js/ui/creator.js").includes("classroom/index.html") && read("js/ui/screens/lobby.js").includes("classroom/index.html") && read("js/ui/screens/common.js").includes("classroom/index.html"),
+    "T67: single-player creator, lobby, and HUD link back to classroom/index.html");
+  const qJsCheck = read("classroom/js/host/question.js"), bdJsCheck = read("classroom/js/host/board.js");
+  ok(qJsCheck.includes('<p>\' + K.esc(v.q.t) + \'</p>') && !qJsCheck.includes("hg-streaks") && !qJsCheck.includes("streakMult"),
+    "T67: teacher reveal shows the question text and omits streak multiplier chips");
+  ok(bdJsCheck.includes("hb-streak") && bdJsCheck.includes("🔥") && bdJsCheck.includes("💔"),
+    "T67: teacher leaderboard shows streak fire and broken-streak heart next to names");
   ok(storyJs.includes("v.day") && !storyJs.includes("แต้มงาน") && !storyJs.includes("ฉาก "), "ENCOUNTER uses quest scene line without work-points or scene-number clutter (T66)");
   ok(battleJs.includes("m.work"), "the battle scene knows a work target (no lunge at heroes)");
   const workFn = (battleJs.match(/function workRound\([\s\S]*?\n  }\n/) || [""])[0];
@@ -1524,7 +1532,7 @@ suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/
   ok(!src.includes("fbd-scene-thumb") && !fs.readFileSync(path.join(ROOT, "css/theme.css"), "utf8").includes("fbd-scene-thumb"),
     "no tap-to-view scene picture (owner 2026-12-08: only fade the scenery)");
   const phone = fs.readFileSync(path.join(ROOT, "classroom/js/play/game.js"), "utf8");
-  ok((phone.match(/freeBody: true/g) || []).length === 2, "the phone draws and reveals answers with faded scenery");
+  ok((phone.match(/freeBody: true/g) || []).length === (phone.match(/FBD\.mount\(/g) || []).length && (phone.match(/freeBody: true/g) || []).length >= 2, "the phone draws, locks, and reveals answers with faded scenery");
   ok(src.includes("fbd-dock") && src.includes("is-docked") && src.includes("fbd-submit"),
     "with opts.submit the force buttons, clear and send share one row docked at the bottom of the screen");
   ok(phone.includes('submit: { id: "pgSubmit"') && !phone.includes('<button type="button" class="btn-pri" id="pgSubmit"') && phone.includes('.pg-q").scrollIntoView'),

@@ -68,7 +68,7 @@
     }).join("");
   };
 
-  // Top strip on every in-run screen: hero, hearts, stage / timer text, score, mute.
+  // Top strip on every in-run screen: hero, hearts, stage / timer text, score, home, mute.
   K.hudBar = function (g, charDraft) {
     var jb = DH.JOBS[charDraft.job] || DH.JOBS.warrior;
     var hs = "";
@@ -79,9 +79,29 @@
         (tired ? ' <b class="hud-tired" title="หัวใจหมด: ดาเมจ ×0.5 จนกว่าจะฟื้น">😵 หมดแรง</b>' : '') +
       '</span>' +
       '<span id="sTimerTxt" style="color:var(--gold)">ด่าน ' + (g.stageIdx + 1) + '/' + DH.STAGES.length + '</span>' +
-      '<span style="color:var(--gold)">⚔️ ' + g.score + (g.streak >= 2 ? ' ' + (DH.Combat ? DH.Combat.streakBadge(g.streak) : '· 🔥' + g.streak) : '') + K.muteButtonHtml() + '</span>' +
+      '<span style="color:var(--gold)">⚔️ ' + g.score + (g.streak >= 2 ? ' ' + (DH.Combat ? DH.Combat.streakBadge(g.streak) : '· 🔥' + g.streak) : '') + K.homeButtonHtml(g) + K.muteButtonHtml() + '</span>' +
     '</div>';
   };
+
+  K.homeButtonHtml = function (g) {
+    var inRun = g && g.phase !== "LOBBY" && g.phase !== "SUMMARY";
+    return '<button type="button" class="mute-btn" data-home="' + (inRun ? "run" : "lobby") + '" aria-label="หน้าแรก" title="กลับหน้าแรก">🏠</button>';
+  };
+
+  if (global.document && !DH._soloHomeBound) {
+    DH._soloHomeBound = true;
+    global.document.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest && e.target.closest("[data-home]");
+      if (!b) return;
+      var msg = b.dataset.home === "run"
+        ? "ออกไปหน้าแรก? ความคืบหน้าของรอบนี้ถูกบันทึกไว้แล้ว กลับมาเล่นต่อได้"
+        : "ออกไปหน้าแรก?";
+      if (global.confirm(msg)) {
+        if (DH.Game && DH.Game.saveRun) DH.Game.saveRun(true);
+        global.location.href = "classroom/index.html";
+      }
+    });
+  }
 
   K.muteButtonHtml = function () {
     var on = DH.SFX.isEnabled();
