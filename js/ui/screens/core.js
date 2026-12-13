@@ -16,6 +16,9 @@
     var g = DH.Game.getState();
     if (!g) {
       if (DH.Music && DH.Music.stop) DH.Music.stop();
+      // solo start: pick story or practice first (js/ui/practice.js); practice owns #app while it is open
+      if (DH.PracticeUI && DH.PracticeUI.isOpen()) return;
+      if (DH.PracticeUI && DH.PracticeUI.wanted()) { DH.PracticeUI.renderPick(); return; }
       DH.Creator.render();
       return;
     }

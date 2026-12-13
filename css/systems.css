@@ -171,3 +171,31 @@
 .hs-cell.t-unstable { background: rgba(239, 68, 68, 0.25); }
 .hs-cell.t-unseen { background: rgba(100, 116, 139, 0.18); opacity: 0.6; }
 @media (max-width: 900px) { .hs-mastery { grid-template-columns: 1fr; } }
+
+/* ---------- Solo start: mode picker + random practice (js/ui/practice.js) ---------- */
+.pr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.pr-top .btn-link { margin: 0; }
+.pr-mute { font-size: 1.1rem; }
+.pr-title { margin: 8px 0 2px; color: var(--gold); text-align: center; }
+.pr-sub { margin: 0 0 12px; text-align: center; color: var(--mute); }
+.pr-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.pr-mode { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; cursor: pointer; font: inherit; color: var(--ink); padding: 18px 14px; border: 2px solid var(--line); }
+.pr-mode:hover, .pr-mode:focus-visible { border-color: var(--gold); }
+.pr-mode b { font-size: 1.15rem; color: #fde68a; }
+.pr-mode span { font-size: 0.88rem; color: #cbd5e1; }
+.pr-mode .pr-mode-ico { font-size: 2.4rem; line-height: 1; }
+.pr-mode .pr-mode-note { color: #86efac; font-weight: 700; font-size: 0.8rem; }
+.pr-label { margin: 10px 0 6px; font-weight: 800; font-size: 0.88rem; color: #cbd5e1; }
+.pr-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.pr-count { font: inherit; font-weight: 800; padding: 10px 6px; border-radius: 10px; cursor: pointer; color: var(--ink); background: var(--panel2); border: 2px solid var(--line); }
+.pr-count.on { border-color: var(--gold); background: #23304f; color: #fde68a; }
+.pr-count-now { font-weight: 800; color: #fde68a; }
+.pr-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.pr-row-head { color: #fde68a; font-weight: 800; margin-top: 4px; }
+.pr-topic { display: grid; grid-template-columns: 110px 1fr 48px; gap: 8px; align-items: center; margin: 4px 0; font-size: 0.88rem; }
+.pr-bar { height: 10px; border-radius: 5px; background: #1e293b; overflow: hidden; }
+.pr-bar i { display: block; height: 100%; }
+.pr-topic-n { text-align: right; color: var(--mute); }
+.pr-weak { margin-top: 10px; color: #fecaca; }
+.pr-weak.ok { color: #86efac; }
+.pr-chip { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #0f172a; border: 1px solid var(--line); color: #cbd5e1; }

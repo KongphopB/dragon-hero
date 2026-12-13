@@ -433,6 +433,48 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(F.flipPlaced(pl, "P", 1) === 0 && pl.P[0] === 30 && pl.P[1] === 0, "flipPlaced flips indexed repeatable force P[1] 180° -> 0°");
   });
 
+  // Random practice (โหมดฝึกโจทย์, owner 2026-12-13): a topic answered wrong comes up more often.
+  suite("Random practice", ["js/data/mistakes.js", "js/data/questions.js", "js/core/adaptive.js", "js/core/practice.js"], (DH) => {
+    const P = DH.Practice;
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const qs = P.pool();
+    const topics = [...new Set(qs.map((q) => q.topic))];
+    ok(P.COUNTS.join() === "10,20,30,0" && P.newSession(20).count === 20 && P.newSession(99).count === 10, "counts are 10/20/30/no limit (0); anything else falls back to 10");
+    const s = P.newSession(0);
+    ok(topics.every((t) => P.topicWeights(s, qs)[t] === 1), "a new session weighs every topic the same");
+    const share = (sess, topic, n) => { let hit = 0; for (let i = 0; i < n; i++) if (P.pickTopic(sess, qs, rnd) === topic) hit++; return hit / n; };
+    const even = share(s, "rope", 6000);
+    const wrong = { acc: 0, codes: ["MISS_T"] }, right = { acc: 1, codes: [] };
+    const ropeQ = qs.find((q) => q.topic === "rope");
+    P.record(s, ropeQ, wrong);
+    ok(P.topicWeights(s, qs).rope === 3 && P.topicWeights(s, qs).flat === 1, "one miss in a topic makes it 3x as likely (weight 1 -> 3)");
+    const boosted = share(s, "rope", 6000);
+    ok(boosted > even * 2, "after a miss in rope, rope comes up far more often (" + Math.round(even * 100) + "% -> " + Math.round(boosted * 100) + "%)");
+    P.record(s, ropeQ, wrong); P.record(s, ropeQ, wrong); P.record(s, ropeQ, wrong); P.record(s, ropeQ, wrong);
+    ok(P.topicWeights(s, qs).rope === 1 + 2 * P.MAX_MISSES, "the boost stops growing after " + P.MAX_MISSES + " misses (weight 7)");
+    P.record(s, ropeQ, right);
+    ok(s.misses.rope === 4 && P.topicWeights(s, qs).rope === 7, "a right answer takes one miss back off");
+    for (let i = 0; i < 4; i++) P.record(s, ropeQ, right);
+    ok(P.topicWeights(s, qs).rope === 1, "enough right answers bring the topic back to normal");
+    ok(s.mistakes.MISS_T === 5 && s.stats.rope.asked === 10 && s.stats.rope.right === 5, "mistake codes and per-topic counts are kept");
+    // questions: never the same one twice in a row, no repeat inside a topic until it is used up
+    const s2 = P.newSession(0);
+    let prev = null, back2back = false;
+    for (let i = 0; i < 200; i++) { const q = P.next(s2, qs, rnd); if (q.id === prev) back2back = true; prev = q.id; P.record(s2, q, right); }
+    ok(!back2back, "the same question never comes twice in a row (200 questions)");
+    const s3 = P.newSession(0), seen = new Set();
+    const flatN = qs.filter((q) => q.topic === "flat").length;
+    const flatOnly = qs.filter((q) => q.topic === "flat");
+    for (let i = 0; i < flatN; i++) { const q = P.next(s3, flatOnly, rnd); seen.add(q.id); P.record(s3, q, right); }
+    ok(seen.size === flatN, "every question of a topic is asked once before any repeats");
+    const s4 = P.newSession(10);
+    for (let i = 0; i < 10; i++) P.record(s4, ropeQ, i < 3 ? right : wrong);
+    const sm = P.summary(s4);
+    ok(P.isDone(s4) && sm.asked === 10 && sm.right === 3 && sm.weak[0] === "rope" && sm.topics[0].label === DH.TOPIC_LABELS.rope, "a 10-question session ends at 10 and the summary names the weak topic");
+    ok(!P.isDone(Object.assign(P.newSession(0), { asked: 500 })), "no limit never ends by itself");
+  });
+
   // Question library (คลังโจทย์, owner 2026-12-13): edits of game questions and the teacher's own questions, in this browser.
   (function () {
     const mem = {};

@@ -46,6 +46,7 @@
 | Card / intent / ultimate visuals (หน้าตาการ์ด) | `css/tactics.css` | — |
 | Sound effects (เสียง) | `js/sfx.js` | — |
 | Tutorial (ฝึกเล่น) | `js/ui/tutorial.js` | — |
+| Solo start: story or practice, random practice mode (โหมดฝึกโจทย์) | screens `js/ui/practice.js`, topic weighting `js/core/practice.js` | `npm test` |
 | FBD drag-and-drop board (กระดานวาดแรง) | `js/ui/fbd-board.js` | — |
 | Classroom landing page (หน้าแรกห้องเรียน) | `classroom/index.html`, `classroom/js/landing.js` | — |
 | Teacher room setup: packs, mode, length (หน้าตั้งค่าห้อง) | `classroom/js/setup.js`, packs in `classroom/js/packs.js` | — |
@@ -148,6 +149,7 @@ dragon hero/
 │  │  ├─ creator.js         # Tabbed character creator
 │  │  ├─ fbd-board.js       # Drag-and-drop FBD & cos/sin vector board
 │  │  ├─ screens/           # One file per game phase (see table above)
+│  │  ├─ practice.js        # Solo mode picker + random practice screens
 │  │  └─ tutorial.js        # First-time guided practice
 │  ├─ sfx.js                # 8-bit Web Audio synthesizer
 │  └─ main.js               # Bootstraps Game + UI, mute toggle, asset preloading
