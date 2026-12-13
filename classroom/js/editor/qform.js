@@ -164,7 +164,7 @@
     var topicOpts = Object.keys(DH.TOPIC_LABELS).filter(function (t) { return t !== "multi" && t !== "decompose"; })
       .map(function (t) { return '<option value="' + t + '"' + (q.topic === t ? " selected" : "") + '>' + esc(DH.TOPIC_LABELS[t]) + '</option>'; }).join("");
     return '<header class="su-top">' +
-        '<button type="button" class="cl-link" id="qfCancel">← กลับไปที่ชุด</button>' +
+        '<button type="button" class="cl-link" id="qfCancel">← กลับ</button>' +
         '<div><h1>✏️ ' + (q.__new ? "แต่งโจทย์ใหม่" : "แก้โจทย์") + '</h1><div class="su-sub">โจทย์วัตถุเดียว: พื้นราบ พื้นเอียง หรือแขวนด้วยเชือก</div></div>' +
       '</header>' +
       '<div class="qf-grid">' +

@@ -73,4 +73,37 @@ function cleanPack(raw) {
   return { name: str(raw.name, 60) || "ชุดของครู", questions };
 }
 
-module.exports = { cleanPack, cleanQuestion, FORCES, SCENES };
+// The teacher's edits of the game's own questions (classroom/js/editor/store.js), sent with every room they host:
+// { bankId: edit } -> { bankId: the edited question }. Any question can get new text, explanation, time or level;
+// a simple one-object question can also get a new scene and answer key ({ full: 1, ... }, rebuilt by cleanQuestion).
+const PHYS = ["k", "type", "rp", "bt", "ex", "ia", "dot", "two", "fa", "ob", "sf", "rs", "stage", "topic", "tg"];
+const simple = (q) => SCENES.indexOf(q.k) >= 0 && (q.type === "A" || q.type === "B") && !q.btComp &&
+  (q.bt || []).every((f) => FORCES.indexOf(f) >= 0);
+
+function cleanEdits(raw) {
+  const out = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  const byId = {};
+  DH.QUESTIONS.forEach((q) => { byId[q.id] = q; });
+  Object.keys(raw).slice(0, 300).forEach((id) => {
+    const base = byId[id], e = raw[id];
+    if (!base || !e || typeof e !== "object") return;
+    const q = Object.assign({}, base);
+    if (e.full && simple(base)) {
+      const c = cleanQuestion(e, 0);
+      if (c) {
+        PHYS.forEach((k) => { delete q[k]; });
+        PHYS.forEach((k) => { if (c[k] !== undefined) q[k] = c[k]; });
+      }
+    }
+    const t = str(e.t, 400), why = str(e.why, 800);
+    if (t) q.t = t;
+    if (why) q.why = why;
+    if (e.tm != null) q.tm = int(e.tm, 8, 120, base.tm);
+    if (LEVELS.indexOf(e.lv) >= 0) q.lv = e.lv;
+    out[id] = q;
+  });
+  return out;
+}
+
+module.exports = { cleanPack, cleanQuestion, cleanEdits, FORCES, SCENES };

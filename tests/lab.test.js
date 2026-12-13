@@ -433,6 +433,36 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(F.flipPlaced(pl, "P", 1) === 0 && pl.P[0] === 30 && pl.P[1] === 0, "flipPlaced flips indexed repeatable force P[1] 180° -> 0°");
   });
 
+  // Question library (คลังโจทย์, owner 2026-12-13): edits of game questions and the teacher's own questions, in this browser.
+  (function () {
+    const mem = {};
+    const saved = ctx.localStorage;
+    ctx.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
+    suite("Question library store", ["js/data/characters.js", "js/data/questions.js", "classroom/js/editor/store.js"], (DH) => {
+      const S = DH.PackStore;
+      const flat = DH.QUESTIONS.find((q) => q.id === "s1_flat_rest");
+      const multi = DH.QUESTIONS.find((q) => !Array.isArray(q.ex));
+      S.setEdit(flat.id, { tm: 55, lv: "ยาก" });
+      ok(S.bankById(flat.id).tm === 55 && S.bankById(flat.id).lv === "ยาก" && flat.tm !== 55, "a light edit changes time and level for this browser, the bank stays as it is");
+      S.setEdit(flat.id, { full: 1, k: "flat", t: "ใหม่", tm: 30, lv: "กลาง", bt: ["W", "N", "F"], ex: [["W", 270], ["N", 90], ["F", 0]], stage: 1, topic: "flat", tg: "x" });
+      ok(S.bankById(flat.id).ex.length === 3 && S.bankById(flat.id).t === "ใหม่", "a full edit of a one-object question changes its key");
+      S.setEdit(multi.id, { full: 1, k: "flat", ex: [["W", 270]], t: "แก้" });
+      ok(JSON.stringify(S.bankById(multi.id).ex) === JSON.stringify(multi.ex) && S.bankById(multi.id).t === "แก้", "a multi-object question keeps its key even if an edit says otherwise");
+      S.clearEdit(flat.id);
+      ok(S.bankById(flat.id).tm === flat.tm && !S.getEdit(flat.id), "reset brings back the game's question");
+      // a pack from before the library, with a written question inside
+      const written = { k: "flat", t: "กล่อง", bt: ["W", "N"], ex: [["W", 270], ["N", 90]], stage: 1, lv: "ง่าย", topic: "flat", tm: 20 };
+      S.save({ id: "my:old", name: "เก่า", items: [{ ref: flat.id }, { q: written }] });
+      ok(S.migrate() === 1 && S.mine().length === 1 && S.get("my:old").items[1].ref === S.mine()[0].id, "migrate moves a pack's written question into my questions");
+      ok(S.resolve(S.get("my:old"))[1].t === "กล่อง", "a pack resolves my questions by id");
+      const port = S.portable(S.get("my:old"));
+      ok(port[0].ref === flat.id && port[1].q && port[1].q.t === "กล่อง" && !port[1].q.id, "a pack travels with game questions by reference and written ones inside");
+      S.removeMine(S.mine()[0].id);
+      ok(S.mine().length === 0 && S.get("my:old").items.length === 1, "deleting my question takes it out of its packs");
+    });
+    ctx.localStorage = saved;
+  })();
+
   // Exact angles (owner 2026-12-13): an arrow counts only on the answer's own lock angle.
   suite("Exact answer angles", ["js/data/characters.js", "js/data/questions.js", "js/core/grading.js", "js/ui/fbd-board.js"], (DH) => {
     const G = DH.Grading;

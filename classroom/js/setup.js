@@ -250,7 +250,7 @@
             (isDays
               ? '<div id="suDays">' + daysHtml() + '</div>'
               : '<div class="su-opts packs" role="radiogroup" aria-label="ชุดโจทย์">' + DH.allPacks().map(packCard).join("") +
-                  '<a class="su-opt su-new" href="editor.html#new"><span class="su-plus">＋</span><b>แต่งชุดโจทย์ของครู</b><span class="su-desc">ใส่โจทย์จากคลัง หรือแต่งเองบนกระดาน FBD แล้วกลับมาเลือกที่นี่</span></a>' +
+                  '<a class="su-opt su-new" href="editor.html#new"><span class="su-plus">＋</span><b>คลังโจทย์ & ชุดของครู</b><span class="su-desc">ดู แก้ หรือเขียนโจทย์เพิ่ม แล้วจัดเป็นชุด กลับมาเลือกที่นี่</span></a>' +
                 '</div>') +
           '</section>' +
           '<section class="rpg-card su-sec">' +
@@ -330,12 +330,14 @@
         if (!daysReady()) return;
         return DH.Lobby.open({
           cls: st.cls, pack: DH.PACKS[0].id, mode: "sync", length: st.length, pace: st.pace, opts: st.opts,
-          days: days(), dayStart: dayStart()
+          days: days(), dayStart: dayStart(), edits: DH.PackStore ? DH.PackStore.edits() : {}
         });
       }
       var settings = { cls: st.cls, pack: st.pack, mode: st.mode, length: st.length, pace: st.pace, opts: st.opts };
       // a teacher pack lives in this browser, so it travels to the server with the new room
-      if (/^my:/.test(st.pack)) { var mine = DH.PackStore.get(st.pack); if (mine) settings.customPack = { name: mine.name, items: mine.items }; }
+      if (/^my:/.test(st.pack)) { var mine = DH.PackStore.get(st.pack); if (mine) settings.customPack = { name: mine.name, items: DH.PackStore.portable(mine) }; }
+      // so are the teacher's edits of the game's questions (คลังโจทย์): they apply to every room this browser hosts
+      if (DH.PackStore) settings.edits = DH.PackStore.edits();
       return DH.Lobby.open(settings);
     }
     if (el.hasAttribute("data-close")) return closePeek();

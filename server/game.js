@@ -51,7 +51,12 @@ function packQuestions(room) {
     const p = (DH.PACKS || []).filter((x) => x.id === room.settings.pack)[0] || (DH.PACKS || [])[0];
     list = p ? p.questions : DH.QUESTIONS;
   }
-  return list.filter((q) => !q.draft);
+  return list.filter((q) => !q.draft).map((q) => edited(room, q));
+}
+
+// A game question as this room's teacher edited it (server/packs.js cleanEdits), else as it is.
+function edited(room, q) {
+  return (q && room.edits && room.edits[q.id]) || q;
 }
 
 // What phones may see while answering: no answer key, no explanation.
@@ -303,7 +308,7 @@ function startQuestion(room) {
     // quest days: the scene's own questions, in the author's order
     const step = g.steps[g.stepIdx];
     const qid = step.qids[g.qInStage - (g.sceneBase || 0)];
-    const base = DH.QUESTIONS.filter((q) => q.id === qid)[0];
+    const base = edited(room, DH.QUESTIONS.filter((q) => q.id === qid)[0]);
     // a quest may retell a shared question to fit its own story (same physics, only the wording)
     const own = step.texts && step.texts[qid];
     g.q = base && own ? Object.assign({}, base, typeof own === "string" ? { t: own } : pickText(own)) : base;

@@ -18,6 +18,8 @@
 
   function summarise(pack) {
     var qs = pack.questions || DH.QUESTIONS.filter(function (q) { return pack.topics.indexOf(q.topic) >= 0; });
+    // in the teacher's browser, show the game's questions as the teacher edited them (คลังโจทย์)
+    if (DH.PackStore && !pack.mine) qs = qs.map(function (q) { return DH.PackStore.bankById(q.id) || q; });
     var lv = { "ง่าย": 0, "กลาง": 0, "ยาก": 0 };
     var tm = 0;
     qs.forEach(function (q) { lv[q.lv] = (lv[q.lv] || 0) + 1; tm += q.tm || 30; });

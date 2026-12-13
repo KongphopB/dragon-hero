@@ -619,6 +619,41 @@ async function packsTest() {
   const r2 = await h2.wait((m) => m.t === "room");
   ok(r2.settings.pack === "std_all", "a missing teacher pack falls back to the standard pack");
   h2.send({ t: "host:close" });
+
+  // the teacher's edits of the game's questions (คลังโจทย์) travel with the room
+  const { cleanEdits } = require("./packs");
+  const multiQ = DH.QUESTIONS.find((x) => !Array.isArray(x.ex));
+  const flatQ = DH.QUESTIONS.find((x) => x.id === "s1_flat_rest");
+  const ed = cleanEdits({
+    s1_flat_rest: { full: 1, k: "flat", t: "กล่องใหม่ <b>วางนิ่ง</b>", tm: 999, lv: "ยาก", bt: ["W", "N", "F"], ex: [["W", 268], ["N", 90]], ob: "chest" },
+    [multiQ.id]: { full: 1, k: "flat", t: "แก้ข้อหลายวัตถุ", tm: 40, bt: ["W", "N"], ex: [["W", 270], ["N", 90]] },
+    nope: { t: "ไม่มีข้อนี้" }, bad: "x"
+  });
+  const e1 = ed.s1_flat_rest, e2 = ed[multiQ.id];
+  ok(Object.keys(ed).length === 2 && e1.id === "s1_flat_rest" && e1.tm === 120 && e1.lv === "ยาก" && e1.t.indexOf("<") < 0,
+    "an edit keeps the question id, cleans the text and clamps the time");
+  ok(e1.bt.join() === "W,N,F" && e1.ex.map((e) => e[1]).join() === "270,90" && e1.ob === "chest" && e1.win === flatQ.win,
+    "a full edit of a one-object question changes its scene and key (angles on lock angles) and keeps the rest");
+  ok(e2.t === "แก้ข้อหลายวัตถุ" && e2.tm === 40 && JSON.stringify(e2.ex) === JSON.stringify(multiQ.ex) && e2.k === multiQ.k,
+    "a multi-object question only takes new text and time: its key never changes");
+  ok(flatQ.tm !== 120 && flatQ.t !== e1.t, "the game's own bank is never changed by a teacher's edit");
+
+  const h3 = client(); await h3.ready;
+  h3.send({ t: "host:create", settings: { cls: "edits", pack: "basics", length: "short", pace: "normal", opts: { cards: false },
+    edits: Object.fromEntries(DH.QUESTIONS.filter((x) => x.stage === 1).map((x) => [x.id, { t: "ข้อที่ครูแก้ " + x.id, tm: 77 }])) } });
+  const r3 = await h3.wait((m) => m.t === "room");
+  const k3 = client(); await k3.ready;
+  k3.send({ t: "join", code: r3.code });
+  await k3.wait((m) => m.t === "joined");
+  k3.send({ t: "char", name: "แก้", job: "mage", look: LOOK });
+  await h3.wait((m) => m.t === "lobby" && m.players.length === 1);
+  h3.send({ t: "host:start" });
+  h3.send({ t: "host:next" });
+  await h3.next((m) => m.t === "game" && m.phase === "ENCOUNTER");
+  h3.send({ t: "host:next" });
+  const q3 = await k3.wait((m) => m.t === "game" && m.phase === "QUESTION");
+  ok(/^ข้อที่ครูแก้ /.test(q3.q.t) && q3.q.tm === 77, "a room uses the teacher's edited text and time for a built-in pack");
+  h3.send({ t: "host:close" });
 }
 
 // Quest days (Task 2): the room keeps a clean day plan; drafts never reach a room.

@@ -60,10 +60,10 @@
 | Student phone during the game (มือถือระหว่างเกม) | `classroom/js/play/game.js` | — |
 | Game screen styles (หน้าตาจอเกม) | `classroom/css/host-game.css` (teacher), `classroom/css/play-game.css` (phone) | — |
 | Classroom page styles (หน้าตาห้องเรียน) | `classroom/css/classroom.css` | — |
-| Teacher question packs editor: pack list, bank picker (หน้าแต่งชุดโจทย์) | `classroom/editor.html`, `classroom/js/editor/editor.js`, styles `classroom/css/editor.css` | — |
+| Question library: all questions with filters, edit/reset game questions, teacher packs (หน้าคลังโจทย์) | `classroom/editor.html`, `classroom/js/editor/editor.js`, styles `classroom/css/editor.css` | — |
 | Writing one question: scene, forces, answer arrows, try-it (ฟอร์มแต่งโจทย์) | `classroom/js/editor/qform.js` | — |
-| Where teacher packs are saved, export/import file (ที่เก็บชุดโจทย์ครู) | `classroom/js/editor/store.js` | — |
-| Server check of a teacher pack (ตรวจชุดโจทย์ครูฝั่งเซิร์ฟเวอร์) | `server/packs.js` | `npm test` |
+| Where the teacher's edits, own questions and packs are saved, export/import file (ที่เก็บคลังโจทย์ครู) | `classroom/js/editor/store.js` | — |
+| Server check of a teacher pack and of the teacher's question edits (ตรวจชุดโจทย์/การแก้โจทย์ฝั่งเซิร์ฟเวอร์) | `server/packs.js` (edits applied in `server/game.js` `packQuestions`) | `npm test` |
 
 **Regenerate** = `python tools/avatar/build_parts.py` (≈40 s; add `--preview` to also write `tools/avatar/preview.png`).
 
@@ -155,7 +155,7 @@ dragon hero/
 │  ├─ index.html            # Landing: student code entry / teacher "create room"
 │  ├─ host.html             # Teacher: room setup, then the lobby (later: the game on the projector)
 │  ├─ play.html             # Student phone: character, waiting (later: answering)
-│  ├─ editor.html           # Teacher question packs: pick from the bank or write new questions
+│  ├─ editor.html           # Question library: every question, edit or write questions, teacher packs
 │  ├─ css/                  # classroom.css (landing/setup/lobby), host-game.css, play-game.css, editor.css
 │  └─ js/                   # landing, setup, packs, lobby, play, net (WebSocket), qr
 │     ├─ editor/            # question pack editor: store (localStorage + file), qform (one question), editor (page)

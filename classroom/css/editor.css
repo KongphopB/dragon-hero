@@ -1,4 +1,4 @@
-/* Pack editor (classroom/editor.html): packs list, a pack's questions, the bank dialog, the question form. */
+/* Question library (classroom/editor.html): all questions, packs, the pick dialog, the question form. */
 .ed-shell { max-width: 1240px; }
 .ed-grid { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 16px; align-items: start; }
 .ed-h { font-weight: 800; color: #fde68a; margin-bottom: 8px; }
@@ -93,3 +93,25 @@
 .qf-ob:hover { border-color: rgba(255,255,255,.3); }
 .qf-ob.on { border-color: var(--gold, #f5c542); background: rgba(245,197,66,.14); }
 .qf-obs-more summary { cursor: pointer; font-size: 12px; opacity: .8; margin: 2px 0 6px; }
+
+/* question library (คลังโจทย์): tabs, filter bar, rows with a picture of the answer */
+.lib-tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.lib-tab { font: inherit; font-weight: 800; padding: 10px 18px; border-radius: 12px; cursor: pointer; color: var(--ink); background: var(--panel2); border: 2px solid var(--line); }
+.lib-tab span { font-weight: 600; color: var(--mute); margin-left: 4px; }
+.lib-tab.on { border-color: var(--gold); background: #23304f; color: #fde68a; }
+.lib-bar { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 14px; margin-bottom: 14px; }
+.lib-bar .ed-filters { margin: 0; }
+.lib-bar input[type="search"] { font: inherit; padding: 6px 10px; border-radius: 8px; background: #0b1220; color: var(--ink); border: 1px solid var(--line); min-width: 200px; }
+.lib-item { display: block; }
+.lib-row { display: flex; gap: 10px; align-items: center; }
+.lib-tg { font-size: 0.85rem; color: var(--ink); }
+.lib-tm { font-size: 0.74rem; color: var(--mute); white-space: nowrap; }
+.ed-src.is-edited { color: #fdba74; font-weight: 800; }
+.ed-item-text.is-full { white-space: normal; }
+.lib-peek { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 14px; margin-top: 10px; align-items: start; }
+.lib-peek-board svg { width: 100%; height: auto; display: block; border-radius: 10px; }
+.lib-peek-why { font-size: 0.86rem; color: #cbd5e1; }
+.lib-peek-why b { color: #fde68a; }
+.lib-peek-why p { margin: 4px 0 0; }
+.qf-board-card .lib-peek { grid-template-columns: 1fr; margin-top: 0; }
+@media (max-width: 760px) { .lib-peek { grid-template-columns: 1fr; } .lib-row { flex-wrap: wrap; } }

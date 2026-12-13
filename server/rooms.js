@@ -5,7 +5,7 @@ const crypto = require("crypto");
 const { DH } = require("./shared");
 const game = require("./game");
 
-const { cleanPack } = require("./packs");
+const { cleanPack, cleanEdits } = require("./packs");
 
 const MAX_ROOMS = 200;
 const MAX_PLAYERS = 60;
@@ -127,6 +127,8 @@ class Room {
     this.customPack = /^my:/.test(this.settings.pack) ? cleanPack(settings && settings.customPack) : null;
     if (/^my:/.test(this.settings.pack) && !this.customPack) this.settings.pack = "std_all";
     if (this.customPack) this.settings.packName = this.customPack.name + " (" + this.customPack.questions.length + " ข้อ)";
+    // the teacher's edits of the game's questions (their browser keeps them): used for this room only
+    this.edits = cleanEdits(settings && settings.edits);
     this.players = new Map();     // id -> player
     this.kicked = new Set();      // tokens that may not come back
     this.phase = "LOBBY";
