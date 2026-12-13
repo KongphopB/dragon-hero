@@ -74,6 +74,7 @@
     }
     function load(src) {
       var img = new Image();
+      img.crossOrigin = "anonymous";   // art may come from the CDN; keyBlack reads the pixels back
       img._ok = false;
       img.onload = function () {
         img._keyed = keyBlack(img);

@@ -58,6 +58,16 @@ async function main() {
     ok(Array.isArray(info.lan) && info.port === PORT, "/api/info lists LAN addresses");
     r = await fetch(BASE + "/healthz");
     ok(r.status === 200 && (r.headers.get("content-type") || "").includes("text/plain") && (await r.text()) === "ok", "/healthz answers 200 ok (text/plain)");
+    {
+      const cdn = require("./cdn");
+      const b = cdn.base("22c8b77");
+      ok(b === "https://cdn.jsdelivr.net/gh/KongphopB/dragon-hero@22c8b77" && cdn.base("") === null && cdn.base("main; rm") === null,
+        "CDN base is built only from a commit hash");
+      ok(cdn.cdnUrl(b, "assets/bg/bg plaza.webp") === b + "/assets/bg/bg%20plaza.webp" && cdn.cdnUrl(b, "js/main.js") === b + "/js/main.js",
+        "CDN address for a static file");
+      ok(cdn.cdnUrl(b, "classroom/host.html") === null && cdn.cdnUrl(b, "classroom") === null && cdn.cdnUrl(null, "js/main.js") === null,
+        "pages, folders and a switched-off CDN stay here");
+    }
 
     console.log("Rooms");
     const host = client(); await host.ready;

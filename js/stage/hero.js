@@ -6,6 +6,8 @@
   function loadImg(src) {
     return new Promise(function (resolve) {
       var im = new Image();
+      // art may come from the CDN and this canvas is read back (toDataURL); not on file://, where it would fail
+      if (/^https?:$/.test(global.location && global.location.protocol)) im.crossOrigin = "anonymous";
       im.onload = function () { resolve(im); };
       im.onerror = function () { resolve(null); };
       im.src = src;

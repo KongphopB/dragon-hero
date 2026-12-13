@@ -10,6 +10,8 @@ const path = require("path");
 const ws = require("./ws");
 const rooms = require("./rooms");
 const { ROOT } = require("./shared");
+const cdn = require("./cdn");
+const CDN = cdn.start("classroom/css/classroom.css");
 
 const PORT = Number(process.env.PORT) || 8080;
 const PUBLIC = ["classroom", "js", "css", "assets"];   // folders the browser may load
@@ -37,6 +39,13 @@ function sendJson(res, code, obj) {
 function serveFile(req, res, rel) {
   const top = rel.split("/")[0];
   if (!(PUBLIC.includes(top) || PUBLIC_FILES.includes(rel))) { res.writeHead(404); return res.end("Not found"); }
+  const far = cdn.cdnUrl(CDN.base, rel);
+  if (far) {
+    // same caching as serving the file here: versioned files and art for a day, the rest revalidates
+    const keep = req.url.includes("?v=") || top === "assets" ? "public, max-age=86400" : "no-cache";
+    res.writeHead(302, { Location: far, "Cache-Control": keep });
+    return res.end();
+  }
   const file = path.join(ROOT, rel);
   if (!file.startsWith(ROOT + path.sep)) { res.writeHead(403); return res.end(); }
   fs.stat(file, (err, st) => {
