@@ -1152,10 +1152,35 @@ function playerView(room, p) {
   return v;
 }
 
-// Results for the teacher's spreadsheet.
+// Results for the teacher's spreadsheet (owner 2026-12-14): one CSV, in blocks that follow the teacher's
+// summary screen top to bottom, then every student's phone summary as one row per student per question.
+// Each block: a title row, a header row, its rows, a blank row. Pictures (avatars, diagrams, chart lines)
+// become numbers.
 function csv(room) {
+  const g = room.game;
   const list = standings(room);
-  const q = (s) => '"' + String(s == null ? "" : s).replace(/"/g, '""') + '"';
+  const s = summary(room);
+  const BOM = "\uFEFF";   // Excel reads the Thai as UTF-8
+  const hist = g.history || [];
+  const pc = (a, b) => (b ? Math.round(100 * a / b) : 0);
+  const misLabel = (c) => (DH.MISTAKE_META[c] || {}).label || c;
+  const resultText = g.self ? "ต่างคนต่างทำ · ปราบมังกรได้ " + (g.selfWins || 0) + "/" + (g.selfTotal || 0) + " คน"
+    : g.result === "stopped" ? "ครูจบเกมก่อนเล่นครบ"
+    : g.result === "days" ? "จบวันของเควส"
+    : g.result === "win" ? "ปราบมังกรสำเร็จ"
+    : g.result === "lose" ? "ยังไม่ชนะมังกร" : "ยังเล่นไม่จบ";
+  const blocks = [];
+  const block = (title, head, rows) => blocks.push([[title], head].concat(rows, [[]]));
+
+  block("ข้อมูลห้อง", ["หัวข้อ", "ค่า"], [
+    ["ห้อง", (room.settings && room.settings.cls) || "-"],
+    ["รหัสห้อง", room.code],
+    ["วันที่ดาวน์โหลด", new Date().toLocaleString("th-TH", { timeZone: "Asia/Bangkok" })],
+    ["ผลเกม", resultText],
+    ["จำนวนนักเรียน", list.length],
+    ["จำนวนข้อ", hist.length]
+  ]);
+
   const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
   const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความถูกต้องเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
@@ -1168,7 +1193,8 @@ function csv(room) {
     base.push(
       p.score, p.correct, p.crits || 0, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
       Math.round(100 * accuracy(p)),
-      Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) => ((DH.MISTAKE_META[c] || {}).label || c) + " ×" + p.mistakes[c]).join("; ")
+      Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) =>
+        misLabel(c) + " ×" + p.mistakes[c] + " (ข้อ " + mistakeQNums(pLog, c).join(", ") + ")").join("; ")
     );
     DH.Mastery.TOPICS.forEach((tp) => {
       const tm = DH.Mastery.TIER_META[lv[tp] || "unseen"] || DH.Mastery.TIER_META.unseen;
@@ -1177,7 +1203,56 @@ function csv(room) {
     base.push(tel.avgMs, tel.avgEdits);
     return base;
   });
-  return "\uFEFF" + [head].concat(rows).map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
+  block("อันดับรวม", head, rows);
+
+  block("กราฟพัฒนาการทั้งห้อง", ["ข้อ", "ความถูกต้องทั้งห้อง (%)", "เฉลี่ย 3 ข้อล่าสุด (%)"],
+    (s.classCurve || []).map((c) => [c.n, Math.round(100 * c.acc), Math.round(100 * c.rolling)]));
+
+  block("จุดที่ห้องพลาดบ่อย", ["จุดที่พลาด", "จำนวนครั้ง", "คำแนะนำ"],
+    s.mistakes.length ? s.mistakes.map((m) => [m.label, m.count, m.tip]) : [["แทบไม่มีจุดผิดซ้ำ", 0, ""]]);
+
+  block("ถูกครบแยกตามเรื่อง", ["เรื่อง", "ถูกครบ (ครั้ง)", "ตอบทั้งหมด (ครั้ง)", "ถูกครบ (%)"],
+    s.topics.map((t) => [t.label, t.ok, t.total, pc(t.ok, t.total)]));
+
+  block("วิเคราะห์แต่ละข้อ", ["ข้อ", "โจทย์", "เรื่อง", "ผู้เล่น (คน)", "ถูกครบ (คน)", "ถูกบางส่วน (คน)", "ยังไม่ถูก (คน)", "ไม่ได้ตอบ (คน)", "ถูกครบ (%)", "ความถูกต้องเฉลี่ย (%)"],
+    hist.map((h) => {
+      const n = h.players || (h.full + h.part + h.wrong + h.noAnswer);
+      return [h.qNum, h.t, DH.TOPIC_LABELS[h.topic] || h.topic || "", n, h.full, h.part, h.wrong, h.noAnswer, pc(h.full, n), Math.round(100 * (h.avgAcc || 0))];
+    }));
+
+  const forceRows = [];
+  hist.forEach((h) => (h.forces || []).forEach((f) => forceRows.push([h.qNum, f.label, f.ok, f.total, pc(f.ok, f.total)])));
+  block("ความถูกต้องรายแรง", ["ข้อ", "แรง", "วางถูก (คน)", "ทั้งหมด (คน)", "วางถูก (%)"], forceRows);
+
+  // every student's phone summary: their own questions (self-paced: the ones they met, in their order)
+  const perRows = [];
+  list.forEach((p) => {
+    const pLog = p.log || [];
+    let items;
+    if (g.self) {
+      items = pLog.map((e, i) => ({ n: e.qNum || (i + 1), t: (e.q && e.q.t) || "", topic: e.topic, e }));
+    } else {
+      const byQNum = new Map();
+      pLog.forEach((e) => { if (e.qNum != null && !byQNum.has(e.qNum)) byQNum.set(e.qNum, e); });
+      items = hist.map((h, i) => ({ n: h.qNum || (i + 1), t: h.t, topic: h.topic, e: byQNum.get(h.qNum || (i + 1)) || null }));
+    }
+    items.forEach((it) => {
+      const e = it.e, sent = !!(e && e.place);
+      const acc = sent ? (e.acc || 0) : 0;
+      const res = !sent ? "ไม่ได้ส่งคำตอบ" : acc >= 0.999 ? "ถูกครบ" : acc > 0 ? "ถูกบางส่วน" : "ยังไม่ถูก";
+      perRows.push([
+        p.rank, p.name, it.n, it.t, DH.TOPIC_LABELS[it.topic] || it.topic || "", res, Math.round(100 * acc),
+        sent ? (e.codes || []).map(misLabel).join("; ") : "",
+        sent ? Math.round((e.ms || 0) / 100) / 10 : "", sent ? (e.edits || 0) : ""
+      ]);
+    });
+  });
+  block("ผลรายคนรายข้อ", ["อันดับ", "ชื่อ", "ข้อ", "โจทย์", "เรื่อง", "ผล", "ความถูกต้อง (%)", "จุดที่พลาด", "เวลาที่ใช้ (วินาที)", "จำนวนแก้ลูกศร"], perRows);
+
+  const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const lines = [];
+  blocks.forEach((b) => b.forEach((r) => lines.push(r.map(q).join(","))));
+  return BOM + lines.join("\r\n") + "\r\n";
 }
 
 module.exports = {

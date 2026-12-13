@@ -325,6 +325,11 @@ async function gameTest() {
   const text = await r.text();
   ok(r.status === 200 && text.split("\r\n").length >= 13 && text.includes("เก่ง"), "teacher can download the results CSV");
   ok(text.includes('"ระดับ: พื้นราบ"') && text.includes('"ระดับ: แตกแรง"') && text.includes('"เวลาเฉลี่ย (ms)"') && text.includes('"จำนวนแก้เฉลี่ย"') && text.includes('"คริติคอล"'), "CSV includes per-topic mastery tiers, avg ms, avg edits, and crits");
+  // the CSV mirrors the teacher's summary screen and every student's phone summary (owner 2026-12-14)
+  const sec = ["ข้อมูลห้อง", "อันดับรวม", "กราฟพัฒนาการทั้งห้อง", "จุดที่ห้องพลาดบ่อย", "ถูกครบแยกตามเรื่อง", "วิเคราะห์แต่ละข้อ", "ความถูกต้องรายแรง", "ผลรายคนรายข้อ"];
+  ok(sec.every((s) => text.includes('"' + s + '"')), "CSV has every summary section (" + sec.filter((s) => !text.includes('"' + s + '"')).join(", ") + ")");
+  const perRow = text.split("\r\n").slice(text.split("\r\n").indexOf(text.split("\r\n").find((l) => l.startsWith('"ผลรายคนรายข้อ"'))) + 2).filter((l) => l.trim());
+  ok(perRow.length === 11 * qSeen && perRow.some((l) => l.includes('"เก่ง"') && l.includes('"ถูกครบ"')), "CSV has one row per student per question (" + perRow.length + " rows, want " + 11 * qSeen + ")");
   ok(sum && Array.isArray(sum.summary.classCurve) && Array.isArray(sum.summary.studentGrid) && sum.summary.studentGrid.length === 11, "class summary includes learning curve and student×topic mastery grid");
   ok(me && me.me && Array.isArray(me.me.log) && me.me.tiers && typeof me.me.telemetry.avgMs === "number", "phone final summary includes log, topic tiers, and telemetry");
   r = await fetch(BASE + "/api/room/" + room.code + "/results.csv?key=nope");
