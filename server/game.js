@@ -1182,7 +1182,10 @@ function csv(room) {
   ]);
 
   const tierCols = DH.Mastery.TOPICS.map((tp) => "ระดับ: " + (DH.Mastery.TOPIC_SHORT[tp] || tp));
-  const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ", "จากทั้งหมด", "ความถูกต้องเฉลี่ย (%)", "จุดที่พลาดบ่อย"].concat(tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
+  // nothing twice (owner 2026-12-14): a class game's "out of" is the room's question count, so only
+  // self-paced runs (each student their own count) get that column
+  const head = ["อันดับ", "ชื่อ", "อาชีพ", "คะแนนรวม (pt)", "ถูกเต็ม", "คริติคอล", "ตอบ"].concat(g.self ? ["จากทั้งหมด"] : [],
+    ["ความถูกต้องเฉลี่ย (%)", "จุดที่พลาดบ่อย"], tierCols, ["เวลาเฉลี่ย (ms)", "จำนวนแก้เฉลี่ย"]);
   const rows = list.map((p) => {
     const pLog = p.log || [];
     const lv = DH.Mastery.levels(pLog).topics;
@@ -1191,7 +1194,10 @@ function csv(room) {
       p.rank, p.name, (DH.JOBS[p.job] || {}).name || p.job
     ];
     base.push(
-      p.score, p.correct, p.crits || 0, p.answered, p.run ? p.run.qNum : (room.game ? room.game.qNum : 0),
+      p.score, p.correct, p.crits || 0, p.answered
+    );
+    if (g.self) base.push(p.run ? p.run.qNum : 0);
+    base.push(
       Math.round(100 * accuracy(p)),
       Object.keys(p.mistakes || {}).sort((a, b) => p.mistakes[b] - p.mistakes[a]).slice(0, 3).map((c) =>
         misLabel(c) + " ×" + p.mistakes[c] + " (ข้อ " + mistakeQNums(pLog, c).join(", ") + ")").join("; ")
@@ -1205,19 +1211,18 @@ function csv(room) {
   });
   block("อันดับรวม", head, rows);
 
-  block("กราฟพัฒนาการทั้งห้อง", ["ข้อ", "ความถูกต้องทั้งห้อง (%)", "เฉลี่ย 3 ข้อล่าสุด (%)"],
-    (s.classCurve || []).map((c) => [c.n, Math.round(100 * c.acc), Math.round(100 * c.rolling)]));
-
   block("จุดที่ห้องพลาดบ่อย", ["จุดที่พลาด", "จำนวนครั้ง", "คำแนะนำ"],
     s.mistakes.length ? s.mistakes.map((m) => [m.label, m.count, m.tip]) : [["แทบไม่มีจุดผิดซ้ำ", 0, ""]]);
 
   block("ถูกครบแยกตามเรื่อง", ["เรื่อง", "ถูกครบ (ครั้ง)", "ตอบทั้งหมด (ครั้ง)", "ถูกครบ (%)"],
     s.topics.map((t) => [t.label, t.ok, t.total, pc(t.ok, t.total)]));
 
-  block("วิเคราะห์แต่ละข้อ", ["ข้อ", "โจทย์", "เรื่อง", "ผู้เล่น (คน)", "ถูกครบ (คน)", "ถูกบางส่วน (คน)", "ยังไม่ถูก (คน)", "ไม่ได้ตอบ (คน)", "ถูกครบ (%)", "ความถูกต้องเฉลี่ย (%)"],
-    hist.map((h) => {
+  block("วิเคราะห์แต่ละข้อ", ["ข้อ", "โจทย์", "เรื่อง", "ผู้เล่น (คน)", "ถูกครบ (คน)", "ถูกบางส่วน (คน)", "ยังไม่ถูก (คน)", "ไม่ได้ตอบ (คน)", "ถูกครบ (%)", "ความถูกต้องเฉลี่ย (%)", "เฉลี่ย 3 ข้อล่าสุด (%)"],
+    hist.map((h, i) => {
       const n = h.players || (h.full + h.part + h.wrong + h.noAnswer);
-      return [h.qNum, h.t, DH.TOPIC_LABELS[h.topic] || h.topic || "", n, h.full, h.part, h.wrong, h.noAnswer, pc(h.full, n), Math.round(100 * (h.avgAcc || 0))];
+      const c = (s.classCurve || [])[i];   // the class learning curve, same order as the history
+      return [h.qNum, h.t, DH.TOPIC_LABELS[h.topic] || h.topic || "", n, h.full, h.part, h.wrong, h.noAnswer, pc(h.full, n),
+        Math.round(100 * (h.avgAcc || 0)), c ? Math.round(100 * c.rolling) : ""];
     }));
 
   const forceRows = [];
@@ -1240,14 +1245,17 @@ function csv(room) {
       const e = it.e, sent = !!(e && e.place);
       const acc = sent ? (e.acc || 0) : 0;
       const res = !sent ? "ไม่ได้ส่งคำตอบ" : acc >= 0.999 ? "ถูกครบ" : acc > 0 ? "ถูกบางส่วน" : "ยังไม่ถูก";
-      perRows.push([
-        p.rank, p.name, it.n, it.t, DH.TOPIC_LABELS[it.topic] || it.topic || "", res, Math.round(100 * acc),
+      // a class game: the question number points at the per-question block; self-paced: each student
+      // met their own questions in their own order, so the text and topic stay on the row
+      perRows.push([p.rank, p.name, it.n].concat(g.self ? [it.t, DH.TOPIC_LABELS[it.topic] || it.topic || ""] : [], [
+        res, Math.round(100 * acc),
         sent ? (e.codes || []).map(misLabel).join("; ") : "",
         sent ? Math.round((e.ms || 0) / 100) / 10 : "", sent ? (e.edits || 0) : ""
-      ]);
+      ]));
     });
   });
-  block("ผลรายคนรายข้อ", ["อันดับ", "ชื่อ", "ข้อ", "โจทย์", "เรื่อง", "ผล", "ความถูกต้อง (%)", "จุดที่พลาด", "เวลาที่ใช้ (วินาที)", "จำนวนแก้ลูกศร"], perRows);
+  block("ผลรายคนรายข้อ", ["อันดับ", "ชื่อ", "ข้อ"].concat(g.self ? ["โจทย์", "เรื่อง"] : [],
+    ["ผล", "ความถูกต้อง (%)", "จุดที่พลาด", "เวลาที่ใช้ (วินาที)", "จำนวนแก้ลูกศร"]), perRows);
 
   const q = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const lines = [];
