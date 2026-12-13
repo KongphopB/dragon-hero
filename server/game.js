@@ -457,7 +457,6 @@ function expectedForcesList(q) {
 
 function matchExpectedForces(q, place) {
   const multi = !Array.isArray(q.ex);
-  const tol = q.tol || (multi ? 15 : 12);
   const views = multi ? ["A", "B"] : ["all"];
   const results = [];
   views.forEach((v) => {
@@ -471,7 +470,7 @@ function matchExpectedForces(q, place) {
       const arr = avail[fk] || [];
       let hit = false;
       for (let i = 0; i < arr.length; i++) {
-        if (DH.Grading.okAng(arr[i], ea, tol)) { arr.splice(i, 1); hit = true; break; }
+        if (DH.Grading.okAng(arr[i], ea)) { arr.splice(i, 1); hit = true; break; }
       }
       avail[fk] = arr;
       results.push(hit);

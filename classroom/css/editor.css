@@ -67,7 +67,8 @@
 .qf-board-hint { font-size: 0.82rem; color: var(--mute); margin: 8px 0; }
 .qf-keys { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .qf-key { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; background: #0b1220; border: 2px solid var(--fc); font-size: 0.85rem; }
-.qf-key input { width: 56px; font: inherit; padding: 1px 4px; border-radius: 6px; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.qf-key input, .qf-key select { width: 64px; font: inherit; padding: 1px 4px; border-radius: 6px; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.qf-key select option { background: #0b1220; color: var(--ink); }
 .qf-tol, .qf-empty { font-size: 0.78rem; color: var(--mute); margin-top: 6px; }
 .qf-res { margin-top: 8px; padding: 8px 12px; border-radius: 10px; border: 2px solid var(--line); }
 .qf-res.ok { border-color: var(--ok); } .qf-res.part { border-color: var(--warn); } .qf-res.bad { border-color: var(--bad); }

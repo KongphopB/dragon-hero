@@ -1,6 +1,6 @@
 // Battle-beat questions for the stage-1 lab sample (index.html?lab=1). Kept out of DH.QUESTIONS
 // so the normal game and the classroom server never pick them.
-// Physics fields (k, rp, two, fa, bt, ex, tol) are copied from the bank questions named in `from`;
+// Physics fields (k, rp, two, fa, bt, ex) are copied from the bank questions named in `from`;
 // turn / scene / subject / actions are the battle beat (docs/superpowers/specs/2026-11-27-battle-beats-design.md §7).
 window.DH = window.DH || {};
 
@@ -11,7 +11,7 @@ window.DH.BEAT_QUESTIONS = [
     ex: [["W", 270], ["T", 45], ["U", 135]],
     t: "หินก้อนใหญ่มวล 10 kg ห้อยด้วยเชือก 2 เส้นเหนือทางเดิน (เชือก 1 เฉียงขึ้นขวา 45° เชือก 2 เฉียงขึ้นซ้าย 45°) ราชาสไลม์ยืนอยู่ใต้หมุดของเชือก 1 ทางขวา",
     why: "เชือก 1 ดึงขึ้นขวา 45°, เชือก 2 ดึงขึ้นซ้าย (135°) และ W ลงตรง 270°",
-    tm: 24, tol: 12,
+    tm: 24,
     turn: "attack", scene: "hang_two_cut", sceneOpts: { target: "right" }, subject: "หิน",
     actions: [
       { id: "cut_left", kind: "cut", target: "เชือก 2 (เส้นซ้าย)", ok: true,
@@ -28,7 +28,7 @@ window.DH.BEAT_QUESTIONS = [
     ex: [["W", 270], ["N", 90], ["F", 0]],
     t: "ราชาสไลม์ยิงเส้นเมือกพันตัวคุณ แล้วดึงไปทางขวาด้วยแรง F ในแนวราบ คุณยืนอยู่บนพื้นเมือกที่ลื่นมาก (ไม่คิดแรงเสียดทาน)",
     why: "พื้นลื่นจึงไม่มีแรงเสียดทาน f มีแค่ W ลง (270°), N ขึ้น (90°) และ F ของเส้นเมือกไปทางขวา (0°)",
-    tm: 20, tol: 12,
+    tm: 20,
     turn: "defend", scene: "pulled_on_slick", sceneOpts: {}, subject: "ตัวเรา",
     actions: [
       { id: "cut_thread", kind: "cut", target: "เส้นเมือก", ok: true,
@@ -45,7 +45,7 @@ window.DH.BEAT_QUESTIONS = [
     ex: [["W", 270], ["N", 90], ["F", 180], ["f", 0]],
     t: "ราชาสไลม์หนัก 300 N นั่งนิ่งอยู่ริมบ่อหนามทางซ้าย คุณผลักมันไปทางซ้ายด้วยแรง F ในแนวราบ แต่มันไม่ขยับเลย (พื้นหญ้าฝืด)",
     why: "ถูกผลักไปทางซ้าย (180°) แรงเสียดทานสถิต f จึงต้านไปทางขวา (0°) ร่วมกับ W ลง (270°) และ N ขึ้น (90°)",
-    tm: 22, tol: 12,
+    tm: 22,
     turn: "attack", scene: "push_block", sceneOpts: { pit: "left" }, subject: "ราชาสไลม์",
     actions: [
       { id: "slick_push", kind: "move", label: "🧪 ราดเมือกใต้ตัวมันแล้วผลัก", ok: true,
@@ -62,7 +62,7 @@ window.DH.BEAT_QUESTIONS = [
     ex: [["W", 270], ["T", 90]],
     t: "ลูกสไลม์มวล 2 kg ห้อยลงมาจากกิ่งไม้ด้วยเส้นเมือกตรงเหนือหัวคุณพอดี แล้วเส้นเมือกเริ่มขาด!",
     why: "เส้นเมือกดึงขึ้นในแนวดิ่ง (90°) ส่วน W ดึงลง (270°) ไม่ได้วางบนพื้นจึงไม่มีแรง N",
-    tm: 18, tol: 12,
+    tm: 18,
     turn: "defend", scene: "drop_from_thread", sceneOpts: {}, subject: "ลูกสไลม์",
     actions: [
       { id: "guard_up", kind: "guard", target: "เหนือหัว", ok: true,

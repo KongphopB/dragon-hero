@@ -6,8 +6,27 @@
     return Math.min(d, 360 - d);
   }
 
+  // An answer arrow counts only on the exact answer angle (owner 2026-12-13: no more ±12° slack).
+  // The board snaps arrows to LOCK_ANGLES, and every answer angle is one of them. The 0.5° epsilon only
+  // absorbs float noise. A tolerance is passed only to tell WHICH mistake a wrong arrow is.
+  var EXACT = 0.5;
   function okAng(a, b, tol) {
-    return angDiff(a, b) <= (tol || 12);
+    return angDiff(a, b) <= (tol == null ? EXACT : tol);
+  }
+
+  // The angles an arrow can lock onto (same list as js/ui/fbd-board.js, pinned by a test):
+  // every 15° plus the 3-4-5 family (37, 53, ...) and 67° with its mirrors.
+  var LOCK_ANGLES = (function () {
+    var set = {};
+    for (var a = 0; a < 360; a += 15) set[a] = 1;
+    [37, 53, 67, 113, 127, 143, 217, 233, 247, 293, 307, 323].forEach(function (x) { set[x] = 1; });
+    return Object.keys(set).map(Number).sort(function (x, y) { return x - y; });
+  })();
+  // The lock angle closest to a (0-359), e.g. an old teacher pack's 50° -> 53°.
+  function nearestLock(a) {
+    var n = ((Math.round(Number(a)) % 360) + 360) % 360, best = 0, bestD = Infinity;
+    LOCK_ANGLES.forEach(function (x) { var d = angDiff(n, x); if (d < bestD) { bestD = d; best = x; } });
+    return best;
   }
 
   function stripSinCos(lbl) {
@@ -24,7 +43,6 @@
   function gradeAnswer(q, place) {
     var qtype = q.type || "A";
     var multi = q.k === "ws" || String(q.k || "")[0] === "b";
-    var tol = q.tol || (multi ? 15 : 12);
     place = place || {};
     var codes = [];
     var rows = [];
@@ -47,14 +65,19 @@
       var avail = {};
       Object.keys(p0).forEach(function (k) { avail[k] = toAngList(p0[k]); });
 
-      var fbMap = q.fallbackForces || {};
+      // A fallback (the undecomposed force, partial credit) can point between lock angles (F at 50° on a 30°
+      // slope); an arrow can only sit on the nearest lock angle, so that is the angle it must match.
+      var fbMap = {};
+      Object.keys(q.fallbackForces || {}).forEach(function (k) {
+        fbMap[k] = Object.assign({}, q.fallbackForces[k], { angle: nearestLock(q.fallbackForces[k].angle) });
+      });
       var replacedByFallback = {};
       Object.keys(fbMap).forEach(function (fbKey) {
         var fb = fbMap[fbKey];
         var fbAngs = avail[fbKey] || [];
         if (fbAngs.length > 0) {
           var noneDecomposed = (fb.replaces || []).every(function (rk) { return !(avail[rk] && avail[rk].length > 0); });
-          if (noneDecomposed && okAng(fbAngs[0], fb.angle, tol)) {
+          if (noneDecomposed && okAng(fbAngs[0], fb.angle)) {
             (fb.replaces || []).forEach(function (rk) { replacedByFallback[rk] = fbKey; });
             hit += (fb.replaces || []).length * (fb.credit || 0.6);
             avail[fbKey] = fbAngs.slice(1);
@@ -73,7 +96,7 @@
         var list = avail[fk] || [];
         var matchIdx = -1;
         for (var li = 0; li < list.length; li++) {
-          if (okAng(list[li], ea, tol)) { matchIdx = li; break; }
+          if (okAng(list[li], ea)) { matchIdx = li; break; }
         }
         if (matchIdx >= 0) {
           hit += 1;
@@ -86,7 +109,7 @@
           var swList = swappedKey ? (avail[swappedKey] || []) : [];
           var swIdx = -1;
           for (var si = 0; si < swList.length; si++) {
-            if (okAng(swList[si], ea, tol)) { swIdx = si; break; }
+            if (okAng(swList[si], ea)) { swIdx = si; break; }
           }
           if (swIdx >= 0) {
             addCode("SIN_COS_SWAP");
@@ -107,7 +130,7 @@
           avail[fk] = list;
           rows.push({ force: fk, status: "dir", msg: "ทิศไม่ถูก (วาง " + Math.round(ua) + "°)" });
           wrongItems.push(multi ? (v + ":" + fk) : fk);
-          if (fk === "W" && !okAng(ua, 270, tol)) addCode("W_TILTED");
+          if (fk === "W" && !okAng(ua, 270)) addCode("W_TILTED");
           else if (fk === "N" && q.ia && okAng(ua, 90, 12)) addCode("N_VERTICAL");
           else if (okAng(ua, (ea + 180) % 360, 15)) addCode(fk === "f" ? "FRICTION_DIR" : (qtype === "D" ? "COMPONENT_SIGN" : "REVERSED"));
           else if (qtype === "D" && (okAng(ua, (ea + 90) % 360, 15) || okAng(ua, (ea + 270) % 360, 15))) {
@@ -127,7 +150,7 @@
         (avail[uk] || []).forEach(function (ua) {
           extra += 1;
           if (fbMap[uk]) {
-            if (!okAng(ua, fbMap[uk].angle, tol)) {
+            if (!okAng(ua, fbMap[uk].angle)) {
               if (uk === "W") addCode("W_TILTED");
               rows.push({ force: uk, status: "dir", msg: "วาง " + uk + " ผิดทิศ (" + Math.round(ua) + "°)" });
             } else {
@@ -152,6 +175,8 @@
 
   DH.Grading = {
     gradeAnswer: gradeAnswer,
-    okAng: okAng
+    okAng: okAng,
+    LOCK_ANGLES: LOCK_ANGLES,
+    nearestLock: nearestLock
   };
 })(window);

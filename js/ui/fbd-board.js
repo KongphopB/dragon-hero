@@ -63,8 +63,9 @@
     return d > 180 ? 360 - d : d;
   }
 
+  // Without a tolerance: the exact angle (answers are graded exactly, js/core/grading.js).
   function okA(a, b, tol) {
-    return angDist(a, b) <= (tol || 12);
+    return angDist(a, b) <= (tol == null ? 0.5 : tol);
   }
 
   // Fixed global lock angles (T34) — identical for EVERY question (never built from q.ex, gives zero hints):
@@ -94,6 +95,13 @@
       return { angle: best, snapped: true };
     }
     return { angle: Math.round(norm) % 360, snapped: false };
+  }
+
+  // The lock angle closest to deg (same as DH.Grading.nearestLock; this file also runs without grading.js).
+  function nearestLock(deg) {
+    var n = ((Math.round(deg) % 360) + 360) % 360, best = 0, bestD = Infinity;
+    LOCK_ANGLES.forEach(function (x) { var d = angDist(n, x); if (d < bestD) { bestD = d; best = x; } });
+    return best;
   }
 
   // Flip an angle by 180° (T32 / a15).
@@ -615,7 +623,6 @@
     var fade = function (svg) { return free && svg ? '<g class="fbd-faded" opacity="0.32">' + svg + '</g>' : svg; };
 
     var multi = isMulti(q);
-    var tol = q.tol || (multi ? 15 : 12);
     var isKey = showReveal && revealMode === "key";
     var tm = resolveBiome(q, opts);
     var iceMode = slickOf(q);
@@ -712,7 +719,7 @@
           });
         } else {
           layoutEntries(flattenPlaced(p0)).forEach(function (it) {
-            var bad = showReveal && !e.some(function (x) { return x[0] === it.key && okA(x[1], it.ang, tol); });
+            var bad = showReveal && !e.some(function (x) { return x[0] === it.key && okA(x[1], it.ang); });
             lay += arrowSvg(it.key, it.ang, bad, o, 0.62, q, null, it.tier);
           });
         }
@@ -727,9 +734,9 @@
         activeLayout = layoutEntries(flattenPlaced(pl));
         var fbMap = q.fallbackForces || {};
         activeLayout.forEach(function (it) {
-          var isDirectOk = ex.some(function (x) { return x[0] === it.key && okA(x[1], it.ang, tol); });
+          var isDirectOk = ex.some(function (x) { return x[0] === it.key && okA(x[1], it.ang); });
           var fb = fbMap[it.key];
-          var isFallbackOk = fb && okA(fb.angle, it.ang, tol);
+          var isFallbackOk = fb && okA(nearestLock(fb.angle), it.ang);
           var bad = showReveal && !(isDirectOk || isFallbackOk);
           lay += arrowSvg(it.key, it.ang, bad, forceOrigin(q, it.key), 1, q, null, it.tier);
         });

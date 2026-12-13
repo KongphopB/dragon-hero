@@ -26,7 +26,9 @@ function cleanQuestion(raw, i) {
   const bt = (Array.isArray(raw.bt) ? raw.bt : []).filter((f, j, a) => FORCES.indexOf(f) >= 0 && a.indexOf(f) === j);
   const ex = (Array.isArray(raw.ex) ? raw.ex : []).slice(0, 6)
     .filter((e) => Array.isArray(e) && bt.indexOf(e[0]) >= 0 && isFinite(Number(e[1])))
-    .map((e) => [e[0], ang(e[1])]);
+    // answers are graded exactly, so an old pack's off-lock angle (from the ±12° days) moves to the
+    // nearest angle an arrow can lock onto, or nobody could ever answer it
+    .map((e) => [e[0], DH.Grading.nearestLock(ang(e[1]))]);
   const t = str(raw.t, 400);
   if (!t || !ex.length || bt.length < 2) return null;
   const q = {
@@ -44,7 +46,6 @@ function cleanQuestion(raw, i) {
     ex,
     why: str(raw.why, 800) || "ดูลูกศรเฉลยบนกระดาน",
     tm: int(raw.tm, 8, 120, 25),
-    tol: int(raw.tol, 8, 20, 12),
     custom: true
   };
   if (k === "inc") { q.ia = int(raw.ia, 5, 80, 30); if (raw.dot) q.dot = 1; }

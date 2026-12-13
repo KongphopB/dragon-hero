@@ -433,6 +433,38 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     ok(F.flipPlaced(pl, "P", 1) === 0 && pl.P[0] === 30 && pl.P[1] === 0, "flipPlaced flips indexed repeatable force P[1] 180° -> 0°");
   });
 
+  // Exact angles (owner 2026-12-13): an arrow counts only on the answer's own lock angle.
+  suite("Exact answer angles", ["js/data/characters.js", "js/data/questions.js", "js/core/grading.js", "js/ui/fbd-board.js"], (DH) => {
+    const G = DH.Grading;
+    ok(G.LOCK_ANGLES.join() === ctx.FBD.LOCK_ANGLES.join(), "grading and the board share one list of lock angles");
+    ok(G.okAng(37, 37) && G.okAng(0, 360) && G.okAng(-90, 270) && !G.okAng(37, 38) && !G.okAng(270, 259), "okAng is exact: same angle after 0-359 wrap, 1° off is wrong");
+    ok(G.nearestLock(50) === 53 && G.nearestLock(359) === 0 && G.nearestLock(-3) === 0 && G.nearestLock(44) === 45, "nearestLock moves an angle onto the closest lock angle");
+    ok(DH.QUESTIONS.every((q) => !("tol" in q)), "no bank question carries an angle tolerance");
+    const place = (q, shift, view) => {
+      const p = { all: {}, A: {}, B: {} };
+      (Array.isArray(q.ex) ? [["all", q.ex]] : [["A", q.ex.A], ["B", q.ex.B]]).forEach(([v, list]) => {
+        list.forEach((e, i) => {
+          const a = (Array.isArray(e[1]) ? e[1][0] : e[1]) + (v === view && i === 0 ? shift : 0);
+          p[v][e[0]] = p[v][e[0]] === undefined ? a : [].concat(p[v][e[0]], a);
+        });
+      });
+      return p;
+    };
+    let exactOk = true, offWrong = true;
+    DH.QUESTIONS.forEach((q) => {
+      const v = Array.isArray(q.ex) ? "all" : "A";
+      if (G.gradeAnswer(q, place(q, 0, v)).outcome !== "correct") exactOk = false;
+      if (G.gradeAnswer(q, place(q, 1, v)).outcome === "correct") offWrong = false;
+    });
+    ok(exactOk, "every bank question: arrows on the exact lock angles are graded right");
+    ok(offWrong, "every bank question: one arrow 1° off the answer is not right");
+    // the undecomposed fallback F of the 53 chest pull points at 50°, which no arrow can reach: 53° (its lock) gets the credit
+    const chest = DH.QUESTIONS.find((q) => q.id === "s5_dec_chest_pull_53");
+    const fbRow = (a) => G.gradeAnswer(chest, { all: { F: a, N: 120, f: 210, "mg sin30°": 210, "mg cos30°": 300 } }).rows.find((r) => r.force === "F");
+    ok(/cos\/sin/.test(fbRow(53).msg) && fbRow(53).status === "ok", "a fallback force is matched on its nearest lock angle (F 50° → 53°)");
+    ok(fbRow(45).status !== "ok", "a fallback force elsewhere is still wrong");
+  });
+
   // T33: per-world WebAudio chiptune tracks, boss <30% speedup, stingers, mute & autoplay arming
   suite("Music per world (T33)", ["js/sfx.js", "js/music.js"], (DH) => {
     const M = DH.Music;

@@ -71,7 +71,7 @@
         var got = place[v] && place[v][e[0]];
         var angs = got === undefined ? [] : (Array.isArray(got) ? got : [got]);
         var want = Array.isArray(e[1]) ? e[1][0] : e[1];
-        var ok = angs.some(function (a) { var d = Math.abs(a - want) % 360; return Math.min(d, 360 - d) <= (q.tol || 12); });
+        var ok = angs.some(function (a) { return DH.Grading.okAng(a, want); });
         if (!ok) { pick = { q: q.id, view: v, force: e[0], angle: want }; return true; }
         return false;
       });

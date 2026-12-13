@@ -52,7 +52,7 @@
   function esc(s) { return DH.esc(s); }
 
   function blank() {
-    return { k: "flat", stage: 1, lv: "ง่าย", topic: "flat", tg: "", t: "", why: "", tm: 25, tol: 12,
+    return { k: "flat", stage: 1, lv: "ง่าย", topic: "flat", tg: "", t: "", why: "", tm: 25,
       bt: ["W", "N", "F", "f"], ex: [], rp: [], fa: [], ia: 30, dot: 0, two: 0 };
   }
 
@@ -60,7 +60,7 @@
   function asGame() {
     var o = {
       id: "preview", stage: q.stage, type: q.k === "inc" ? "B" : "A", lv: q.lv, topic: q.topic, tg: q.tg || "โจทย์ของครู", st: "สมดุล",
-      k: q.k, rp: (q.rp || []).slice(), bt: q.bt.slice(), t: q.t, ex: q.ex.map(function (e) { return e.slice(); }), why: q.why, tm: q.tm, tol: q.tol || 12
+      k: q.k, rp: (q.rp || []).slice(), bt: q.bt.slice(), t: q.t, ex: q.ex.map(function (e) { return e.slice(); }), why: q.why, tm: q.tm
     };
     if (q.k === "inc") { o.ia = q.ia; if (q.dot) o.dot = 1; }
     if (q.k === "r" && q.two) o.two = 1;
@@ -78,7 +78,8 @@
   }
   function exFromPlace(st) {
     var out = [], all = (st && st.all) || {};
-    Object.keys(all).forEach(function (k) { [].concat(all[k]).forEach(function (a) { out.push([k, Math.round(a)]); }); });
+    // answers are graded exactly, so a key arrow dropped between lock angles moves onto the nearest one
+    Object.keys(all).forEach(function (k) { [].concat(all[k]).forEach(function (a) { out.push([k, DH.Grading.nearestLock(a)]); }); });
     return out;
   }
 
@@ -204,8 +205,10 @@
     if (!q.ex.length) return '<p class="qf-empty">ลากปุ่มแรงขึ้นไปวางรอบวัตถุเพื่อทำเฉลย</p>';
     return '<div class="qf-keys">' + q.ex.map(function (e, i) {
       return '<span class="qf-key" style="--fc:' + (DH.FORCES[e[0]] || {}).c + '"><b>' + esc((DH.FORCES[e[0]] || {}).short || e[0]) + '</b>' +
-        '<input type="number" min="0" max="359" value="' + e[1] + '" data-angle="' + i + '" title="ปรับมุมละเอียด">°</span>';
-    }).join("") + '</div><div class="qf-tol">นับว่าถูกถ้ามุมคลาดไม่เกิน ±' + (q.tol || 12) + '°</div>';
+        '<select data-angle="' + i + '" title="มุมของลูกศรเฉลย">' + DH.Grading.LOCK_ANGLES.map(function (a) {
+          return '<option value="' + a + '"' + (a === e[1] ? " selected" : "") + '>' + a + '°</option>';
+        }).join("") + '</select></span>';
+    }).join("") + '</div><div class="qf-tol">นักเรียนต้องวางลูกศรให้ตรงมุมเป๊ะ (เลือกได้เฉพาะมุมที่ลูกศรล็อกได้)</div>';
   }
 
   function drawBoard() {
@@ -214,7 +217,13 @@
       ? "วางลูกศรของแรงที่ถูกต้องทุกแรง นี่คือเฉลยของข้อนี้"
       : "ลองตอบเหมือนนักเรียน แล้วกดตรวจ เพื่อดูว่าเกมตรวจตามที่คิดไว้ไหม";
     if (mode === "key") {
-      window.FBD.mount($("qfBoard"), g, { initialState: placeFromEx(q.ex), onChange: function (st) { q.ex = exFromPlace(st); $("qfUnder").innerHTML = keyList(); checks(); } });
+      window.FBD.mount($("qfBoard"), g, { initialState: placeFromEx(q.ex), onChange: function (st) {
+        q.ex = exFromPlace(st);
+        // an arrow that was moved onto a lock angle is redrawn there, so the board shows the real key
+        var moved = JSON.stringify(placeFromEx(q.ex).all) !== JSON.stringify(st.all || {});
+        $("qfUnder").innerHTML = keyList(); checks();
+        if (moved) setTimeout(drawBoard, 0);
+      } });
       $("qfUnder").innerHTML = keyList();
     } else {
       tryState = null;
@@ -330,7 +339,7 @@
       if (!t.checked) q.bt = q.bt.filter(function (x) { return x !== f; });
       drawBoard();
     } else if (t.dataset.angle) {
-      q.ex[Number(t.dataset.angle)][1] = ((Math.round(Number(v)) % 360) + 360) % 360;
+      q.ex[Number(t.dataset.angle)][1] = DH.Grading.nearestLock(v);
       clearTimeout(onInput.timer);
       onInput.timer = setTimeout(drawBoard, 400);
     }
@@ -350,6 +359,9 @@
       q.bt = (q.bt || []).filter(function (f) { return S.FORCES.indexOf(f) >= 0; });
       q.rp = q.rp || [];
       q.fa = q.fa || [];
+      // a question saved in the ±12° days may have an answer between lock angles
+      q.ex = (q.ex || []).map(function (e) { return [e[0], DH.Grading.nearestLock(e[1])]; });
+      delete q.tol;
       // New questions (and old ones still showing the plain box) pick a themed object automatically.
       q.__obAuto = !q.ob;
       autoOb();

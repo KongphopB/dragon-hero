@@ -583,6 +583,13 @@ async function packsTest() {
   ok(w.k === "inc" && w.ia === 37 && w.dot === 1 && w.type === "B" && w.bt.join() === "W,N,f,F" && w.ex.length === 3 && !w.evil && w.t.indexOf("<") < 0,
     "a written question is rebuilt field by field (scene, forces, key, text)");
   ok(DH.Grading.gradeAnswer(w, { all: { W: 270, N: 127, f: 37 } }).acc === 1, "the game grades a written question with its own key");
+  ok(DH.Grading.gradeAnswer(w, { all: { W: 270, N: 128, f: 37 } }).outcome !== "correct", "an arrow one degree off the key is not right (exact angles)");
+  ok(DH.Grading.gradeAnswer(w, { all: { W: 270, N: 139, f: 37 } }).outcome !== "correct", "the old ±12° slack is gone");
+  ok(!("tol" in w), "a written question has no angle tolerance");
+  // an old pack written in the ±12° days: off-lock answers move to the nearest lock angle so they can be answered
+  const old = cleanPack({ items: [{ q: { k: "flat", t: "กล่องบนพื้น", tol: 15, bt: ["W", "N", "F"], ex: [["W", 268], ["N", 50], ["F", 359]] } }] });
+  ok(old && old.questions[0].ex.map((e) => e[1]).join() === "270,53,0", "an off-lock pack angle is rounded to the nearest lock angle (268→270, 50→53, 359→0)");
+  ok(DH.Grading.gradeAnswer(old.questions[0], { all: { W: 270, N: 53, F: 0 } }).acc === 1, "the rounded old pack is answered right on the lock angles");
   ok(w.ob === "mon_goblin" && w.sf === "ice" && !w.rs, "the themed object and ground are kept, an unknown rope look is dropped");
   ok(DH.QUESTIONS.every((x) => x.ob), "every bank question has a themed object");
   ok(cleanPack({ items: [{ q: { k: "flat", t: "", bt: ["W", "N"], ex: [] } }] }) === null, "an empty or keyless pack is refused");
