@@ -326,6 +326,7 @@
           room.lastLobby = m;
           if (m.phase === "LOBBY" && inGame) leaveGame();
           if (stage()) onLobby(m);
+          if (inGame) DH.HostGame.people();
         } else if (m.t === "game") {
           if (!room) return;
           enterGame();

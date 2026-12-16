@@ -187,6 +187,7 @@ async function main() {
     ok((await r.json()).ok === false, "closing the room tells students and removes it");
 
     await gameTest();
+    await kickTest();
     await tacticsTest();
     await selfPacedTest();
     await packsTest();
@@ -348,6 +349,44 @@ async function gameTest() {
 
 // Tactics (milestone 3) with 4 students and no bots, so every outcome is predictable:
 // class shield at 75%, hearts lost below 70%, cards, the priest's heal, the card reward.
+// The teacher removes a student in the middle of a game (owner 2026-12-16: a rude name would stay on the
+// projector until the end): the student is told and cannot come back, and if everyone left has answered,
+// the question is revealed without waiting for the clock.
+async function kickTest() {
+  console.log("Kick during the game");
+  const host = client(); await host.ready;
+  host.send({ t: "host:create", settings: { cls: "kick", mode: "sync", length: "short", pace: "untimed", opts: { cards: false } } });
+  const room = await host.wait((m) => m.t === "room");
+  const kids = [client(), client(), client()];
+  await Promise.all(kids.map((k) => k.ready));
+  kids.forEach((k) => k.send({ t: "join", code: room.code }));
+  const joined = await Promise.all(kids.map((k) => k.wait((m) => m.t === "joined")));
+  kids.forEach((k, i) => k.send({ t: "char", name: "K" + i, job: "warrior", look: LOOK }));
+  const lob = await host.wait((m) => m.t === "lobby" && m.players.length === 3);
+  host.send({ t: "host:start" });
+  await host.wait((m) => m.t === "game" && m.phase === "INTRO");
+  host.send({ t: "host:next" });
+  await host.next((m) => m.t === "game" && m.phase === "ENCOUNTER");
+  host.send({ t: "host:next" });
+  const q = await host.next((m) => m.t === "game" && m.phase === "QUESTION");
+  kids[0].send({ t: "answer", qn: q.qNum, place: { all: {} } });
+  kids[1].send({ t: "answer", qn: q.qNum, place: { all: {} } });
+  await kids[1].wait((m) => m.t === "answered");
+  await sleep(900);
+  ok(!host.msgs.some((m) => m.t === "game" && m.phase === "REVEAL"), "an untimed question waits for the student who has not answered");
+  const bad = lob.players.find((p) => p.name === "K2");
+  host.send({ t: "host:kick", id: bad.id });
+  ok(!!(await kids[2].wait((m) => m.t === "kicked")), "the removed student is told");
+  const left = await host.wait((m) => m.t === "lobby" && m.players.length === 2);
+  ok(!left.players.some((p) => p.name === "K2"), "the removed student is off the teacher's list");
+  const rv = await host.wait((m) => m.t === "game" && m.phase === "REVEAL" && m.qNum === q.qNum);
+  ok(!!rv, "everyone left has answered, so the question is revealed");
+  const back = client(); await back.ready;
+  back.send({ t: "join", code: room.code, token: joined[2].token });
+  ok((await back.wait((m) => m.t === "error")).reason === "kicked", "the removed student cannot come back");
+  host.send({ t: "host:close" });
+}
+
 async function tacticsTest() {
   console.log("Tactics");
   const { DH } = require("./shared");

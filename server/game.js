@@ -372,9 +372,25 @@ function answer(room, p, msg) {
   p.scFirst = null;
   if (p.sock) p.sock.sendJson({ t: "answered", qn: g.qNum });
   room.pushProgress();
-  // Everyone who is here has answered: no need to wait for the clock.
+  revealIfAllIn(room);
+}
+
+// Everyone who is here has answered: no need to wait for the clock.
+function revealIfAllIn(room) {
+  const g = room.game;
+  if (!g || g.self || room.phase !== "QUESTION") return;
   const waiting = [...room.players.values()].filter((x) => x.ready && (x.bot || x.sock) && !g.answers.has(x.id));
-  if (!waiting.length) setTimeout(() => { if (room.phase === "QUESTION" && g.qNum === msg.qn) reveal(room); }, 600);
+  const qn = g.qNum;
+  if (!waiting.length) setTimeout(() => { if (room.game === g && room.phase === "QUESTION" && g.qNum === qn) reveal(room); }, 600);
+}
+
+// The teacher removed a student mid-game: the others may now all be in (class game) or all done (self-paced).
+function playerRemoved(room) {
+  const g = room.game;
+  if (!g) return;
+  if (g.self) { if (room.phase === "SELF") S.checkAllDone(room); return; }
+  revealIfAllIn(room);
+  room.pushProgress();
 }
 
 function scoreAnswer(g, p, a) {
@@ -1267,4 +1283,4 @@ module.exports = {
   // used by selfpaced.js
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, endEarly, chainCount, CHAIN_HP, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
-  start, next, answer, act, battle, playerNext, playerLeft, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };
+  start, next, answer, act, battle, playerNext, playerLeft, playerRemoved, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

@@ -31,6 +31,7 @@
           '<div class="hg-hp" id="hgHp"></div>' +
           '<div class="hg-right">' +
             '<span class="hg-qcount" id="hgQ"></span>' +
+            '<button type="button" class="hg-mute hg-people" id="hgPeople" title="รายชื่อนักเรียน และเชิญออกจากห้อง">👥 <span id="hgPeopleN"></span></button>' +
             '<button type="button" class="hg-mute hg-end" id="hgEnd" title="จบเกมตอนนี้ แล้วไปหน้าอันดับและสรุปผล">⏹ จบเกม</button>' +
             '<button type="button" class="mute-btn hg-mute" id="hgMute" aria-label="ปิดเสียง" title="เปิด/ปิดเสียง">🔊</button>' +
             '<button type="button" class="btn-sec hg-sec" id="hgSec" hidden></button>' +
@@ -39,7 +40,15 @@
         '</header>' +
         '<div class="hg-layer" id="hgLayer"></div>' +
         '<div class="hg-caption" id="hgCaption" hidden></div>' +
+        '<div class="lb-panel hg-people-panel" id="hgPeoplePanel" hidden></div>' +
       '</div>';
+    $("hgPeople").onclick = function () { var p = $("hgPeoplePanel"); p.hidden = !p.hidden; people(); };
+    $("hgPeoplePanel").onclick = function (e) {
+      var t = e.target;
+      if (t.closest("[data-closepanel]")) { $("hgPeoplePanel").hidden = true; return; }
+      var kb = t.closest("[data-kick]");
+      if (kb && confirm("เชิญ \"" + kb.dataset.name + "\" ออกจากห้อง?\nคนนี้จะกลับเข้ามาเล่นเกมนี้ไม่ได้อีก")) ctx.send({ t: "host:kick", id: kb.dataset.kick });
+    };
     window.addEventListener("resize", fit);
     $("hgNext").onclick = function () { if (cur && cur.scene.onNext) cur.scene.onNext(v); else ctx.send({ t: "host:next" }); };
     $("hgSec").onclick = function () { if (cur && cur.scene.onSec) cur.scene.onSec(v); };
@@ -59,6 +68,25 @@
       };
     }
     worldMonsterId = "";
+  }
+
+  // The class list during the game (owner 2026-12-16): the teacher can remove a student whose name should not
+  // stay on the projector. The list comes from the room's latest "lobby" message.
+  function people() {
+    var btn = $("hgPeopleN"), panel = $("hgPeoplePanel");
+    if (!btn || !panel) return;
+    var lob = ctx && ctx.room && ctx.room.lastLobby;
+    var list = ((lob && lob.players) || []).slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "th"); });
+    btn.textContent = list.length;
+    if (panel.hidden) return;
+    panel.innerHTML =
+      '<div class="lb-panel-head"><b>👥 นักเรียนในเกม (' + list.length + ')</b><button type="button" class="btn-sec" data-closepanel>ปิด</button></div>' +
+      (list.length
+        ? '<ul class="lb-roster">' + list.map(function (k) {
+            return '<li><span>' + ((DH.JOBS[k.job] || {}).icon || "") + ' ' + esc(k.name) + (k.online ? '' : ' <small>· หลุด</small>') + '</span>' +
+              '<button type="button" class="lb-kick" data-kick="' + esc(k.id) + '" data-name="' + esc(k.name) + '">🚪 เชิญออก</button></li>';
+          }).join("") + '</ul>'
+        : '<p>ไม่มีนักเรียน</p>');
   }
 
   // Cover the screen with the 640x480 world, bottom-anchored.
@@ -251,6 +279,7 @@
     var prev = v;
     v = view;
     bar(v);
+    if (first) people();
     // "end game" is for the class game while it runs; self-paced has its own end button, the end screens need none
     var eb = $("hgEnd");
     if (eb) eb.hidden = !!v.self || v.phase === "SELF" || v.phase === "FINAL" || v.phase === "SUMMARY";
@@ -283,7 +312,11 @@
 
   // live "answered" counter while a question is open
   function progress(m) {
-    if (v && v.phase === "QUESTION") { v.answered = m.answered; if (cur.scene.update) cur.scene.update(v); }
+    if (v && v.phase === "QUESTION") {
+      v.answered = m.answered;
+      if (m.players) v.players = m.players;   // a student removed mid-question: "sent 0/5" becomes "0/4"
+      if (cur.scene.update) cur.scene.update(v);
+    }
   }
 
   function hide() {
@@ -300,6 +333,7 @@
     scene: function (phases, def) { [].concat(phases).forEach(function (p) { scenes[p] = def; }); },
     show: show,
     progress: progress,
+    people: people,
     hide: hide,
     popSlot: popSlot,
     // helpers for the scene files

@@ -232,6 +232,7 @@ class Room {
     this.kicked.add(p.token);
     this.players.delete(id);
     if (p.sock) { p.sock.sendJson({ t: "kicked" }); p.sock.close(4002); }
+    if (this.game) game.playerRemoved(this);
     this.push();
   }
 

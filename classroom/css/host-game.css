@@ -36,6 +36,8 @@
 .hg-end:hover { background: rgba(127, 29, 29, 0.85); }
 .hg-end[hidden] { display: none; }
 .hg-sec { white-space: nowrap; }
+.hg-people { font-size: 0.85rem; font-weight: 800; padding: 6px 10px; white-space: nowrap; }
+.hg-people-panel { z-index: 330; }
 
 /* ---------- caption strip (story beats, battle result) ---------- */
 .hg-caption {
