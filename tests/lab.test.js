@@ -1656,6 +1656,9 @@ suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/
   ok(/A30 30 0 0 1 240 35/.test(up), "rope straight up over a pulley: the pulley hangs above with the weight on its right");
   const pair = svg(Q.find((q) => q.id === "s1_crates_b_goo"), false);
   ok(pair.includes('opacity="0.55"') && />A<\/text>/.test(pair) && />B<\/text>/.test(pair), "blocks in contact: the neighbour is drawn faded and both are labelled A and B");
+  const train = svg(Q.find((q) => q.id === "s3_sled_train_front_ice"), false);
+  ok(/<text x="100"[^>]*>A<\/text>/.test(pair) && /<text x="40"[^>]*>B<\/text>/.test(train) && /<text x="102" y="125"[^>]*>เชือก 2<\/text>/.test(train),
+    "tied by a rope: the neighbour sits further out than a touching block, and the rope's name sits in the gap above the rope");
   ok(!/A22 22|A30 30/.test(svg(flat, false)) && !/>A<\/text>/.test(svg(flat, false)), "a plain flat question draws no pulley and no neighbour");
   const hang = { k: "hang", rp: [90], type: "A", ex: [["W", 270], ["T", 90]] };
   [scen, top] = split(svg(hang, true));

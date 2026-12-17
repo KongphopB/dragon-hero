@@ -458,7 +458,7 @@
     var s = "", look = ROPE_LOOK[q.rs] || ROPE_LOOK.rope;
     (q.rp || []).forEach(function (a, k) {
       var pul = q.pl && k === 0 && (a === 0 || a === 90);
-      var e = pul ? (a === 0 ? [300, 135] : [180, 35]) : pt(a, 120), m = pt(a, 140);
+      var e = pul ? (a === 0 ? [300, 135] : [180, 35]) : pt(a, 120);
       s += '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[0] + '" stroke-width="6.5" stroke-linecap="round"/>' +
         '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[1] + '" stroke-width="3.6" stroke-linecap="round"/>' +
         '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[2] + '" stroke-width="2" stroke-dasharray="' + look[3] + '"/>';
@@ -472,7 +472,7 @@
             '<line x1="0" y1="-44" x2="0" y2="44" stroke="#e2e8f0" stroke-width="3.5"/>' +
             '<circle cx="0" cy="0" r="5.5" fill="#94a3b8" stroke="#0f172a" stroke-width="2"/>' +
           '</g>';
-      if (q.two) s += '<text x="' + m[0] + '" y="' + (m[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
+      if (q.two) s += '<text x="' + ropeLabelAt(q, a)[0] + '" y="' + ropeLabelAt(q, a)[1] + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
     });
     return s;
   }
@@ -500,9 +500,19 @@
 
   // q.nb = [side, label]: a second object touching the first on the flat ground ("L" or "R" of it), drawn faded;
   // q.me = the main object's own label. Used for blocks pushed in contact and sleds tied one behind the other.
+  // Where a rope's name goes: past the object on the rope, or, when the rope ties on to the neighbour
+  // object (q.nb), just above the rope in the gap between the two, so the name never sits on the neighbour.
+  function ropeLabelAt(q, a) {
+    var side = q.nb && (q.nb[0] === "L" ? 180 : 0);
+    if (side === a) { var g = pt(a, 78); return [g[0], g[1] - 10]; }
+    var m = pt(a, 140); return [m[0], m[1] + 4];
+  }
+
   function neighbourSvg(q, isKey) {
     if (!q.nb) return "";
-    var left = q.nb[0] === "L", x = left ? 60 : 220;
+    // touching (blocks in contact) sits right beside the object; tied by a rope that points at it, further out with a gap
+    var left = q.nb[0] === "L", tied = (q.rp || []).indexOf(left ? 180 : 0) >= 0;
+    var x = left ? (tied ? 0 : 60) : (tied ? 280 : 220);
     var tag = function (tx, t) {
       return t ? '<text x="' + tx + '" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">' + global.DH.esc(t) + '</text>' : "";
     };
@@ -514,8 +524,7 @@
   function ropeLabelsSvg(q) {
     if (!q.two) return "";
     return (q.rp || []).map(function (a, k) {
-      var m = pt(a, 140);
-      return '<text x="' + m[0] + '" y="' + (m[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" opacity="0.8" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
+      return '<text x="' + ropeLabelAt(q, a)[0] + '" y="' + ropeLabelAt(q, a)[1] + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" opacity="0.8" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
     }).join("");
   }
 
