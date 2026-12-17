@@ -77,8 +77,8 @@ function cleanPack(raw) {
 // { bankId: edit } -> { bankId: the edited question }. Any question can get new text, explanation, time or level;
 // a simple one-object question can also get a new scene and answer key ({ full: 1, ... }, rebuilt by cleanQuestion).
 const PHYS = ["k", "type", "rp", "bt", "ex", "ia", "dot", "two", "fa", "ob", "sf", "rs", "stage", "topic", "tg"];
-const simple = (q) => SCENES.indexOf(q.k) >= 0 && (q.type === "A" || q.type === "B") && !q.btComp &&
-  (q.bt || []).every((f) => FORCES.indexOf(f) >= 0);
+const simple = (q) => SCENES.indexOf(q.k) >= 0 && (q.type === "A" || q.type === "B") && !q.btComp && !q.pl && !q.nb &&
+  !(q.two && q.k !== "r") && (q.bt || []).every((f) => FORCES.indexOf(f) >= 0);
 
 function cleanEdits(raw) {
   const out = {};

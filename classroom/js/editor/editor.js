@@ -179,14 +179,14 @@
     openLight(id);
   }
 
-  // Questions the question form can't draw (two objects, cos/sin parts): text, explanation, time and level only.
+  // Questions the question form can't draw (two objects, a pulley, cos/sin parts): text, explanation, time and level only.
   function openLight(id) {
     var base = S.bankBase(id), q = S.bankById(id), lv = q.lv;
     busy = true;
     $("editor").innerHTML =
       '<header class="su-top">' +
         '<button type="button" class="cl-link" id="ltCancel">← กลับ</button>' +
-        '<div><h1>✏️ แก้โจทย์ของเกม</h1><div class="su-sub">ข้อนี้มีหลายวัตถุหรือต้องแตกแรง จึงแก้ได้เฉพาะข้อความ คำอธิบายเฉลย เวลา และระดับ (ลูกศรเฉลยคงเดิม)</div></div>' +
+        '<div><h1>✏️ แก้โจทย์ของเกม</h1><div class="su-sub">ข้อนี้มีหลายวัตถุ มีรอก หรือต้องแตกแรง จึงแก้ได้เฉพาะข้อความ คำอธิบายเฉลย เวลา และระดับ (ลูกศรเฉลยคงเดิม)</div></div>' +
       '</header>' +
       '<div class="qf-grid">' +
         '<div class="qf-form">' +

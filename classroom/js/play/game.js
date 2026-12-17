@@ -251,7 +251,7 @@
         '<div id="pgRevBoard"></div>' +
         (mine ? '<ul class="fb-list">' + mine.rows.map(function (row) {
           if (row.header) return '<li style="color:var(--accent);font-weight:800">' + esc(row.header) + '</li>';
-          var fn = (DH.FORCES[row.force] && DH.FORCES[row.force].n) || row.force;
+          var fn = DH.forceName(row.force, v.q);
           var ok = row.status === "ok";
           return '<li style="color:' + (ok ? "#4ade80" : "#f87171") + '">' + (ok ? "✓" : "✗") + ' ' + esc(fn) + ' — ' + esc(row.msg) + '</li>';
         }).join("") + '</ul>' : '') +

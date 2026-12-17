@@ -111,8 +111,9 @@
 
   // What the question form can write: one object, the simple scenes, the usual forces.
   function canEdit(q) {
-    return SCENES.indexOf(q.k) >= 0 && (q.type === "A" || q.type === "B") && !q.btComp &&
-      (q.bt || []).every(function (f) { return FORCES.indexOf(f) >= 0; });
+    // a pulley, a second object beside it, or two ropes on the ground are drawn by the game but not by the form
+    return SCENES.indexOf(q.k) >= 0 && (q.type === "A" || q.type === "B") && !q.btComp && !q.pl && !q.nb &&
+      !(q.two && q.k !== "r") && (q.bt || []).every(function (f) { return FORCES.indexOf(f) >= 0; });
   }
 
   // Basic checks before saving / after importing (the server checks again).

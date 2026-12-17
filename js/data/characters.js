@@ -13,6 +13,12 @@ window.DH.FORCES = {
   F: { n: "แรงดึง/ผลัก F", short: "F", c: "#ef4444" }
 };
 
+// A force's full name for result lists. With two ropes (q.two) the first rope's T is "T₁", as on the board's button.
+window.DH.forceName = function (key, q) {
+  if (key === "T" && q && q.two) return "แรงตึงเชือก 1 (T₁)";
+  return (window.DH.FORCES[key] && window.DH.FORCES[key].n) || key;
+};
+
 window.DH.JOBS = {
   warrior: { id: "warrior", name: "นักรบ",  icon: "⚔️", passive: "ตอบถูก 3 ข้อติดกัน → ดาเมจ +15%", startCard: "double" },
   archer:  { id: "archer",  name: "นักธนู", icon: "🏹", passive: "โบนัสความเร็วสูงสุด ×1.6 (คนอื่น ×1.5)", startCard: "freeze" },

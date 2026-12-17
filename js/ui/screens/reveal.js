@@ -54,7 +54,7 @@
           '<div id="soloRevBoard" style="margin-top:10px"></div>' +
           '<ul class="fb-list">' + r.rows.map(function (row) {
             if (row.header) return '<li style="color:var(--accent);font-weight:800">' + DH.esc(row.header) + '</li>';
-            var fn = (DH.FORCES[row.force] && DH.FORCES[row.force].n) || row.force;
+            var fn = DH.forceName(row.force, r.q);
             var ico = row.status === "ok" ? "✓" : "✗";
             var col = row.status === "ok" ? "#4ade80" : "#f87171";
             return '<li style="color:' + col + '">' + ico + ' ' + DH.esc(fn) + ' — ' + DH.esc(row.msg) + '</li>';

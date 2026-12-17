@@ -696,6 +696,10 @@ async function packsTest() {
   ok(e2.t === "แก้ข้อหลายวัตถุ" && e2.tm === 40 && JSON.stringify(e2.ex) === JSON.stringify(multiQ.ex) && e2.k === multiQ.k,
     "a multi-object question only takes new text and time: its key never changes");
   ok(flatQ.tm !== 120 && flatQ.t !== e1.t, "the game's own bank is never changed by a teacher's edit");
+  const pulQ = DH.QUESTIONS.find((x) => x.id === "s2_pulley_crate_rest");
+  const e3 = cleanEdits({ s2_pulley_crate_rest: { full: 1, k: "flat", t: "แก้รอก", bt: ["W", "N"], ex: [["W", 270], ["N", 90]] } }).s2_pulley_crate_rest;
+  ok(e3.t === "แก้รอก" && e3.pl && e3.k === pulQ.k && JSON.stringify(e3.ex) === JSON.stringify(pulQ.ex),
+    "a pulley question only takes new text: its scene and key never change");
 
   const h3 = client(); await h3.ready;
   h3.send({ t: "host:create", settings: { cls: "edits", pack: "basics", length: "short", pace: "normal", opts: { cards: false },
@@ -1197,7 +1201,7 @@ function questBalanceTest() {
     return { work: Math.round(100 * wd / wn), fight: Math.round(100 * fd / fn) };
   };
   [["normal", false], ["normal", true], ["untimed", false], ["untimed", true]].forEach(([pace, cards]) => {
-    const s = sim(pace, cards, 4);
+    const s = sim(pace, cards, 20);
     console.log(`    quest sim (${pace}, cards ${cards ? "on" : "off"}, 20 bots): work done ${s.work}%, fights won ${s.fight}%`);
     ok(s.work >= 85, `a typical class finishes its work scenes (${s.work}%, ${pace}, cards ${cards})`);
     ok(s.fight >= 60 && s.fight <= 90, `a typical class wins most quest fights, not all (${s.fight}%, ${pace}, cards ${cards})`);

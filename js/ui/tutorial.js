@@ -147,7 +147,7 @@
     t.tries = (t.tries || 0) + 1;
     var rows = '<ul class="fb-list">' + res.rows.map(function (row) {
       if (row.header) return "";
-      var fn = (DH.FORCES[row.force] && DH.FORCES[row.force].n) || row.force;
+      var fn = DH.forceName(row.force, t.q);
       var ok = row.status === "ok";
       return '<li style="color:' + (ok ? "#4ade80" : "#f87171") + '">' + (ok ? "✓ " : "✗ ") + DH.esc(fn) + " — " + DH.esc(row.msg) + "</li>";
     }).join("") + "</ul>";

@@ -236,7 +236,7 @@
           '<ul class="fb-list">' + r.rows.map(function (row) {
             if (row.header) return '<li>' + esc(row.header) + '</li>';
             var ok = row.status === "ok";
-            return '<li style="color:' + (ok ? "#4ade80" : "#f87171") + '">' + (ok ? "✓" : "✗") + ' ' + esc((DH.FORCES[row.force] || {}).n || row.force) + ' — ' + esc(row.msg) + '</li>';
+            return '<li style="color:' + (ok ? "#4ade80" : "#f87171") + '">' + (ok ? "✓" : "✗") + ' ' + esc(DH.forceName(row.force, g)) + ' — ' + esc(row.msg) + '</li>';
           }).join("") + '</ul></div>';
       };
     }
