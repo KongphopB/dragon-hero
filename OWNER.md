@@ -50,16 +50,16 @@
 
 คำสั่งมาตรฐานสำหรับ Antigravity (เปลี่ยนเลขงาน):
 ```
-Continue on branch wip/guild-update. Do T<เลข> at the end of handoff/TASKS.md. Verify = npm test once + python tools/stamp.py, no browser. Commit, then stop at the STOP line. Never push.
+Continue on branch main. Do T<เลข> at the end of handoff/TASKS.md. Verify = npm test once + python tools/stamp.py, no browser. Commit, then stop at the STOP line. Never push.
 ```
 
 ## 6. ขึ้นเว็บจริง (push)
-Render จะอัปเดตเว็บเองเมื่อ push ไปที่ branch `wip/guild-update` (ใช้เวลา 1–3 นาที)
+Render จะอัปเดตเว็บเองเมื่อ push ไปที่ branch `main` (ใช้เวลา 1–3 นาที)
 1. กด `check.bat` ให้ผ่านก่อน
 2. `git add <ไฟล์ที่แก้>` แล้ว `git commit -m "แก้อะไร"`
-3. `git push origin wip/guild-update`
+3. `git push origin main`
 
-**ห้าม push ไปที่ `main`** (`main` เป็นเวอร์ชันเว็บ GitHub Pages เดิม)
+ตั้งแต่ 2026-12-17 ใช้ `main` อย่างเดียว (branch `wip/guild-update` เลิกใช้แล้ว)
 
 ## 7. วันโชว์จริง / วันใช้ในห้องเรียน: checklist
 **ก่อนวันจริง (1–2 วัน)**

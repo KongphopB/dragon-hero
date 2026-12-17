@@ -18,8 +18,8 @@ Never edit a file Antigravity is working on (`git status` shows it modified and 
 Then read only what the request needs: `ARCHITECTURE.md` "Where do I edit…?" maps every feature to its file.
 
 ## Hard rules
-- **Ask before** starting new work, before every commit and before every push. Never push `main`.
-  Work branch: `wip/guild-update` (Render deploys it: https://dragon-hero.onrender.com).
+- **Ask before** starting new work, before every commit and before every push.
+  Branch: `main` (since 2026-12-17; Render deploys it: https://dragon-hero.onrender.com). `wip/guild-update` is retired.
 - Commit message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Never open generated files: `js/data/avatar-sprites.js`, `js/data/prop-sprites.js`, `js/data/monster-parts.js`,
   anything under `assets/`.

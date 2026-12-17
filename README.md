@@ -11,4 +11,4 @@ Kahoot-like classroom mode (`server/` + `classroom/`, live at https://dragon-her
 | Antigravity / Gemini (design work) | [`AGENTS.md`](AGENTS.md), then [`handoff/TASKS.md`](handoff/TASKS.md) |
 | Anyone looking for a file | [`ARCHITECTURE.md`](ARCHITECTURE.md) → "Where do I edit…?" |
 
-Work branch: `wip/guild-update` (Render deploys it). `main` is the old GitHub Pages version: don't push there.
+Branch: `main` (Render deploys it). The old `wip/guild-update` branch is retired.

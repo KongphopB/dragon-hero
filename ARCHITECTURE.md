@@ -74,7 +74,7 @@
 
 ### Put the classroom online (Render free)
 - Service type: **Web Service**
-- Branch: `wip/guild-update`
+- Branch: `main` (Render deploys it)
 - Build command: *(none — leave blank)*
 - Start command: `npm start` (`PORT` comes from the environment; the client automatically uses `wss://` on HTTPS and the page's own address in the QR code)
 - Health check path: `/healthz` (`GET /healthz` returns `200 ok`)
@@ -194,7 +194,7 @@ dragon hero/
 
 ## Project Rules
 1. **Keep `file://` compatibility:** no `import`/`export` or `fetch()` for local files in the single-player game.
-2. **Hosting:** the single-player game is a static site published with GitHub Pages from `main` (repo root). Every push to `main` updates the live link, so keep `main` playable.
+2. **Hosting:** Render deploys `main` (classroom + single-player at https://dragon-hero.onrender.com). Every push to `main` restarts the live server and drops open rooms, so keep `main` playable and don't push right before a class.
 3. **Cache-busting:** every `css/` and `js/` link in `index.html` / `preview.html` ends in `?v=<content hash>`. Run `python tools/stamp.py` before every push (`--check` only reports). Never edit the stamps by hand.
 4. **Backgrounds & monster sprites are WebP** (quality 95) to keep the page light on phones. Convert new art to WebP before adding it.
 5. **Monster animation rigs:** each monster is a body sprite plus part sprites (`assets/monsters/parts/`) and an optional attack frame sequence (`atkSeq`), all listed in `js/data/monster-rigs.js`. Idle motion lives in `css/anim-monsters.css` (`.rig-<id>`). `js/main.js` preloads every file in the rigs, so new parts/frames only need adding to the rig list. Check them in `preview.html`.

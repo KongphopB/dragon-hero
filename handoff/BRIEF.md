@@ -2,8 +2,7 @@
 
 ## READ FIRST — where the game is now (lead, 2026-12-03)
 Sections below "The game" are history from 2026-11-28; this block wins where they disagree.
-- **Branch:** all new work is on `wip/guild-update`. `main` is the old version the live site shows; never commit or
-  push to it. Check with `git branch --show-current` before you start.
+- **Branch:** all work is on `main` (since 2026-12-17; `wip/guild-update` is retired). Commit locally, never push. Check with `git branch --show-current` before you start.
 - **Story now:** the guild-adventurer story in `docs/story/guild-story-draft.md` (no fixed hero; each student creates
   their own). Old "Orb of Balance / Sage Newt / Hooky" story below is retired.
 - **Single-player flow now:** opening film → character creator → town square → guild → **zone quest board**
