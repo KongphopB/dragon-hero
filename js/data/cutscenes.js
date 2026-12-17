@@ -141,7 +141,54 @@ window.DH = window.DH || {};
       mons: [[78, 0.95]], props: [["cage", 54, 38]], ropes: [[0, [47, 67], "chain"], [0, [61, 67], "chain"]],
       intro: [["brun", "นั่นไง! ลูกน้องออร์คหอบกรงไข่มังกรวิ่งลงไปทางบ่อลาวา!"], ["brun", "หยุดมันก่อนแม่มังกรจะคลั่งไปมากกว่านี้!"]],
       introAct: "bounce", act: "chase_egg",
-      thanks: "หยุดมันได้แล้ว… แต่กรงไข่ไปค้างอยู่เหนือบ่อลาวา", sorry: "มันโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้วหนีไป" }
+      thanks: "หยุดมันได้แล้ว… แต่กรงไข่ไปค้างอยู่เหนือบ่อลาวา", sorry: "มันโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้วหนีไป" },
+    // New quests (2026-12-17, docs/story/new-quests-draft.md): staged with existing sets and props for now (T73 adds art).
+    z1_crate_row: { scene: "farm", sets: ["goo_pond"], meet: "uncle_goat", props: [["veg_crate", 46, 12], ["veg_crate", 56, 12]],
+      intro: [["uncle_goat", "ฝูงสไลม์ไหลมาทางนี้แล้ว!"], ["uncle_goat", "ลังผักสองใบนี้ต้องเข้าโรงเก็บก่อนโดนเมือก"], ["uncle_goat", "ข้าดันลังหลัง ลังหลังจะดันลังหน้าไปเอง ช่วยดูทีว่าแต่ละลังโดนแรงอะไร"]],
+      introAct: "cart_spin", act: "push_pair",
+      thanks: "เข้าโรงเก็บครบสองลัง! ปิดประตูทันพอดี", sorry: "ช้าไปนิด ผักกาดใบนอกโดนเมือกไปบ้าง ไม่เป็นไรหรอก" },
+    z1_slime_swing: { scene: "guild_front", sets: ["wood_beam"], meet: "mew",
+      props: [["slime_awake", 59, 36]], ropes: [[0, [59, 69], "rope"]],
+      intro: [["mew", "ดูนั่นสิจ๊ะ ลูกสไลม์ขึ้นไปเกาะชิงช้าหน้ากิลด์"], ["mew", "มันแกว่งไปมาไม่ยอมลงเลย"], ["mew", "ช่วยดูหน่อยว่าตอนแกว่งมันโดนแรงอะไรบ้าง ป้าจะได้จับถูกจังหวะ"]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "จับได้แล้วจ้ะ! เดี๋ยวป้าพามันกลับทุ่งเอง", sorry: "มันกระโดดหนีไปเองซะแล้ว ฮ่า ๆ ไม่เป็นไรจ้ะ" },
+    z2_pulley_lift: { scene: "forest", sets: ["tree_lift"], meet: "squirrel_chief",
+      props: [["veg_crate", 58, 36]], ropes: [[0, [58, 66], "rope"]],
+      intro: [["squirrel_chief", "ลิฟต์ใหม่ของเราใช้รอกแล้วนะ!"], ["squirrel_chief", "ลังผลไม้ข้างหนึ่ง กระสอบทรายถ่วงอีกข้าง เชือกเส้นเดียวกัน"], ["squirrel_chief", "ช่วยดูทีว่าลังโดนแรงอะไร เราจะได้ใส่กระสอบให้พอดี"]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "ลิฟต์รอกใช้ได้ดีมาก! ขอบคุณนะนักผจญภัย", sorry: "ยังกระตุกนิดหน่อย เดี๋ยวพวกเราปรับกระสอบกันเอง" },
+    z2_vine_sack: { scene: "forest", sets: ["branch"], meet: "cheche",
+      props: [["sack", 68, 42]], ropes: [[0, [68, 67], "vine"]],
+      intro: [["cheche", "เจ้าก๊อบลินผูกกระสอบของข้ากับเถาวัลย์ แล้วเหวี่ยงมันไปมาเหนือลำธาร!"], ["cheche", "อ่านแรงให้ดีแล้วคว้ามันกลับมาที"]],
+      introAct: "sway", act: "cut_and_push",
+      thanks: "กระสอบของข้ากลับมาแล้ว! ของครบทุกชิ้น", sorry: "ได้คืนมาแต่ของบางชิ้นหล่นน้ำไป… ช่างเถอะ" },
+    z3_cliff_pulley: { scene: "mountain", sets: ["rock_ledge"], meet: "cheche", props: [["sled", 40, 12]],
+      intro: [["cheche", "หมู่บ้านในหุบข้างล่างขาดเสบียง"], ["cheche", "ข้าผูกลังเข้ากับเลื่อน แล้วพาดเชือกผ่านรอกที่ขอบผา"], ["cheche", "เลื่อนอยู่บนหิมะ ลังห้อยอยู่ในหุบ ช่วยดูแรงให้ทีก่อนหย่อน"]],
+      introAct: "rope_hero", act: "pull_sled",
+      thanks: "ลังเสบียงถึงหมู่บ้านครบ! ค่าจ้างเต็มจำนวน", sorry: "ถึงหุบแล้ว แต่ลังใบหนึ่งบุบนิดหน่อย" },
+    z3_sled_train: { scene: "mountain", sets: ["ice_lake"], meet: "brun", props: [["sled", 34, 12], ["shield_sled", 20, 12]],
+      intro: [["brun", "ปาร์ตี้ดาบเงินบาดเจ็บเดินไม่ไหว"], ["brun", "ผูกเลื่อนสองคันต่อกันแล้วลากพวกเขาลงเขา"], ["brun", "เลื่อนหน้ากับเลื่อนหลังโดนแรงไม่เหมือนกัน ดูให้ดี"]],
+      introAct: "rope_hero", act: "pull_sled",
+      thanks: "ถึงที่พักแล้ว ทำได้ดีมาก นักผจญภัย", sorry: "ช้าไปหน่อย แต่ทุกคนยังปลอดภัย นั่นสำคัญที่สุด" },
+    z4_lift_cage: { scene: "fortress", sets: ["fort_hall"], meet: "brun",
+      props: [["cage", 58, 36]], ropes: [[0, [58, 69], "chain"]],
+      intro: [["brun", "ลิฟต์กรงเหล็กนั่นพาเสบียงขึ้นไปในป้อม"], ["brun", "ซ่อนตัวข้างถังเสบียงแล้วขึ้นไปกับมัน"], ["brun", "ระวังด้วย โซ่ของออร์คไม่ค่อยแข็งแรงนัก"]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "เข้ามาในป้อมได้เงียบ ๆ ดีมาก", sorry: "ทหารยามได้ยินเสียง รีบหลบก่อน!" },
+    z4_prison_gate: { scene: "fortress", sets: ["fort_hall"], meet: "cheche",
+      props: [["cage_wood", 58, 36]], ropes: [[0, [51, 69], "chain"], [0, [65, 69], "chain"]],
+      intro: [["cheche", "จิ้งจอกแฝดของปาร์ตี้หางไฟถูกขังอยู่หลังประตูนี้"], ["cheche", "ประตูห้อยด้วยโซ่ ข้ารู้ว่าโซ่เส้นไหนเปิดมัน"], ["cheche", "อ่านแรงก่อน ถ้าตัดผิดเส้นประตูจะติดกรอบ"]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "เปิดได้แล้ว! จิ้งจอกแฝดออกมาครบทั้งคู่", sorry: "เปิดได้ แต่เสียงดังจนต้องวิ่งหนีกัน" },
+    z5_egg_basket: { scene: "volcano", sets: ["lava_pit"], meet: "brun",
+      props: [["dragon_egg", 58, 38]], ropes: [[0, [62, 69], "rope"]],
+      intro: [["brun", "ไข่มังกรใบนั้นห้อยอยู่ในตะกร้าเหนือบ่อลาวา"], ["brun", "อ่านแรงให้ขาดก่อนตัดเชือก พลาดนิดเดียวไข่ตกลาวา"]],
+      introAct: "sway", act: "lower_crate",
+      thanks: "ได้ไข่มาแล้ว… ยังอุ่นอยู่เลย", sorry: "หวุดหวิดจริง ๆ แต่ไข่ยังปลอดภัย" },
+    z5_bank_cart: { scene: "volcano", sets: [], meet: "silver_rhino", props: [["mine_cart", 40, 12]],
+      intro: [["silver_rhino", "ขึ้นเกวียนเร็ว! แม่มังกรใกล้มาแล้ว"], ["silver_rhino", "ทางลงมีแต่โค้งเอียงริมหน้าผา"], ["silver_rhino", "ข้าบังคับเอง เจ้าคอยอ่านแรงบอกข้า"]],
+      introAct: "rope_hero", act: "pull_sled",
+      thanks: "พ้นโค้งสุดท้ายแล้ว! ไข่ปลอดภัย", sorry: "ล้อหลุดไปล้อหนึ่ง… เดินกันต่ออีกหน่อยนะ" },
   };
 
   function pushSets(steps, sets) {
@@ -352,6 +399,16 @@ window.DH = window.DH || {};
       } else {
         steps.push({ par: [{ anim: "hero", name: "pull", ms: 1050 }, { anim: "p0", name: "shiver", ms: 1050 }] },
           { unrope: "r_sled" });
+      }
+    } else if (act === "push_pair") {
+      steps.push({ walk: "hero", to: 36, ms: 1100, thenFace: "r" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 62, ms: 1600, drag: "hero", pose: "lean" },
+          { move: "p1", to: 72, ms: 1600 }
+        ] }, { fx: "sparkle", x: 68, y: 30 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1000 }, { anim: "p0", name: "shiver", ms: 1000 }, { anim: "p1", name: "shiver", ms: 1000 }] });
       }
     } else if (act === "chain_hoard") {
       steps.push({ walk: "hero", to: 62, ms: 1100, thenFace: "l" },

@@ -218,7 +218,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     // Owner 2026-11-30: monster-picture questions are parked (DH.QUESTIONS_PARKED); count both lists.
     const BANK = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []);
     const s1 = BANK.filter((q) => q.stage === 1);
-    ok(BANK.length === 67 && s1.length === 16, "bank has 67 questions (36 original + 4 stage 1 + 22 + 5 zone quests, lead 2026-11-30), parked ones included");
+    ok(BANK.length === 97 && s1.length === 22, "bank has 97 questions (67 + 30 for the 10 new quests, lead 2026-12-17), parked ones included");
     ok(DH.QUESTIONS.every((q) => !/^mon_/.test(q.ob || "")), "no question in play draws a monster picture as the FBD object");
     ok(origS1.concat(newS1).every((id) => s1.some((q) => q.id === id)), "all 8 original + 4 new stage 1 IDs present");
     ok(s1.every((q) => !("move" in q) && M.VALID.indexOf(M.deriveMove(q)) >= 0 && [1, 2, 3].indexOf(q.tier) >= 0), "every stage 1 question drops move, derives valid scene, and keeps tier");
@@ -246,7 +246,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
     "js/stage/engine.js", "js/stage/fx.js", "js/stage/kit.js", "js/stage/templates/move.js"], (DH) => {
     ok(DH.StageTemplates && DH.StageTemplates.move && typeof DH.StageTemplates.move.build === "function", "move template exists");
     const s1 = DH.QUESTIONS.concat(DH.QUESTIONS_PARKED || []).filter((q) => q.stage === 1);
-    ok(s1.length === 16, "16 stage-1 questions tested");
+    ok(s1.length === 22, "22 stage-1 questions tested");
     const mockCtx = {
       fillStyle: "", strokeStyle: "", globalAlpha: 1, font: "", textAlign: "left",
       fillRect() {}, clearRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, scale() {},
@@ -801,10 +801,10 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
   ], (DH) => {
     const G = DH.Game, Z = DH.ZONES;
     const ids = new Set(DH.QUESTIONS.map((q) => q.id));
-    ok(DH.STAGES.every((st) => Z[st.monsterId] && Z[st.monsterId].quests.length === 3 && Z[st.monsterId].pick === 2),
-      "every zone has 3 quests and the player picks 2");
-    ok(Object.keys(Z).every((k) => Z[k].quests.filter((q) => q.type === "work").length === 2 && Z[k].quests.filter((q) => q.type === "hunt").length === 1),
-      "every zone has 2 work quests (no monster) and 1 hunt quest");
+    ok(DH.STAGES.every((st) => Z[st.monsterId] && Z[st.monsterId].quests.length === 5 && Z[st.monsterId].pick === 2),
+      "every zone has 5 quests and the player picks 2");
+    ok(Object.keys(Z).every((k) => Z[k].quests.filter((q) => q.type === "work").length === 4 && Z[k].quests.filter((q) => q.type === "hunt").length === 1),
+      "every zone has 4 work quests (no monster) and 1 hunt quest");
     ok(Object.keys(Z).every((k) => Z[k].quests.every((q) => q.pool.length >= q.n && q.pool.every((id) => ids.has(id))) && Z[k].boss.pool.every((id) => ids.has(id))),
       "every quest and boss pool lists real questions in play, enough for its question count");
     ok(Object.keys(Z).every((k) => Z[k].quests.every((q) => q.type !== "work" || (q.ob && q.reward && q.open && q.win && q.fail))),
@@ -1148,8 +1148,8 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
         if (e3) errs.push(e3);
       });
     });
-    ok(questCount === 15 && errs.length === 0,
-      "T47: all 15 quest intro/win/fail films have bg, vo, valid set keys, and valid rope/drag refs" + (errs.length ? " (" + errs.join("; ") + ")" : ""));
+    ok(questCount === 25 && errs.length === 0,
+      "T47: all 25 quest intro/win/fail films have bg, vo, valid set keys, and valid rope/drag refs" + (errs.length ? " (" + errs.join("; ") + ")" : ""));
 
     const bossErrs = [];
     ["slime", "goblin", "fenrir", "orc", "dragon"].forEach((z) => {
@@ -1636,6 +1636,14 @@ suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/
   const inc = { k: "inc", ia: 30, type: "A", ex: [["W", 270]] };
   [scen, top] = split(svg(inc, true));
   ok(scen.includes(B.turfTop) && !top.includes(B.turfTop) && top.includes("θ = 30°"), "slope: faded slope, its angle written at full strength");
+  // New quests (2026-12-17): ropes on flat ground, a pulley at the rope's end, a second object beside the first
+  const pul = svg(Q.find((q) => q.id === "s3_cliff_sled_rest"), false);
+  ok(/stroke-width="6.5"/.test(pul) && /A22 22 0 0 1 322 157/.test(pul), "flat + rope over a pulley at the cliff edge: the rope and the pulley are drawn");
+  const up = svg(Q.find((q) => q.id === "s2_pulley_crate_rest"), false);
+  ok(/A30 30 0 0 1 240 35/.test(up), "rope straight up over a pulley: the pulley hangs above with the weight on its right");
+  const pair = svg(Q.find((q) => q.id === "s1_crates_b_goo"), false);
+  ok(pair.includes('opacity="0.55"') && />A<\/text>/.test(pair) && />B<\/text>/.test(pair), "blocks in contact: the neighbour is drawn faded and both are labelled A and B");
+  ok(!/A22 22|A30 30/.test(svg(flat, false)) && !/>A<\/text>/.test(svg(flat, false)), "a plain flat question draws no pulley and no neighbour");
   const hang = { k: "hang", rp: [90], type: "A", ex: [["W", 270], ["T", 90]] };
   [scen, top] = split(svg(hang, true));
   ok(scen.includes("#451a03") && scen.includes(B.wallFill) && !top.includes("#451a03"), "hanging: the rope and its wall stay, faded");

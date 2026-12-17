@@ -54,22 +54,31 @@ returns a Promise<boolean>, in a new `classroom/js/ask.js` loaded by the pages t
 - Branch is `main` now (not `wip/guild-update`). Commit locally only if `git status` is clean when you start.
 **STOP** after T72: the lead checks it on the live site.
 
-## T73 [?] (design) Board objects for the new quests — WAIT until the owner OKs `docs/story/new-quests-draft.md` (size M)
-**Why:** the draft adds 2 quests per zone with new kinds of problems (blocks in contact, pulley, pendulum, sled +
-hanging crate, elevator cage, gate on 2 chains, swinging egg basket, cart on a banked road). Each question shows a
-themed object on the FBD board (`q.ob`, drawn from `js/data/prop-sprites.js`).
+## T73 [ ] (design, owner OK'd the story 2026-12-17) Art and films for the 10 new quests (size M)
+**Why:** the lead added 10 new quests (2 per zone, `js/data/zones.js`) with 30 new questions (`js/data/questions.js`,
+the last 30 entries) from `docs/story/new-quests-draft.md`. They work and use existing props for now. Make them look
+like the rest of the game.
 
-**Make these props** with `tools/props/build_props.py` (same pixel style and size rules as the existing props;
-preview with `--preview`; never open `js/data/prop-sprites.js` itself):
-`veg_crate_pair` (2 crates side by side), `slime_swing` (small slime on a rope seat), `fruit_basket`, `sandbag`,
-`goblin_vine`, `supply_crate_hang`, `lift_cage` (iron cage floor + chain top; the hero inside is drawn by the board itself, no prop needed),
-`fort_gate` (barred gate, 2 chain rings on top),
-`egg_basket` (basket with a red dragon egg), `cart_bank` (cart seen from behind, for a tilted road).
+**1. Props** with `tools/props/build_props.py` (same pixel style and size rules as the existing props; preview with
+`--preview`; never open `js/data/prop-sprites.js` itself): `fruit_crate` (crate of fruit for the squirrel pulley),
+`sandbag`, `slime_swing` (small slime on a rope seat), `lift_cage` (iron cage, chain ring on top), `fort_gate` (barred
+prison gate, 2 chain rings on top), `egg_basket` (basket holding a red dragon egg), `cart_back` (cart seen from behind,
+for the tilted road). Then write in `handoff/UPDATES.md` which question ids should switch to which prop; the lead
+changes the questions (don't edit `js/data/questions.js`).
 
-**Rules:** props only; the lead writes the questions, scenes and pulleys on the board (dev work).
-Don't touch `js/data/questions.js` or `js/ui/fbd-board.js`. Check: `npm test` (3 × `all passed`) and
-`python tools/stamp.py`. Write in `handoff/UPDATES.md` which prop names you made, with the preview picture path.
-**STOP** after T73.
+**2. Quest films:** `js/data/cutscenes.js`, the 10 entries under "New quests (2026-12-17)" use existing scenes, sets
+and acts (one new act `push_pair`). Re-stage them like T47: the right set pieces, the object doing what the quest says
+(crates pushed in a row, pulley lift, sack swinging on a vine, sled + crate over the cliff pulley, two sleds tied,
+lift cage, prison gate, egg basket over lava, cart on a banked road).
+
+**3. Quest board:** each zone board now shows 5 quests (3 + 2 cards, `js/ui/screens/zone-board.js`, pick 2). Make
+5 cards read well on a laptop and on a 375 px phone.
+
+**Rules:** don't touch `js/data/questions.js`, `js/data/zones.js` grading or the server.
+The FBD board drawing for the new questions (`pulleySvg`, `neighbourSvg` in `js/ui/fbd-board.js`) is lead work.
+Check: `npm test` (3 × `all passed`) and `python tools/stamp.py`. Write in `handoff/UPDATES.md` what changed.
+Branch is `main`. Commit locally only if `git status` is clean when you start.
+**STOP** after T73: the owner plays the new quests.
 
 ## T71 [x] (design, owner asked 2026-12-14) Look of the 3 new pages: solo mode picker, practice mode, question library (size M)
 **Why:** the lead built three new pages (commits 47ca63a, e0c909d, 22c8b77). They work and are on the live site,

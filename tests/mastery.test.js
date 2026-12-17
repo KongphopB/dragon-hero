@@ -106,7 +106,9 @@ ok(roll.length === 4 && roll[0].rolling === 0 && Math.abs(roll[2].rolling - 0.53
 
 // 10. Adaptive transfer preference (single-player / self-paced)
 console.log("Adaptive transfer");
-const s2Pool = DH.QUESTIONS.filter((q) => q.stage === 2); // mix of rope, flat, incline
+// the 10 original stage-2 questions (a mix of rope, flat, incline), so the check measures the picker, not the bank size
+const NEW_S2 = ["s2_pulley_crate_rest", "s2_pulley_crate_up", "s2_pulley_crate_floor", "s2_vine_sack_low", "s2_vine_sack_45", "s2_vine_sack_pushed"];
+const s2Pool = DH.QUESTIONS.filter((q) => q.stage === 2 && NEW_S2.indexOf(q.id) < 0);
 const usedIds = ["s2_inc_30_smooth_rope"];
 const logMiss = [{ n: 1, qid: "s2_inc_30_smooth_rope", topic: "incline", codes: ["N_VERTICAL"], acc: 0.33, ok: false }];
 let transferHits = 0, repeated = 0;

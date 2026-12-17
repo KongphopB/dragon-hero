@@ -457,11 +457,13 @@
   function ropesSvg(q, tm) {
     var s = "", look = ROPE_LOOK[q.rs] || ROPE_LOOK.rope;
     (q.rp || []).forEach(function (a, k) {
-      var e = pt(a, 120), m = pt(a, 140);
+      var pul = q.pl && k === 0 && (a === 0 || a === 90);
+      var e = pul ? (a === 0 ? [300, 135] : [180, 35]) : pt(a, 120), m = pt(a, 140);
       s += '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[0] + '" stroke-width="6.5" stroke-linecap="round"/>' +
         '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[1] + '" stroke-width="3.6" stroke-linecap="round"/>' +
         '<line x1="180" y1="135" x2="' + e[0] + '" y2="' + e[1] + '" stroke="' + look[2] + '" stroke-width="2" stroke-dasharray="' + look[3] + '"/>';
-      s += q.dot
+      s += pul ? pulleySvg(a, look)
+        : q.dot
         ? '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="7" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>'
         : '<g transform="translate(' + e[0] + ' ' + e[1] + ') rotate(' + (-a) + ')">' +
             '<rect x="0" y="-44" width="54" height="88" fill="' + tm.wallFill + '"/>' +
@@ -473,6 +475,39 @@
       if (q.two) s += '<text x="' + m[0] + '" y="' + (m[1] + 4) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">เชือก ' + (k + 1) + '</text>';
     });
     return s;
+  }
+
+  // q.pl: the first rope runs over a pulley and its other end holds a hanging weight.
+  // Rope straight up (90°): the pulley hangs above, the weight on its right. Rope to the right (0°): the pulley sits
+  // on the cliff edge at x = 300 (the flat ground ends there) and the weight hangs below it.
+  function pulleySvg(a, look) {
+    var c = a === 0 ? [300, 157] : [210, 35], R = a === 0 ? 22 : 30;
+    var arc = a === 0 ? "M300 135 A22 22 0 0 1 322 157" : "M180 35 A30 30 0 0 1 240 35";
+    var hx = c[0] + R, hy0 = c[1], hy1 = a === 0 ? 200 : 74;
+    var rope = function (d) {
+      return '<path d="' + d + '" fill="none" stroke="' + look[0] + '" stroke-width="6.5" stroke-linecap="round"/>' +
+        '<path d="' + d + '" fill="none" stroke="' + look[1] + '" stroke-width="3.6" stroke-linecap="round"/>';
+    };
+    return (a === 0 ? '<line x1="' + c[0] + '" y1="' + c[1] + '" x2="300" y2="176" stroke="#94a3b8" stroke-width="5"/>'
+      : '<line x1="' + c[0] + '" y1="' + c[1] + '" x2="' + c[0] + '" y2="0" stroke="#94a3b8" stroke-width="5"/>') +
+      '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + R + '" fill="#475569" stroke="#0f172a" stroke-width="2.5"/>' +
+      '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="' + (R - 7) + '" fill="none" stroke="#94a3b8" stroke-width="2"/>' +
+      '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="4" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.5"/>' +
+      rope(arc) + rope("M" + hx + " " + hy0 + "V" + hy1) +
+      '<rect x="' + (hx - 15) + '" y="' + hy1 + '" width="30" height="30" rx="4" fill="#854d27" stroke="#f8fafc" stroke-width="2"/>' +
+      '<line x1="' + (hx - 9) + '" y1="' + (hy1 + 15) + '" x2="' + (hx + 9) + '" y2="' + (hy1 + 15) + '" stroke="#5c3317" stroke-width="2"/>';
+  }
+
+  // q.nb = [side, label]: a second object touching the first on the flat ground ("L" or "R" of it), drawn faded;
+  // q.me = the main object's own label. Used for blocks pushed in contact and sleds tied one behind the other.
+  function neighbourSvg(q, isKey) {
+    if (!q.nb) return "";
+    var left = q.nb[0] === "L", x = left ? 60 : 220;
+    var tag = function (tx, t) {
+      return t ? '<text x="' + tx + '" y="88" text-anchor="middle" font-size="16" font-weight="800" fill="#fde68a" style="paint-order:stroke;stroke:#0f172a;stroke-width:4px">' + global.DH.esc(t) + '</text>' : "";
+    };
+    return '<g opacity="0.55">' + (propObjSvg(q, 175, false, x + 40) || boxObjSvg(x, 95, 80, 80, false)) + '</g>' +
+      tag(x + 40, q.nb[1]) + tag(180, q.me);
   }
 
   // Free body: the ropes are faded; with two ropes their names are drawn again at full strength, so T1 and T2 stay easy to read.
@@ -668,7 +703,8 @@
         '<text x="315" y="253" text-anchor="middle" font-size="12" font-weight="800" fill="#7dd3fc">θ = ' + ia + '°</text>' +
         appliedArrows(q) + angleMarksSvg(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else if (q.k === "flat") {
-      bgSvg = fade(renderSurfaceSvg(-20, 175, 400, 100, tm, iceMode, [132, 228])) +
+      bgSvg = fade(renderSurfaceSvg(-20, 175, q.pl && (q.rp || [])[0] === 0 ? 320 : 400, 100, tm, iceMode, [132, 228]) + ropesSvg(q, tm)) +
+        neighbourSvg(q, isKey) +
         (propObjSvg(q, 175, isKey, null, opts.heroSrc) || boxObjSvg(140, 95, 80, 80, isKey)) +
         appliedArrows(q) + angleMarksSvg(q) + '<circle cx="180" cy="135" r="4" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>';
     } else {
