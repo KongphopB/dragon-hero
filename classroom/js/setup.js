@@ -316,7 +316,10 @@
     }
     if (el.hasAttribute("data-qclose")) return closeSheet();
     if (el.id === "suReset") {
-      if (confirm("เริ่มนับวันของห้อง " + st.cls.trim() + " ใหม่ตั้งแต่วันที่ 1? (เครื่องหมาย ✓ เควสที่เล่นแล้วจะหายด้วย)")) { DH.ClassProgress.reset(st.cls); render(); }
+      var cls = st.cls;
+      DH.Ask("เริ่มนับวันของห้อง " + cls.trim() + " ใหม่ตั้งแต่วันที่ 1? (เครื่องหมาย ✓ เควสที่เล่นแล้วจะหายด้วย)", "เริ่มใหม่").then(function (ok) {
+        if (ok) { DH.ClassProgress.reset(cls); render(); }
+      });
       return;
     }
     if (el.dataset.peek) { e.stopPropagation(); openPeek(el.dataset.peek); return; }

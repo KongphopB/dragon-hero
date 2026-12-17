@@ -393,10 +393,18 @@
     if (t.closest("[data-closebig]") || t.id === "lbBig") { $("lbBig").hidden = true; return; }
     if (t.closest("[data-kick]")) {
       var kb = t.closest("[data-kick]");
-      if (kb.dataset.name && !confirm("เชิญ " + kb.dataset.name + " ออกจากห้อง?")) return;
-      net.send({ t: "host:kick", id: kb.dataset.kick });
-      pop.hidden = true; held = null;
-      if (kb.dataset.name) setTimeout(function () { if ($("lbPanel") && !$("lbPanel").hidden) $("lbPanel").innerHTML = rosterHtml(); }, 400);
+      var kid = kb.dataset.kick, kname = kb.dataset.name;
+      if (!kname) {
+        net.send({ t: "host:kick", id: kid });
+        pop.hidden = true; held = null;
+        return;
+      }
+      DH.Ask("เชิญ " + kname + " ออกจากห้อง?", "เชิญออก").then(function (ok) {
+        if (!ok) return;
+        net.send({ t: "host:kick", id: kid });
+        pop.hidden = true; held = null;
+        setTimeout(function () { if ($("lbPanel") && !$("lbPanel").hidden) $("lbPanel").innerHTML = rosterHtml(); }, 400);
+      });
       return;
     }
     if (t.closest("#lbStart")) { net.send({ t: "host:start" }); return; }
@@ -406,7 +414,9 @@
     if (t.closest("[data-bots]")) { net.send({ t: "host:bots", n: 5 }); $("lbPanel").hidden = true; return; }
     if (t.closest("[data-botfast]")) { net.send({ t: "host:botspeed", speed: 0.12 }); $("lbPanel").hidden = true; toastMsg("บอทจะตอบภายในไม่กี่วินาที"); return; }
     if (t.closest("[data-closeroom]")) {
-      if (confirm("ปิดห้อง " + prettyCode(room.code) + "? นักเรียนทุกคนจะออกจากห้อง")) net.send({ t: "host:close" });
+      DH.Ask("ปิดห้อง " + prettyCode(room.code) + "? นักเรียนทุกคนจะออกจากห้อง", "ปิดห้อง").then(function (ok) {
+        if (ok) net.send({ t: "host:close" });
+      });
       return;
     }
     if (kidEl) {

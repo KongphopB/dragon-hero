@@ -14,6 +14,36 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T72 — Game-style "are you sure?" confirm boxes (DH.Ask) — DONE — 2026-12-17
+- Changed: `classroom/js/ask.js`, `classroom/css/classroom.css`, `classroom/host.html`, `classroom/js/host/{game,selfpaced,summary}.js`, `classroom/js/{lobby,setup}.js`, `tests/lab.test.js`, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (added `Teacher confirm box (T72)` suite in `tests/lab.test.js`); `python tools/stamp.py` → `stamped classroom/js/ask.js?v=019423fc` (+ `classroom.css` & updated teacher scripts)
+- Checked: n/a browser (AGENTS.md rule); verified `node --check` on all 6 JS files and checked `confirm(` returns 0 hits across `host/game.js`, `host/selfpaced.js`, `host/summary.js`, `lobby.js`, `setup.js`, `ask.js`.
+- Decisions: `DH.Ask(message, okWord, opts)` appends a `z-index: 800` dimmed RPG dialog (`opacity`-only fade, no transform on `#hgWorld`/`.scene-stage`), handles `Esc`/dim click/Cancel button → `false`, `Enter`/red-orange action button (`เชิญออก`/`จบเกม`/`ปิดห้อง`/`เริ่มใหม่`) → `true`, and stops click/key propagation so lobby/people panels stay undisturbed underneath.
+- Questions for lead: none (`editor.js`/`qform.js` browser confirms on `editor.html` were outside T72's host list and left untouched).
+- Commit: local commit on `main` (staged only T72 files + `handoff/{TASKS,UPDATES}.md`).
+
+---
+
+### T71 — Look of solo mode picker, practice mode, and question library — DONE — 2026-12-14
+- Changed: `js/ui/practice.js`, `css/systems.css`, `classroom/js/editor/editor.js`, `classroom/css/editor.css`, stamped HTMLs (`index.html`, `classroom/editor.html`, etc.), `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3; `python tools/stamp.py` → ok (`classroom/css/editor.css`, `classroom/js/editor/editor.js`, `css/systems.css`, `js/ui/practice.js`)
+- Checked: n/a browser (AGENTS.md rule); verified `node --check` and preserved every ID/`data-*` hook (`prStory`, `prPractice`, `prGo`, `data-count`, `prSubmit`, `prStop`, `prModes`, `prAgain`, `prBoard`, `prResult`, `data-tab`, `data-peek`, `data-edq`, `data-reset`, `data-delq`, `libList`, `fText`, `ltSave`).
+- Decisions: Added a `bg_plaza.webp` banner (`.pr-hero`), `.hud-strip` header, and 3D RPG gold/sky cards (`.pr-pick`, max-width 820px, 1-col at <=640px) with the green saved-run pill preserved; polished practice HUD/count grid/calm fade result/summary topic bars (no `transform` on `#prBoard` or hints before submit); upgraded library tabs, 40px dark filter bar, level/badge pills, open-row highlight, `.lib-peek` board+explanation framing, and light-edit form cards.
+- Questions for lead: none (stopping at **STOP** for owner playtest).
+- Commit: not committed (`git status` dirty with uncommitted files from earlier tasks).
+
+---
+
+### T70 — System architecture diagram, updated to today — DONE — 2026-12-10
+- Changed: `docs/architecture/system-architecture.svg`, `docs/architecture/system-architecture.png`, `handoff/{TASKS,UPDATES}.md`
+- Tests: n/a (docs-only task per T70; no game files changed)
+- Checked: Rendered `system-architecture.png` (1920×1080 RGB) via headless Chrome (`Inter, "Segoe UI", Arial, sans-serif`) and inspected visually for alignment, typography sizes (box titles 28 px, group titles 30 px, subtitles/footer 20–22 px), and clean downward non-crossing arrows.
+- Decisions: Placed `Solo player` on the right column with a straight downward `Direct (no server)` arrow bypassing the purple Server group directly into the full-width green `Shared game core` group; kept filenames in `server/rooms.js`, `server/game.js`, and `server/tactics.js` at 20 px; added a clean page title `Dragon Hero: FBD Quest — System Architecture`.
+- Questions for lead: none (stopping at **STOP** for owner picture review).
+- Commit: not committed (`git status` dirty with uncommitted hero & lead work).
+
+---
+
 ### T69 — Student-test feedback: damage sign, board angle labels, phone screens — DONE — 2026-12-09
 - Changed: `classroom/js/host/battle.js`, `classroom/css/host-game.css`, `js/ui/screens/battle.js`, `css/scenes.css`, `js/ui/fbd-board.js`, `classroom/js/play/{game,scene}.js`, `classroom/css/play-game.css`, `server/{game,selfpaced,tactics}.js`, `tests/lab.test.js`, `server/test.js`, HTML stamps (`python tools/stamp.py`), `handoff/{TASKS,UPDATES}.md`
 - Per item:

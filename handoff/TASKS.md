@@ -29,6 +29,131 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T72 [x] (design, owner asked 2026-12-17) Game-style "are you sure?" boxes instead of the browser's grey ones (size S)
+**Why:** the class show is in early January. Today 6 buttons on the teacher's pages open the browser's own grey
+`confirm()` box, which looks broken on the projector. Make one in-game box and use it for all 6.
+
+**Where (each is a `confirm(...)` today; keep the same Thai words):**
+- `classroom/js/host/game.js`: 👥 panel "🚪 เชิญออก" (kick a student mid-game) and "⏹ จบเกม".
+- `classroom/js/host/selfpaced.js`: "จบเกม" in self-paced mode.
+- `classroom/js/host/summary.js`: "ปิดห้อง".
+- `classroom/js/lobby.js`: kick in the lobby, and "ปิดห้อง".
+- `classroom/js/setup.js`: "เริ่มนับวันของห้อง … ใหม่".
+
+**The box:** a dark panel in the game's style over a dimmed screen; title line, the message, two buttons:
+a red/orange action button with the action's own word (เชิญออก / จบเกม / ปิดห้อง / เริ่มใหม่) and a quiet "ยกเลิก".
+Esc and a click on the dim area = ยกเลิก; Enter = the action. Readable from the back of the room (1366×768 and
+1920×1080) and fine on a 375 px phone. Put it in one shared helper, for example `DH.Ask(message, okWord)` that
+returns a Promise<boolean>, in a new `classroom/js/ask.js` loaded by the pages that need it.
+
+**Rules:**
+- Each button keeps its job exactly: the action runs only after the action button; ยกเลิก does nothing.
+- Never animate `transform` on `#hgWorld` / `.scene-stage` (AGENTS.md teacher-screen rule).
+- Don't touch the server. Add a small test in `tests/lab.test.js` that the 6 files no longer call `confirm(`.
+- Check: `npm test` (3 × `all passed`) and `python tools/stamp.py`. Write in `handoff/UPDATES.md` what changed.
+- Branch is `main` now (not `wip/guild-update`). Commit locally only if `git status` is clean when you start.
+**STOP** after T72: the lead checks it on the live site.
+
+## T73 [?] (design) Board objects for the new quests — WAIT until the owner OKs `docs/story/new-quests-draft.md` (size M)
+**Why:** the draft adds 2 quests per zone with new kinds of problems (blocks in contact, pulley, pendulum, sled +
+hanging crate, elevator cage, gate on 2 chains, swinging egg basket, cart on a banked road). Each question shows a
+themed object on the FBD board (`q.ob`, drawn from `js/data/prop-sprites.js`).
+
+**Make these props** with `tools/props/build_props.py` (same pixel style and size rules as the existing props;
+preview with `--preview`; never open `js/data/prop-sprites.js` itself):
+`veg_crate_pair` (2 crates side by side), `slime_swing` (small slime on a rope seat), `fruit_basket`, `sandbag`,
+`goblin_vine`, `supply_crate_hang`, `lift_cage` (iron cage floor + chain top; the hero inside is drawn by the board itself, no prop needed),
+`fort_gate` (barred gate, 2 chain rings on top),
+`egg_basket` (basket with a red dragon egg), `cart_bank` (cart seen from behind, for a tilted road).
+
+**Rules:** props only; the lead writes the questions, scenes and pulleys on the board (dev work).
+Don't touch `js/data/questions.js` or `js/ui/fbd-board.js`. Check: `npm test` (3 × `all passed`) and
+`python tools/stamp.py`. Write in `handoff/UPDATES.md` which prop names you made, with the preview picture path.
+**STOP** after T73.
+
+## T71 [x] (design, owner asked 2026-12-14) Look of the 3 new pages: solo mode picker, practice mode, question library (size M)
+**Why:** the lead built three new pages (commits 47ca63a, e0c909d, 22c8b77). They work and are on the live site,
+but they only reuse plain cards and buttons. Make them look like the rest of the game. **Only the look changes:**
+every page must do exactly what it does now.
+
+**1. Solo mode picker** (`index.html`, opens first after "🎮 เล่นคนเดียว"; screen code `js/ui/practice.js` `renderPick`).
+Two big cards: 📖 โหมดเนื้อเรื่อง and 🎯 โหมดฝึกโจทย์. Today it is two flat cards on an empty dark page.
+Make it a proper game screen: a scene background (for example `assets/bg/bg_plaza.webp`, as the LOBBY uses),
+cards that read as two clear choices on a projector and on a phone (375 px wide), a hover/press feel.
+The small green "⏸ มีเกมที่เล่นค้างไว้" note on the story card must stay visible when it shows.
+
+**2. Practice mode** (same file: `renderSetup`, `nextQuestion`, `submit`, `renderSummary`). Setup (pick 10/20/30/
+ไม่จำกัด), one question with the FBD board, the result after submit (rows ✓/✗, key on the board, explanation),
+and the summary (right/asked bar per topic, "ควรฝึกเพิ่ม"). Polish: the top bar (question count, ⏹ stop), the count
+buttons, the result box, the per-topic bars on the summary. A short, calm feel when a result appears is fine.
+
+**3. Question library** (`classroom/editor.html`, `classroom/js/editor/editor.js`, styles `classroom/css/editor.css`,
+section "question library"). Tabs "📚 โจทย์ทั้งหมด" / "📦 ชุดโจทย์ของฉัน", the filter bar, the question rows
+(stage, level, topic, badge 📚 ของเกม / ✏️ แก้แล้ว / 🧑‍🏫 ครูแต่ง, ⏱ time, buttons 👁 ดู ✏️ แก้ ↺ คืนค่าเดิม 🗑),
+the opened picture + explanation, and the light edit form ("แก้โจทย์ของเกม"). Teacher's laptop and projector first.
+
+**Rules:**
+- Styles: `css/systems.css` (section "Solo start: mode picker + random practice", classes `pr-*`) and
+  `classroom/css/editor.css` (classes `lib-*`, `ed-*`). You may change the markup inside the html strings of
+  `js/ui/practice.js` and `classroom/js/editor/editor.js`, but **keep every `id` and `data-*` attribute** and
+  every button's job: the code finds them by those (`prStory`, `prPractice`, `prGo`, `data-count`, `prSubmit`,
+  `prStop`, `prModes`, `prAgain`, `prBoard`, `prResult`, `data-tab`, `data-peek`, `data-edq`, `data-reset`,
+  `data-delq`, `libList`, `fText`, `ltSave`, …). Don't touch `js/core/practice.js`, `classroom/js/editor/store.js`,
+  grading or the server.
+- Never hint right/wrong before the player submits (the board and the page look the same for every answer).
+- Teacher screen rule (AGENTS.md) does not apply here, but don't animate `transform` on the FBD board.
+- Check: `npm test` (3 × `all passed`) and `python tools/stamp.py`. Write in `handoff/UPDATES.md` what changed.
+- Commit locally only if `git status` is clean when you start (it is not today), so most likely don't commit.
+**STOP** after T71: the owner plays the pages.
+
+## T70 [x] (design, owner asked 2026-12-10) System architecture diagram, updated to today (size S)
+**Why:** the owner shows the system's structure in the advisor presentation. The old diagram (dark background,
+purple "Classroom server" box, green "Shared game core" box, 4 client boxes on top) is out of date: it says the
+server runs only on the teacher's laptop, "36 questions", and lists cloud hosting as missing. Redraw it in the
+same look and layout (it reads well), with today's facts below. The lead checked these facts on 2026-12-10.
+
+**Output (new files, nothing else changes):**
+- `docs/architecture/system-architecture.svg`: hand-written SVG, 1920×1080, real `<text>` (no outlined text),
+  so the owner can fix a word later. Font: a common sans (e.g. `Inter, "Segoe UI", Arial, sans-serif`).
+- `docs/architecture/system-architecture.png`: the same at 1920×1080, if you can render it on your side;
+  if not, say so in UPDATES.md (the lead will export it).
+
+**Look:** like the old one. Dark background (#1e1e1e-ish), rounded boxes with a thin light border, white bold
+title + grey subtitle in each small box, a purple group for the server, a green group for the shared core,
+straight thin arrows top → down. Readable on a projector: titles ≥ 28 px, subtitles ≥ 20 px at 1920×1080.
+English labels, as in the old one.
+
+**Content (use exactly these facts; you may shorten wording to fit):**
+1. Top row, 4 clients:
+   - **Student phone**: Code/QR join · FBD board · end-game review
+   - **Teacher screen**: Setup & quest days · live game · results CSV
+   - **Pack editor**: Teacher's own questions
+   - **Solo player**: Static site (GitHub Pages), works offline
+2. Server group (purple): title **Classroom server (Render cloud, or teacher laptop on LAN)**, small boxes:
+   - **HTTP + WebSocket**: Real-time sync, no npm packages
+   - **Rooms**: Join, reconnect, kick (`server/rooms.js`)
+   - **Game loop**: Quest days, battles, pt, timer (`server/game.js`)
+   - **Self-paced mode**: Each student their own run
+   - **Cards & hearts**: Tactics (`server/tactics.js`)
+   - **Pack checker**: Cleans teacher input
+   (6 boxes: 2 rows of 3, or 1 row if it fits. File names are optional, drop them if crowded.)
+3. Shared core group (green): title **Shared game core (one copy for class and solo)**, small boxes:
+   - **FBD grading**: Angle tolerance 12–15°
+   - **Adaptive picker**: Weights the class's mistakes
+   - **Question bank**: 56 questions · 5 topics
+   - **Quest days**: 24 quests
+   - **Mistake codes**: 17 types
+4. Arrows: Student phone, Teacher screen, Pack editor → server group; server group → shared core;
+   Solo player → shared core directly (it does not use the server).
+5. Footer line (grey): **Not in the system yet: accounts, database, magnitude grading**
+   (cloud hosting is no longer missing: remove it). Optional small second line:
+   *Progress is kept in the browser (localStorage); live rooms live in server memory.*
+
+**Rules:** don't change any game file; no stamp or tests needed (docs only). Commit locally only if `git status`
+is clean when you start (it is not today: the lead's/hero work is uncommitted), so most likely don't commit.
+Write in `handoff/UPDATES.md` what you made and where.
+**STOP** after T70: the owner checks the picture.
+
 ## T68 [x] (owner asked 2026-12-09) Story check: every quest's question texts must make sense in that quest (size M)
 **Why:** one question is reused by several quests, and its text still carries the story of the quest it was first
 written for (e.g. "จัดโกดังกิลด์" asked about a chest "ที่ก๊อบลินขโมยมา" in a forest). The owner wants every quest to

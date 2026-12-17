@@ -1780,5 +1780,30 @@ suite("Hero creator v4", ["js/data/avatar-sprites.js", "js/data/hero-sprites.js"
   }), "Creator v4: classroom pages load hero-sprites.js after avatar-sprites.js and before avatar-color.js");
 });
 
+// ------------------------------------------------------------------ T72: in-game confirm box (DH.Ask)
+suite("Teacher confirm box (T72)", ["classroom/js/ask.js"], (DH) => {
+  ok(typeof DH.Ask === "function", "T72: DH.Ask helper is defined");
+  const files = [
+    "classroom/js/host/game.js",
+    "classroom/js/host/selfpaced.js",
+    "classroom/js/host/summary.js",
+    "classroom/js/lobby.js",
+    "classroom/js/setup.js",
+    "classroom/js/ask.js"
+  ];
+  ok(files.every((f) => !fs.readFileSync(path.join(ROOT, f), "utf8").includes("confirm(")),
+    "T72: teacher host scripts no longer call browser confirm()");
+  ok(files.slice(0, 5).every((f) => fs.readFileSync(path.join(ROOT, f), "utf8").includes("DH.Ask(")),
+    "T72: all 5 teacher host scripts call DH.Ask(...)");
+  const hostHtml = fs.readFileSync(path.join(ROOT, "classroom/host.html"), "utf8");
+  const askIdx = hostHtml.indexOf("js/ask.js");
+  ok(askIdx >= 0 && ["js/setup.js", "js/lobby.js", "js/host/game.js", "js/host/summary.js", "js/host/selfpaced.js"]
+    .every((s) => hostHtml.indexOf(s) > askIdx),
+    "T72: classroom/host.html loads js/ask.js before setup, lobby, and host scripts");
+  const clsCss = fs.readFileSync(path.join(ROOT, "classroom/css/classroom.css"), "utf8");
+  ok(clsCss.includes(".dh-ask") && clsCss.includes(".dh-ask-ok") && clsCss.includes(".dh-ask-cancel"),
+    "T72: classroom.css styles .dh-ask modal and buttons");
+});
+
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
 process.exit(failed ? 1 : 0);

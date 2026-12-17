@@ -170,7 +170,9 @@
       K.setButtons("");
       document.getElementById("hsAgain").onclick = function () { K.send({ t: "host:lobby" }); };
       document.getElementById("hsClose").onclick = function () {
-        if (confirm("ปิดห้องนี้? นักเรียนทุกคนจะออกจากห้อง (ดาวน์โหลดผลก่อนได้)")) K.send({ t: "host:close" });
+        DH.Ask("ปิดห้องนี้? นักเรียนทุกคนจะออกจากห้อง (ดาวน์โหลดผลก่อนได้)", "ปิดห้อง").then(function (ok) {
+          if (ok) K.send({ t: "host:close" });
+        });
       };
     }
   });

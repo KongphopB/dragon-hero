@@ -47,13 +47,19 @@
       var t = e.target;
       if (t.closest("[data-closepanel]")) { $("hgPeoplePanel").hidden = true; return; }
       var kb = t.closest("[data-kick]");
-      if (kb && confirm("เชิญ \"" + kb.dataset.name + "\" ออกจากห้อง?\nคนนี้จะกลับเข้ามาเล่นเกมนี้ไม่ได้อีก")) ctx.send({ t: "host:kick", id: kb.dataset.kick });
+      if (!kb) return;
+      var id = kb.dataset.kick, name = kb.dataset.name || "";
+      DH.Ask("เชิญ \"" + name + "\" ออกจากห้อง?\nคนนี้จะกลับเข้ามาเล่นเกมนี้ไม่ได้อีก", "เชิญออก").then(function (ok) {
+        if (ok) ctx.send({ t: "host:kick", id: id });
+      });
     };
     window.addEventListener("resize", fit);
     $("hgNext").onclick = function () { if (cur && cur.scene.onNext) cur.scene.onNext(v); else ctx.send({ t: "host:next" }); };
     $("hgSec").onclick = function () { if (cur && cur.scene.onSec) cur.scene.onSec(v); };
     $("hgEnd").onclick = function () {
-      if (confirm("จบเกมตอนนี้?\nข้อที่ยังไม่เฉลยจะไม่นับ แล้วไปหน้าอันดับและสรุปผล (ดาวน์โหลดผลได้)")) ctx.send({ t: "host:end" });
+      DH.Ask("จบเกมตอนนี้?\nข้อที่ยังไม่เฉลยจะไม่นับ แล้วไปหน้าอันดับและสรุปผล (ดาวน์โหลดผลได้)", "จบเกม").then(function (ok) {
+        if (ok) ctx.send({ t: "host:end" });
+      });
     };
     var mb = $("hgMute");
     if (mb && DH.SFX) {
