@@ -1296,7 +1296,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
   });
 
 // ------------------------------------------------------------------ Quest days (plan 2026-12-06, Task 1)
-suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/data/stages.js", "js/data/quest-days.js", "js/core/quest-days.js"], (DH) => {
+suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/data/stages.js", "js/data/zones.js", "js/data/quest-days.js", "js/core/quest-days.js"], (DH) => {
   const QD = DH.QuestDays, data = DH.QUEST_DAYS;
   const qids = new Set(DH.QUESTIONS.map((q) => q.id));
   const topicIds = data.topics.map((t) => t.id);
@@ -1309,6 +1309,9 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(same(topicIds.slice().sort(), ["decompose", "flat", "incline", "multi", "rope"]), "the 5 topics are the bank's own topic ids");
   ok(data.quests.length >= 20, "the first library has at least 20 quests (" + data.quests.length + ")");
   ok(new Set(data.quests.map((q) => q.id)).size === data.quests.length, "no quest id repeats");
+  const inClass = new Set(); data.quests.forEach((q) => q.scenes.forEach((s) => s.q.forEach((id) => inClass.add(id))));
+  const soloOnly = []; Object.values(DH.ZONES).forEach((z) => (z.quests || []).forEach((q) => (q.pool || []).forEach((id) => { if (!inClass.has(id)) soloOnly.push(q.id + ":" + id); })));
+  ok(soloOnly.length === 0, "every single-player zone quest's questions are also in a classroom quest (teachers can pick them)" + (soloOnly.length ? " (missing: " + soloOnly.join(", ") + ")" : ""));
   const perTopic = topicIds.map((t) => data.quests.filter((q) => q.topic === t).length);
   ok(perTopic.every((n) => n >= 3), "every topic has at least 3 quests (" + topicIds.map((t, i) => t + " " + perTopic[i]).join(", ") + ")");
   ok(data.quests.filter((q) => q.scenes.every((s) => s.kind === "work")).length >= 5, "at least 5 quests have no monster at all");

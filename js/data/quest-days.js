@@ -98,6 +98,25 @@ window.DH.QUEST_DAYS = {
           text: { s3_trunk_ice_slide: { t: "หีบเดินทางของกิลด์ไถลไปทางขวาบนพื้นน้ำแข็งหน้าห้องเก็บของเย็นที่ลื่นสนิท ไม่มีใครดันหรือดึงมันแล้ว จงวาดแรงที่กระทำต่อหีบ" } } }
       ] },
 
+    // new quests (2026-12-17, the same stories as the zone quests in js/data/zones.js)
+    { id: "d_crate_row", topic: "multi", bg: "slime", place: "bg_farm_goo", who: "uncle_goat", icon: "📦", title: "ลังผักต่อแถว",
+      open: "ฝูงสไลม์ไหลมาทางโรงเก็บผักแล้ว! ช่วยข้าดันลังผักสองใบนี้หนีเมือกที",
+      win: "ลังผักทั้งสองใบถึงโรงเก็บ ลุงแพะปิดประตูกันเมือกได้ทัน",
+      fail: "ลังผักไปถึงช้า ผักกาดใบนอกโดนเมือกไปนิดหน่อย",
+      scenes: [
+        { kind: "work", ob: "veg_crate", line: "ลังสองใบวางชิดกันบนแอ่งเมือก ดูแรงที่ลังใบหน้าได้รับ", q: ["s1_crates_b_goo"] },
+        { kind: "work", ob: "veg_crate", line: "ทีนี้ดูลังใบหลังที่ลุงแพะดันอยู่", q: ["s1_crates_a_goo"] },
+        { kind: "work", ob: "veg_crate", line: "พ้นแอ่งเมือกแล้ว ดันต่อบนดินแห้งไปจนถึงโรงเก็บ", q: ["s1_crates_b_dirt"] }
+      ] },
+    { id: "d_slime_swing", topic: "rope", bg: "slime", place: "bg_guild_side", who: "mew", icon: "🪢", title: "ชิงช้าลูกสไลม์",
+      open: "ลูกสไลม์ตัวน้อยขึ้นไปเกาะชิงช้าหน้ากิลด์ แกว่งไม่ยอมลงเลยจ้ะ ช่วยดูจังหวะจับให้ป้าหน่อย",
+      win: "ป้ามิวอุ้มลูกสไลม์ลงจากชิงช้าได้ แล้วปล่อยมันกลับทุ่งอย่างนุ่มนวล",
+      fail: "ลูกสไลม์กระโดดลงเองแล้วกลิ้งหนีไป ป้ามิวหัวเราะ \"ช่างมันเถอะจ้ะ\"",
+      scenes: [
+        { kind: "work", ob: "slime_swing", line: "ลูกสไลม์แกว่งผ่านจุดต่ำสุดหน้ากิลด์", q: ["s1_swing_low"] },
+        { kind: "work", ob: "slime_swing", line: "มันแกว่งขึ้นไปทางซ้าย เชือกเริ่มเอียง", q: ["s1_swing_30"] },
+        { kind: "work", ob: "slime_swing", line: "ถึงจุดสูงสุดแล้ว! นี่แหละจังหวะจับ", q: ["s1_swing_top_37"] }
+      ] },
     // ------------------------------------------------------------ ป่าสนยามอัสดง (goblin)
     { id: "d_squirrel_lift", topic: "rope", bg: "goblin", place: "bg_tree_village", who: "squirrel_chief", icon: "🐿️", title: "ซ่อมลิฟต์หมู่บ้านกระรอก",
       open: "ก๊อบลินตัดเชือกลิฟต์ของหมู่บ้านเรา ชาวบ้านลงจากต้นไม้ไม่ได้เลย ช่วยพวกเราด้วย",
@@ -151,6 +170,25 @@ window.DH.QUEST_DAYS = {
             win: "อ่านทิศ N กับทางลาดออก! กระโดดหลบหินกลิ้งแล้วตีสวนราชาก๊อบลิน" } } }
       ] },
 
+    // new quests (2026-12-17, the same stories as the zone quests in js/data/zones.js)
+    { id: "d_pulley_lift", topic: "rope", bg: "goblin", place: "bg_tree_village", who: "squirrel_chief", icon: "🛗", title: "ลิฟต์รอกของหมู่บ้านกระรอก",
+      open: "เราสร้างลิฟต์ใหม่เป็นรอกแล้ว ลังผลไม้ข้างหนึ่ง กระสอบทรายอีกข้าง ช่วยดูทีว่ามันทำงานยังไง",
+      win: "ลิฟต์รอกขนผลไม้ขึ้นยอดไม้ได้ทั้งวัน ชาวกระรอกปรบมือกันใหญ่",
+      fail: "ลิฟต์ยังกระตุกอยู่บ้าง แต่ชาวกระรอกบอกว่าจะค่อย ๆ ปรับกันเอง",
+      scenes: [
+        { kind: "work", ob: "fruit_crate", line: "ลองลิฟต์ครั้งแรก: ลังผลไม้กับกระสอบทรายหนักเท่ากัน", q: ["s2_pulley_crate_rest"] },
+        { kind: "work", ob: "fruit_crate", line: "หัวหน้ากระรอกเปลี่ยนกระสอบทรายใบที่หนักกว่า", q: ["s2_pulley_crate_up"] },
+        { kind: "work", ob: "fruit_crate", line: "ลังใบใหญ่บนชานไม้ หนักเกินกว่ากระสอบจะยกไหว", q: ["s2_pulley_crate_floor"] }
+      ] },
+    { id: "d_vine_sack", topic: "rope", bg: "goblin", place: "bg_forest_branch", who: "cheche", icon: "🌿", title: "กระสอบบนเถาวัลย์",
+      open: "ก๊อบลินผูกกระสอบของข้ากับเถาวัลย์แล้วเหวี่ยงไปมาเหนือลำธาร! ช่วยคว้ามันกลับมาที",
+      win: "กระสอบกลับถึงมือเชเช ของข้างในครบทุกชิ้น",
+      fail: "ได้กระสอบคืนมา แต่ของบางชิ้นหล่นลงลำธารไปแล้ว",
+      scenes: [
+        { kind: "work", ob: "sack", line: "กระสอบแกว่งผ่านจุดต่ำสุดเหนือลำธาร", q: ["s2_vine_sack_low"] },
+        { kind: "work", ob: "sack", line: "กระสอบแกว่งต่อไปทางขวา เถาวัลย์เอียงมากขึ้น", q: ["s2_vine_sack_45"] },
+        { kind: "work", ob: "sack", line: "เอาไม้ยาวดันกระสอบเข้าหาฝั่ง", q: ["s2_vine_sack_pushed"] }
+      ] },
     // ------------------------------------------------------------ เทือกเขาหิมะ (fenrir)
     { id: "d_supply_sled", topic: "incline", bg: "fenrir", place: "bg_snow_path", who: "cheche", icon: "🛷", title: "ส่งเสบียงขึ้นเขา",
       open: "เลื่อนเสบียงเลื่อนนี้ต้องถึงจุดพักบนเขาก่อนพายุมา ข้าจ่ายงามแน่ ช่วยลากขึ้นไปที",
@@ -226,6 +264,25 @@ window.DH.QUEST_DAYS = {
             win: "อ่านแรงขาด! ป้ายร้านของเชเชห้อยตรง เห็นได้แต่ไกล", lose: "อ่านแรงคลาดเคลื่อน! ป้ายเอียงกระเท่เร่ เชเชกุมขมับ" } } }
       ] },
 
+    // new quests (2026-12-17, the same stories as the zone quests in js/data/zones.js)
+    { id: "d_cliff_pulley", topic: "multi", bg: "fenrir", place: "bg_snow_path", who: "cheche", icon: "🧗", title: "ส่งลังเสบียงลงหุบ",
+      open: "หมู่บ้านในหุบข้างล่างขาดเสบียง ข้าผูกลังเข้ากับเลื่อนแล้วพาดเชือกผ่านรอกที่ขอบผา ช่วยข้าหย่อนลงไปที",
+      win: "ลังเสบียงลงถึงหมู่บ้านในหุบครบทุกใบ",
+      fail: "ลังเสบียงลงถึงหุบ แต่ใบหนึ่งกระแทกหินจนบุบ",
+      scenes: [
+        { kind: "work", ob: "sled", line: "เลื่อนจอดบนหิมะฝืดใกล้ขอบผา ลังห้อยอยู่ในหุบ", q: ["s3_cliff_sled_rest"] },
+        { kind: "work", ob: "sled", line: "เลื่อนอีกคันจอดบนลานน้ำแข็ง", q: ["s3_cliff_sled_ice"] },
+        { kind: "work", ob: "sled", line: "รั้งเชือกอีกเส้นไว้ก่อนเลื่อนจะไถลตกผา", q: ["s3_cliff_sled_held"] }
+      ] },
+    { id: "d_sled_train", topic: "multi", bg: "fenrir", place: "bg_ice_lake", who: "brun", icon: "🛷", title: "ลากเลื่อนพาดาบเงินลงเขา",
+      open: "ปาร์ตี้ดาบเงินบาดเจ็บเดินไม่ไหว ผูกเลื่อนสองคันต่อกันแล้วลากพวกเขาลงเขา ระวังลานน้ำแข็งด้วย",
+      win: "ปาร์ตี้ดาบเงินถึงที่พักตีนเขาอย่างปลอดภัย",
+      fail: "ถึงที่พักช้าไปหน่อย แต่ปาร์ตี้ดาบเงินยังปลอดภัยดี",
+      scenes: [
+        { kind: "work", ob: "sled", line: "ลากเลื่อนสองคันข้ามลานน้ำแข็ง ดูเลื่อนคันหลัง", q: ["s3_sled_train_back_ice"] },
+        { kind: "work", ob: "sled", line: "ทีนี้ดูเลื่อนคันหน้าที่คุณลากอยู่", q: ["s3_sled_train_front_ice"] },
+        { kind: "work", ob: "sled", line: "พ้นลานน้ำแข็ง เข้าทางหิมะฝืด", q: ["s3_sled_train_back_snow"] }
+      ] },
     // ------------------------------------------------------------ ป้อมออร์ค (orc)
     { id: "d_mine_cart", topic: "decompose", bg: "orc", place: "bg_mine_rails", who: "cheche", icon: "⛏️", title: "หยุดรถเหมืองขนอาวุธ",
       open: "รถเหมืองของออร์คขนอาวุธเข้าป้อมทุกคืน ข้ารู้ทางลัดไปดัก ไปด้วยกันไหม",
@@ -293,6 +350,25 @@ window.DH.QUEST_DAYS = {
             win: "แตกแรงโซ่ทั้งสองเส้นแม่นยำ! เบี่ยงลูกตุ้มเหล็กกลับไปกระแทกจอมทัพออร์ค" } } }
       ] },
 
+    // new quests (2026-12-17, the same stories as the zone quests in js/data/zones.js)
+    { id: "d_lift_cage", topic: "multi", bg: "orc", place: "bg_fort_hall", who: "brun", icon: "⛓️", title: "แอบขึ้นลิฟต์ขนอาวุธ",
+      open: "ลิฟต์กรงเหล็กของออร์คพาของขึ้นไปในป้อม ซ่อนตัวข้างถังเสบียงแล้วขึ้นไปกับมัน",
+      win: "ลิฟต์พาคุณเข้าป้อมได้โดยไม่มีทหารคนไหนรู้ตัว",
+      fail: "เข้าป้อมได้ แต่ทหารยามได้ยินเสียงกรงกระแทก ต้องรีบหลบ",
+      scenes: [
+        { kind: "work", ob: "barrel", line: "ซ่อนตัวข้างถังเสบียงในกรงลิฟต์ที่กำลังขึ้น", q: ["s4_lift_barrel_up"] },
+        { kind: "work", ob: "lift_cage", line: "มองขึ้นไปที่โซ่ที่ดึงกรงทั้งกรง", q: ["s4_lift_cage_chain"] },
+        { kind: "work", ob: "barrel", line: "โซ่ขาด! กรงร่วงลงมา", q: ["s4_lift_barrel_free"] }
+      ] },
+    { id: "d_prison_gate", topic: "rope", bg: "orc", place: "bg_fort_hall", who: "cheche", icon: "🗝️", title: "เปิดประตูคุกช่วยหางไฟ",
+      open: "จิ้งจอกแฝดของปาร์ตี้หางไฟถูกขังอยู่หลังประตูซี่กรงที่ห้อยด้วยโซ่ ข้ารู้ทางเปิดมัน ตามข้ามา",
+      win: "จิ้งจอกแฝดหนีออกจากคุกได้ทั้งคู่ แล้วโค้งขอบคุณอย่างงก ๆ เงิ่น ๆ",
+      fail: "เปิดประตูได้ แต่เสียงโซ่ดังจนต้องวิ่งหนีกันหัวซุกหัวซุน",
+      scenes: [
+        { kind: "work", ob: "fort_gate", line: "หมุนรอกยกประตูบานแรกขึ้น", q: ["s4_gate_pulley_up"] },
+        { kind: "work", ob: "fort_gate", line: "ประตูบานที่สองห้อยด้วยโซ่สองเส้น", q: ["s4_gate_2chain"] },
+        { kind: "work", ob: "fort_gate", line: "แตกแรงตึงโซ่ทั้งสองเส้นก่อนปลดสลัก", q: ["s4_gate_2chain_dec"] }
+      ] },
     // ------------------------------------------------------------ ภูเขาไฟ (dragon)
     { id: "d_open_path", topic: "decompose", bg: "dragon", who: "silver_rhino", icon: "🛡️", title: "เปิดทางกับปาร์ตี้ดาบเงิน",
       open: "ลาวาเริ่มทะลักแล้ว ช่วยพวกข้าขนคนเจ็บกับก้อนหินออกจากทางลงรังที",
@@ -340,6 +416,26 @@ window.DH.QUEST_DAYS = {
         { kind: "fight", mon: "dragon", boss: true, cont: true, line: "มังกรสูดลมหายใจเตรียมพ่นไฟ! ไข่ฟองหนึ่งกลิ้งหลุดออกมาค้างบนลาด", q: ["s5_boss_eq_pull_30", "s5_egg_obsidian_push_horiz"],
           text: { s5_boss_eq_pull_30: { lose: "ลากหีบช้าไปครึ่งก้าว! โดนเปลวไฟมังกรเฉี่ยวเข้าเต็มๆ ร้อนแทบไหม้" } } },
         { kind: "fight", mon: "dragon", boss: true, cont: true, line: "ไข่ฟองสุดท้ายยังห้อยอยู่ในกรงเหนือบ่อลาวา", q: ["s5_boss_dec_rope_vert"] }
+      ] },
+
+    // new quests (2026-12-17, the same stories as the zone quests in js/data/zones.js)
+    { id: "d_egg_basket", topic: "decompose", bg: "dragon", place: "bg_lava_nest", who: "brun", icon: "🧺", title: "ตะกร้าไข่เหนือลาวา",
+      open: "ออร์คแขวนไข่มังกรใบหนึ่งไว้ในตะกร้าเหนือบ่อลาวา อ่านแรงให้ดีก่อนตัดเชือก พลาดนิดเดียวไข่ตกลาวา",
+      win: "ไข่มังกรอยู่ในอ้อมแขนของคุณแล้ว อุ่น ๆ และยังปลอดภัย",
+      fail: "คว้าไข่ไว้ได้หวุดหวิด ตะกร้าตกลงไปไหม้ในลาวาแทน",
+      scenes: [
+        { kind: "work", ob: "egg_basket", line: "ตะกร้าห้อยเหนือลาวาด้วยเชือกสองเส้น", q: ["s5_egg_basket_held"] },
+        { kind: "work", ob: "egg_basket", line: "ตัดเชือกเส้นที่รั้งแนวราบ", q: ["s5_egg_basket_swing"] },
+        { kind: "work", ob: "egg_basket", line: "แตกน้ำหนักตามแนวเชือกก่อนคว้าตะกร้า", q: ["s5_egg_basket_dec"] }
+      ] },
+    { id: "d_bank_cart", topic: "incline", bg: "dragon", who: "silver_rhino", icon: "🛞", title: "เกวียนเลี้ยวโค้งหน้าผา",
+      open: "ขึ้นเกวียนเร็ว! ทางลงเขามีแต่โค้งเอียงริมหน้าผา ข้าจะบังคับ เจ้าคอยอ่านแรงบอกข้า",
+      win: "เกวียนพ้นโค้งสุดท้ายพร้อมไข่มังกร ปาร์ตี้ดาบเงินโห่ร้องกันลั่น",
+      fail: "เกวียนผ่านโค้งมาได้ แต่ล้อหลุดไปหนึ่งล้อ ต้องเดินต่ออีกไกล",
+      scenes: [
+        { kind: "work", ob: "cart_back", line: "โค้งแรก: ความเร็วพอดี", q: ["s5_bank_cart_ideal"] },
+        { kind: "work", ob: "cart_back", line: "ทางแคบ ต้องชะลอ", q: ["s5_bank_cart_slow"] },
+        { kind: "work", ob: "cart_back", line: "แม่มังกรไล่มา! เร่งเต็มที่", q: ["s5_bank_cart_fast"] }
       ] }
   ]
 };
