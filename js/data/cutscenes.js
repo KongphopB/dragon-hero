@@ -142,52 +142,54 @@ window.DH = window.DH || {};
       intro: [["brun", "นั่นไง! ลูกน้องออร์คหอบกรงไข่มังกรวิ่งลงไปทางบ่อลาวา!"], ["brun", "หยุดมันก่อนแม่มังกรจะคลั่งไปมากกว่านี้!"]],
       introAct: "bounce", act: "chase_egg",
       thanks: "หยุดมันได้แล้ว… แต่กรงไข่ไปค้างอยู่เหนือบ่อลาวา", sorry: "มันโยนกรงไข่ไปแขวนไว้เหนือบ่อลาวาแล้วหนีไป" },
-    // New quests (2026-12-17, docs/story/new-quests-draft.md): staged with existing sets and props for now (T73 adds art).
-    z1_crate_row: { scene: "farm", sets: ["goo_pond"], meet: "uncle_goat", props: [["veg_crate", 46, 12], ["veg_crate", 56, 12]],
+    // New quests (2026-12-17, docs/story/new-quests-draft.md): T73 props, sets, and choreographed motion.
+    z1_crate_row: { scene: "farm", sets: ["goo_pond"], meet: "uncle_goat", props: [["veg_crate", 52, 12], ["veg_crate", 63, 12]],
       intro: [["uncle_goat", "ฝูงสไลม์ไหลมาทางนี้แล้ว!"], ["uncle_goat", "ลังผักสองใบนี้ต้องเข้าโรงเก็บก่อนโดนเมือก"], ["uncle_goat", "ข้าดันลังหลัง ลังหลังจะดันลังหน้าไปเอง ช่วยดูทีว่าแต่ละลังโดนแรงอะไร"]],
-      introAct: "cart_spin", act: "push_pair",
+      introAct: "crate_goo", act: "push_pair",
       thanks: "เข้าโรงเก็บครบสองลัง! ปิดประตูทันพอดี", sorry: "ช้าไปนิด ผักกาดใบนอกโดนเมือกไปบ้าง ไม่เป็นไรหรอก" },
     z1_slime_swing: { scene: "guild_front", sets: ["wood_beam"], meet: "mew",
-      props: [["slime_awake", 59, 36]], ropes: [[0, [59, 69], "rope"]],
+      props: [["slime_swing", 52, 36]], ropes: [[0, [52, 69], "rope"]],
       intro: [["mew", "ดูนั่นสิจ๊ะ ลูกสไลม์ขึ้นไปเกาะชิงช้าหน้ากิลด์"], ["mew", "มันแกว่งไปมาไม่ยอมลงเลย"], ["mew", "ช่วยดูหน่อยว่าตอนแกว่งมันโดนแรงอะไรบ้าง ป้าจะได้จับถูกจังหวะ"]],
-      introAct: "sway", act: "lower_crate",
+      introAct: "swing", act: "catch_swing",
       thanks: "จับได้แล้วจ้ะ! เดี๋ยวป้าพามันกลับทุ่งเอง", sorry: "มันกระโดดหนีไปเองซะแล้ว ฮ่า ๆ ไม่เป็นไรจ้ะ" },
     z2_pulley_lift: { scene: "forest", sets: ["tree_lift"], meet: "squirrel_chief",
-      props: [["veg_crate", 58, 36]], ropes: [[0, [58, 66], "rope"]],
+      props: [["fruit_crate", 54, 18], ["sandbag", 63, 44]], ropes: [[0, [56, 59], "rope"], [1, [60, 59], "rope"]],
       intro: [["squirrel_chief", "ลิฟต์ใหม่ของเราใช้รอกแล้วนะ!"], ["squirrel_chief", "ลังผลไม้ข้างหนึ่ง กระสอบทรายถ่วงอีกข้าง เชือกเส้นเดียวกัน"], ["squirrel_chief", "ช่วยดูทีว่าลังโดนแรงอะไร เราจะได้ใส่กระสอบให้พอดี"]],
-      introAct: "sway", act: "lower_crate",
+      introAct: "pulley_teeter", act: "pulley_lift",
       thanks: "ลิฟต์รอกใช้ได้ดีมาก! ขอบคุณนะนักผจญภัย", sorry: "ยังกระตุกนิดหน่อย เดี๋ยวพวกเราปรับกระสอบกันเอง" },
     z2_vine_sack: { scene: "forest", sets: ["branch"], meet: "cheche",
-      props: [["sack", 68, 42]], ropes: [[0, [68, 67], "vine"]],
+      props: [["sack", 68, 40]], ropes: [[0, [68, 67], "vine"]],
       intro: [["cheche", "เจ้าก๊อบลินผูกกระสอบของข้ากับเถาวัลย์ แล้วเหวี่ยงมันไปมาเหนือลำธาร!"], ["cheche", "อ่านแรงให้ดีแล้วคว้ามันกลับมาที"]],
-      introAct: "sway", act: "cut_and_push",
+      introAct: "swing", act: "grab_vine",
       thanks: "กระสอบของข้ากลับมาแล้ว! ของครบทุกชิ้น", sorry: "ได้คืนมาแต่ของบางชิ้นหล่นน้ำไป… ช่างเถอะ" },
-    z3_cliff_pulley: { scene: "mountain", sets: ["rock_ledge"], meet: "cheche", props: [["sled", 40, 12]],
+    z3_cliff_pulley: { scene: "mountain", sets: ["rock_ledge", "cliff_pulley"], meet: "cheche",
+      props: [["sled", 46, 12], ["veg_crate", 76, 20]], ropes: [[0, [72.5, 22], "rope"], [1, [72.5, 22], "rope"]],
       intro: [["cheche", "หมู่บ้านในหุบข้างล่างขาดเสบียง"], ["cheche", "ข้าผูกลังเข้ากับเลื่อน แล้วพาดเชือกผ่านรอกที่ขอบผา"], ["cheche", "เลื่อนอยู่บนหิมะ ลังห้อยอยู่ในหุบ ช่วยดูแรงให้ทีก่อนหย่อน"]],
-      introAct: "rope_hero", act: "pull_sled",
+      introAct: "cliff_tug", act: "cliff_pulley",
       thanks: "ลังเสบียงถึงหมู่บ้านครบ! ค่าจ้างเต็มจำนวน", sorry: "ถึงหุบแล้ว แต่ลังใบหนึ่งบุบนิดหน่อย" },
-    z3_sled_train: { scene: "mountain", sets: ["ice_lake"], meet: "brun", props: [["sled", 34, 12], ["shield_sled", 20, 12]],
+    z3_sled_train: { scene: "mountain", sets: ["ice_lake"], meet: "brun",
+      props: [["sled", 38, 12], ["shield_sled", 22, 12]], ropes: [[1, "p0", "rope"]],
       intro: [["brun", "ปาร์ตี้ดาบเงินบาดเจ็บเดินไม่ไหว"], ["brun", "ผูกเลื่อนสองคันต่อกันแล้วลากพวกเขาลงเขา"], ["brun", "เลื่อนหน้ากับเลื่อนหลังโดนแรงไม่เหมือนกัน ดูให้ดี"]],
-      introAct: "rope_hero", act: "pull_sled",
+      introAct: "rope_hero", act: "pull_sled_train",
       thanks: "ถึงที่พักแล้ว ทำได้ดีมาก นักผจญภัย", sorry: "ช้าไปหน่อย แต่ทุกคนยังปลอดภัย นั่นสำคัญที่สุด" },
     z4_lift_cage: { scene: "fortress", sets: ["fort_hall"], meet: "brun",
-      props: [["cage", 58, 36]], ropes: [[0, [58, 69], "chain"]],
+      props: [["lift_cage", 58, 12]], ropes: [[0, [58, 69], "chain"]],
       intro: [["brun", "ลิฟต์กรงเหล็กนั่นพาเสบียงขึ้นไปในป้อม"], ["brun", "ซ่อนตัวข้างถังเสบียงแล้วขึ้นไปกับมัน"], ["brun", "ระวังด้วย โซ่ของออร์คไม่ค่อยแข็งแรงนัก"]],
-      introAct: "sway", act: "lower_crate",
+      introAct: "sway", act: "hoist_lift",
       thanks: "เข้ามาในป้อมได้เงียบ ๆ ดีมาก", sorry: "ทหารยามได้ยินเสียง รีบหลบก่อน!" },
     z4_prison_gate: { scene: "fortress", sets: ["fort_hall"], meet: "cheche",
-      props: [["cage_wood", 58, 36]], ropes: [[0, [51, 69], "chain"], [0, [65, 69], "chain"]],
+      props: [["fort_gate", 58, 12]], ropes: [[0, [48, 69], "chain"], [0, [68, 69], "chain"]],
       intro: [["cheche", "จิ้งจอกแฝดของปาร์ตี้หางไฟถูกขังอยู่หลังประตูนี้"], ["cheche", "ประตูห้อยด้วยโซ่ ข้ารู้ว่าโซ่เส้นไหนเปิดมัน"], ["cheche", "อ่านแรงก่อน ถ้าตัดผิดเส้นประตูจะติดกรอบ"]],
-      introAct: "sway", act: "lower_crate",
+      introAct: "sway", act: "open_gate",
       thanks: "เปิดได้แล้ว! จิ้งจอกแฝดออกมาครบทั้งคู่", sorry: "เปิดได้ แต่เสียงดังจนต้องวิ่งหนีกัน" },
     z5_egg_basket: { scene: "volcano", sets: ["lava_pit"], meet: "brun",
-      props: [["dragon_egg", 58, 38]], ropes: [[0, [62, 69], "rope"]],
+      props: [["egg_basket", 44, 38]], ropes: [[0, [60, 67], "rope"], [0, [74, 38], "rope"]],
       intro: [["brun", "ไข่มังกรใบนั้นห้อยอยู่ในตะกร้าเหนือบ่อลาวา"], ["brun", "อ่านแรงให้ขาดก่อนตัดเชือก พลาดนิดเดียวไข่ตกลาวา"]],
-      introAct: "sway", act: "lower_crate",
+      introAct: "swing", act: "rescue_basket",
       thanks: "ได้ไข่มาแล้ว… ยังอุ่นอยู่เลย", sorry: "หวุดหวิดจริง ๆ แต่ไข่ยังปลอดภัย" },
-    z5_bank_cart: { scene: "volcano", sets: [], meet: "silver_rhino", props: [["mine_cart", 40, 12]],
+    z5_bank_cart: { scene: "volcano", sets: ["bank_road"], meet: "silver_rhino", props: [["cart_back", 52, 16, -12]],
       intro: [["silver_rhino", "ขึ้นเกวียนเร็ว! แม่มังกรใกล้มาแล้ว"], ["silver_rhino", "ทางลงมีแต่โค้งเอียงริมหน้าผา"], ["silver_rhino", "ข้าบังคับเอง เจ้าคอยอ่านแรงบอกข้า"]],
-      introAct: "rope_hero", act: "pull_sled",
+      introAct: "cart_spin", act: "drive_bank",
       thanks: "พ้นโค้งสุดท้ายแล้ว! ไข่ปลอดภัย", sorry: "ล้อหลุดไปล้อหนึ่ง… เดินกันต่ออีกหน่อยนะ" },
   };
 
@@ -239,8 +241,23 @@ window.DH = window.DH || {};
           ] }, { emote: "npc", icon: "👉", wait: 350 });
         }
         if (d.introAct === "cart_spin") steps.push({ anim: "p0", name: "shiver", ms: 900 });
+        else if (d.introAct === "crate_goo") steps.push({ fx: "goo", x: 46, y: 24, ms: 1600, wait: 350 }, { anim: "p0", name: "shiver", ms: 650 });
         else if (d.introAct === "sway") steps.push({ anim: "p0", name: "wiggle", ms: 900 });
-        else if (d.introAct === "munch" && d.mons) {
+        else if (d.introAct === "swing" && d.props && d.props[0]) {
+          var sx = d.props[0][1], sy = d.props[0][2];
+          steps.push(
+            { par: [{ move: "p0", to: sx - 7, y: sy + 3, ms: 480 }, { rot: "p0", to: -16, ms: 480 }] },
+            { par: [{ move: "p0", to: sx + 7, y: sy + 3, ms: 760 }, { rot: "p0", to: 16, ms: 760 }] },
+            { par: [{ move: "p0", to: sx, y: sy, ms: 480 }, { rot: "p0", to: 0, ms: 480 }] }
+          );
+        } else if (d.introAct === "pulley_teeter") {
+          steps.push(
+            { par: [{ move: "p0", to: 54, y: 24, ms: 550 }, { move: "p1", to: 63, y: 38, ms: 550 }] },
+            { par: [{ move: "p0", to: 54, y: 18, ms: 550 }, { move: "p1", to: 63, y: 44, ms: 550 }] }
+          );
+        } else if (d.introAct === "cliff_tug") {
+          steps.push({ anim: "p1", name: "wiggle", ms: 850 });
+        } else if (d.introAct === "munch" && d.mons) {
           steps.push({ par: d.mons.map(function (m, j) { return { anim: "m" + j, name: "munch", ms: 1200 }; }) });
         } else if (d.introAct === "bounce" && d.mons) {
           steps.push({ par: d.mons.map(function (m, j) { return { anim: "m" + j, name: "bounce", ms: 720 }; }) });
@@ -401,14 +418,115 @@ window.DH = window.DH || {};
           { unrope: "r_sled" });
       }
     } else if (act === "push_pair") {
-      steps.push({ walk: "hero", to: 36, ms: 1100, thenFace: "r" });
+      steps.push({ walk: "hero", to: 41, ms: 1100, thenFace: "r" });
       if (won) {
         steps.push({ par: [
-          { move: "p0", to: 62, ms: 1600, drag: "hero", pose: "lean" },
-          { move: "p1", to: 72, ms: 1600 }
-        ] }, { fx: "sparkle", x: 68, y: 30 });
+          { move: "p0", to: 70, ms: 1600, drag: "hero", pose: "lean" },
+          { move: "p1", to: 81, ms: 1600 }
+        ] }, { fx: "sparkle", x: 76, y: 30 });
       } else {
-        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1000 }, { anim: "p0", name: "shiver", ms: 1000 }, { anim: "p1", name: "shiver", ms: 1000 }] });
+        steps.push({ par: [{ anim: "hero", name: "lean", ms: 1000 }, { anim: "p0", name: "shiver", ms: 1000 }, { anim: "p1", name: "shiver", ms: 1000 }, { fx: "goo", x: 58, y: 24, ms: 1400 }] });
+      }
+    } else if (act === "catch_swing") {
+      steps.push({ walk: "hero", to: 42, ms: 1100, thenFace: "r" });
+      if (won) {
+        steps.push({ emote: "hero", icon: "🙌", wait: 350 },
+          { walk: "hero", to: 45, ms: 400, thenFace: "r" },
+          { move: "p0", to: 52, y: 12, ms: 950 }, { fx: "sparkle", x: 52, y: 28 });
+      } else {
+        steps.push({ emote: "hero", icon: "❗", wait: 300 },
+          { anim: "p0", name: "hop", ms: 400 }, { unrope: "r0" },
+          { move: "p0", to: 112, y: 28, ms: 1100 });
+      }
+    } else if (act === "pulley_lift") {
+      steps.push({ walk: "hero", to: 42, ms: 1100, thenFace: "r" }, { emote: "hero", icon: "🔧", wait: 400 });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 54, y: 46, ms: 1700 },
+          { move: "p1", to: 63, y: 14, ms: 1700 }
+        ] }, { fx: "sparkle", x: 54, y: 58 });
+      } else {
+        steps.push({ par: [{ anim: "p0", name: "wiggle", ms: 1000 }, { anim: "p1", name: "shiver", ms: 1000 }] });
+      }
+    } else if (act === "grab_vine") {
+      steps.push({ walk: "hero", to: 52, ms: 1100, thenFace: "r" });
+      if (won) {
+        steps.push(
+          { par: [{ move: "p0", to: 62, y: 32, ms: 650 }, { rot: "p0", to: -12, ms: 650 }] },
+          { emote: "hero", icon: "✂️", wait: 350 }, { unrope: "r0" },
+          { par: [{ move: "p0", to: 64, y: 12, ms: 700 }, { rot: "p0", to: 0, ms: 700 }] },
+          { fx: "sparkle", x: 64, y: 26 });
+      } else {
+        steps.push({ anim: "hero", name: "lean", ms: 450 },
+          { par: [{ move: "p0", to: 76, y: 44, ms: 650 }, { rot: "p0", to: 18, ms: 650 }] },
+          { fx: "dust", x: 70, y: 24 });
+      }
+    } else if (act === "cliff_pulley") {
+      steps.push({ walk: "hero", to: 34, ms: 1050, thenFace: "r" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 58, ms: 1600, drag: "hero", pose: "lean" },
+          { move: "p1", to: 76, y: 2, ms: 1600 }
+        ] }, { fx: "sparkle", x: 76, y: 18 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "lean", ms: 900 }, { anim: "p0", name: "shiver", ms: 900 }, { anim: "p1", name: "wiggle", ms: 900 }] },
+          { fx: "dust", x: 76, y: 26 });
+      }
+    } else if (act === "pull_sled_train") {
+      steps.push({ walk: "hero", to: 54, ms: 1100, thenFace: "l" },
+        { rope: "r_sled", from: "hero", to: "p0", kind: "rope" });
+      if (won) {
+        steps.push({ move: "p0", to: 70, ms: 1700, drag: ["hero", "p1"], pose: "pull" },
+          { unrope: "r_sled" }, { fx: "sparkle", x: 70, y: 28 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "pull", ms: 1100 }, { anim: "p0", name: "shiver", ms: 1100 }, { anim: "p1", name: "shiver", ms: 1100 }] },
+          { unrope: "r_sled" });
+      }
+    } else if (act === "hoist_lift") {
+      steps.push({ walk: "hero", to: 58, ms: 1100, thenFace: "r" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 58, y: 40, ms: 1700 },
+          { move: "hero", to: 58, y: 40, ms: 1700 }
+        ] }, { fx: "sparkle", x: 58, y: 54 });
+      } else {
+        steps.push({ par: [{ anim: "p0", name: "shiver", ms: 850 }, { anim: "hero", name: "flinch", ms: 480 }] },
+          { walk: "hero", to: 34, ms: 700, thenFace: "r" });
+      }
+    } else if (act === "open_gate") {
+      steps.push({ walk: "hero", to: 42, ms: 1100, thenFace: "r" }, { emote: "hero", icon: "🔧", wait: 400 });
+      if (won) {
+        steps.push({ move: "p0", to: 58, y: 40, ms: 1500 }, { fx: "sparkle", x: 58, y: 30 });
+      } else {
+        steps.push({ par: [{ rot: "p0", to: 14, ms: 400 }, { shake: 450 }, { anim: "p0", name: "shiver", ms: 900 }] });
+      }
+    } else if (act === "rescue_basket") {
+      steps.push({ walk: "hero", to: 28, ms: 1100, thenFace: "r" },
+        { emote: "hero", icon: "✂️", wait: 350 }, { unrope: "r1" });
+      if (won) {
+        steps.push(
+          { par: [{ move: "p0", to: 36, y: 26, ms: 850 }, { rot: "p0", to: -14, ms: 850 }] },
+          { unrope: "r0" },
+          { par: [{ move: "p0", to: 36, y: 12, ms: 550 }, { rot: "p0", to: 0, ms: 550 }] },
+          { fx: "sparkle", x: 36, y: 28 });
+      } else {
+        steps.push(
+          { par: [{ move: "p0", to: 52, y: 24, ms: 650 }, { rot: "p0", to: 14, ms: 650 }] },
+          { par: [{ move: "p0", to: 40, y: 32, ms: 550 }, { rot: "p0", to: -8, ms: 550 }] },
+          { fx: "dust", x: 46, y: 28 });
+      }
+    } else if (act === "drive_bank") {
+      steps.push({ walk: "hero", to: 42, ms: 950, thenFace: "r" });
+      if (won) {
+        steps.push({ par: [
+          { move: "p0", to: 84, y: 24, ms: 1600 },
+          { move: "hero", to: 74, y: 20, ms: 1600 },
+          { anim: "hero", name: "lean", ms: 1600 },
+          { rot: "p0", to: -15, ms: 1600 }
+        ] }, { fx: "sparkle", x: 84, y: 38 });
+      } else {
+        steps.push({ par: [{ anim: "hero", name: "lean", ms: 700 }, { rot: "p0", to: 10, ms: 400 }, { shake: 450 }] },
+          { anim: "p0", name: "shiver", ms: 700 }, { fx: "dust", x: 52, y: 20 });
       }
     } else if (act === "chain_hoard") {
       steps.push({ walk: "hero", to: 62, ms: 1100, thenFace: "l" },

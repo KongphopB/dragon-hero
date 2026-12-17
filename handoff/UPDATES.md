@@ -14,6 +14,17 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T73 — Art and films for the 10 new quests — DONE — 2026-12-17
+- Changed: `tools/props/build_props.py`, `tools/props/preview.png`, `js/data/prop-sprites.js`, `js/data/scenes.js`, `js/data/cutscenes.js`, `js/ui/screens/zone-board.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T73 suite, `tests/mastery.test.js`); `python tools/stamp.py` → `all stamps up to date`
+- Checked: n/a browser (`AGENTS.md` rule); inspected `tools/props/preview.png` (all 42 props).
+- Prop switches for lead (`js/data/questions.js`): `s1_swing_low/30/top_37` → `slime_swing`; `s2_pulley_crate_rest/up/floor` → `fruit_crate` (`sandbag` built for counterweight); `s4_lift_cage_chain` → `lift_cage`; `s4_gate_pulley_up/2chain/2chain_dec` → `fort_gate`; `s5_egg_basket_held/swing/dec` → `egg_basket`; `s5_bank_cart_ideal/slow/fast` → `cart_back` (`s1_crates_*`, `s2_vine_sack_*`, `s3_cliff_*`, `s3_sled_train_*`, `s4_lift_barrel_*` keep existing props).
+- Decisions: Added `"cliff_pulley"` (snow cliff edge + timber pulley post) and `"bank_road"` (15° volcanic banked cliff curve) in `DH.SCENES`; choreographed `introAct` + `questOutro` acts for all 10 new quests; wrapped `.zb-quests` into centered `3 + 2` flex cards on desktop and single column ≤ 640 px with corner `.zb-stamp` and inline `.zb-badges`.
+- Questions for lead: none
+- Commit: local commit on `main` (staged only T73 files + stamped HTMLs + `handoff/{TASKS,UPDATES}.md`; left unrelated WIP unstaged).
+
+---
+
 ### T72 — Game-style "are you sure?" confirm boxes (DH.Ask) — DONE — 2026-12-17
 - Changed: `classroom/js/ask.js`, `classroom/css/classroom.css`, `classroom/host.html`, `classroom/js/host/{game,selfpaced,summary}.js`, `classroom/js/{lobby,setup}.js`, `tests/lab.test.js`, `handoff/{TASKS,UPDATES}.md`
 - Tests: `npm test` → `all passed` ×3 (added `Teacher confirm box (T72)` suite in `tests/lab.test.js`); `python tools/stamp.py` → `stamped classroom/js/ask.js?v=019423fc` (+ `classroom.css` & updated teacher scripts)

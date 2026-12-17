@@ -64,6 +64,9 @@ SH.FIXED.update({
     "bronze": (214, 158, 54),
     "leather": (132, 76, 44),
     "leather_dark": (84, 46, 26),
+    "sand": (196, 160, 102),
+    "sand_dark": (146, 114, 68),
+    "berry": (128, 56, 172),
     "egg_red": (202, 42, 48),
     "egg_dark": (132, 22, 34),
     "egg_hi": (255, 168, 146),
@@ -609,6 +612,189 @@ def trunk():
     p.poly(box(29, 30.5, 35, 37), "gold", round_=0.3)
     p.stamp(rect_mask(31.2, 33, 32.8, 35.5), "ink")
     return p.to_image(glossy=("gold",))
+
+
+@prop
+def fruit_crate():
+    """Slatted wooden crate overflowing with apples, oranges, mangoes, berries and leaves."""
+    p = Part()
+    # Leaves tucked behind fruit mound
+    p.ellipse(22, 19.5, 6.2, 4.5, "leaf_dark", dome=0.8)
+    p.ellipse(42, 20.5, 6.0, 4.2, "leaf", dome=0.8)
+    # Bright forest fruits peeking cleanly above crate rim (y=15..30)
+    p.ellipse(21, 24.5, 6.2, 5.8, "tomato", dome=0.95)
+    p.ellipse(19, 22, 1.8, 1.3, "egg_hi", flat=0.5)
+    p.ellipse(32, 20.5, 6.0, 5.4, "gold", dome=0.95)
+    p.ellipse(30, 18.2, 1.8, 1.2, "water_hi", flat=0.5)
+    p.ellipse(43, 24.5, 6.0, 5.6, "pumpkin", dome=0.95)
+    p.ellipse(41, 22.2, 1.7, 1.2, "egg_hi", flat=0.5)
+    for bx, by in ((26.5, 26), (30.5, 27), (37, 26)):
+        p.ellipse(bx, by, 3.2, 3.0, "berry", dome=0.9)
+    p.capsule([(31, 14.5), (34, 17.5)], [1.1, 0.9], "leaf_dark")
+    # Slatted wooden crate body (y=28..57, matching veg_crate)
+    p.poly(box(10, 28, 54, 56), "wood", round_=0.25)
+    for y0 in (34, 42, 50):
+        p.stamp(rect_mask(12, y0, 52, y0 + 1.8), "wood_dark")
+    p.poly(box(9, 27, 55, 31), "wood_pale", round_=0.2)
+    p.poly(box(9, 53, 55, 57), "wood_pale", round_=0.2)
+    for x0 in (9, 50):
+        p.poly(box(x0, 27, x0 + 5, 57), "wood_pale", round_=0.2)
+    return p.to_image(glossy=("tomato", "gold"))
+
+
+@prop
+def sandbag():
+    """Squat, heavy tied burlap sandbag counterweight sitting solidly at y=56."""
+    p = Part()
+    # Tied ruffled cloth neck at top (y=13..23)
+    p.poly([(24, 14), (29, 18), (32, 13), (35, 18), (40, 14), (37, 23), (27, 23)], "sand", round_=0.45)
+    # Wide squat sand-filled body (y=24..56.5)
+    belly = ellipse_mask(32, 41, 21, 16) & (Y <= 56.5)
+    p.ellipse(32, 41, 21, 16, "sand", clip=Y <= 56.5, dome=0.95)
+    p.ellipse(32, 31, 13.5, 9.5, "sand", dome=0.8)
+    # Weighty dark fold near bottom + stitched canvas band & creases
+    p.ellipse(32, 52.5, 17, 4.2, "sand_dark", clip=belly, flat=0.55)
+    p.capsule([(17, 39), (47, 39)], [1.1, 1.1], "sand_dark", clip=belly, flat=0.5)
+    for sx in (21, 28, 36, 43):
+        p.capsule([(sx, 37.5), (sx, 40.5)], [0.7, 0.7], "wood_dark", clip=belly, flat=0.7)
+    # Heavy dark rope tie around neck
+    p.capsule([(25, 22.5), (32, 24.0), (39, 22.5)], [2.0, 2.1, 2.0], "wood_dark")
+    p.capsule([(36, 23), (42, 28)], [1.1, 0.9], "wood_dark")
+    return p.to_image()
+
+
+@prop
+def slime_swing():
+    """Small happy slime sitting on a wooden rope-swing seat."""
+    p = Part()
+    # Top hanging knot/loop at (32, 10) + twin swing ropes down to plank ends
+    p.ellipse(32, 10, 3.4, 3.4, "wood")
+    p.ellipse(32, 10, 1.5, 1.5, "ink", flat=1.0)
+    p.capsule([(31, 13), (16.5, 51)], [1.3, 1.3], "wood_pale")
+    p.capsule([(33, 13), (47.5, 51)], [1.3, 1.3], "wood_pale")
+    # Cute small smiling green slime seated on the plank (y=29..52)
+    p.ellipse(32, 41, 13.5, 11.5, "slime", clip=Y <= 51.5, dome=0.95)
+    p.ellipse(26, 35, 3.4, 1.8, "slime_hi", rot=-0.45, flat=0.55)
+    for cx in (27.5, 36.5):
+        p.ellipse(cx, 41.5, 1.8, 2.4, "ink", flat=1.0)
+        p.ellipse(cx - 0.5, 40.5, 0.7, 0.9, "slime_hi", flat=1.0)
+    p.capsule([(29.5, 46), (32, 47.4), (34.5, 46)], [0.65, 0.65, 0.65], "ink", flat=1.0)
+    # Wooden swing plank seat (y=50.5..56.5) with rope knots
+    p.poly(box(12, 51, 52, 56.5), "wood", round_=0.25)
+    p.poly(box(12, 50.5, 52, 52.8), "wood_pale", round_=0.2)
+    for rx in (16.5, 47.5):
+        p.poly(box(rx - 1.8, 49.5, rx + 1.8, 56.8), "wood_dark", round_=0.3)
+    return p.to_image(glossy=("slime",), soft=())
+
+
+@prop
+def lift_cage():
+    """Orc fortress iron freight-elevator cage with flat girder roof, chain ring and floor deck."""
+    p = Part()
+    # Top central chain ring & shackle bracket
+    p.ellipse(32, 10, 3.6, 3.6, "iron")
+    p.ellipse(32, 10, 1.6, 1.6, "ink", flat=1.0)
+    p.poly(box(28.5, 13, 35.5, 18), "iron_dark", round_=0.25)
+    # Diagonal rear safety cross-brace inside cage (visible open interior)
+    p.capsule([(13, 22), (51, 51)], [1.1, 1.1], "iron_dark")
+    p.capsule([(51, 22), (13, 51)], [1.1, 1.1], "iron_dark")
+    # Vertical structural iron corner posts + slender center bar
+    for x0 in (10, 50):
+        p.poly(box(x0, 18, x0 + 4, 56), "iron", round_=0.2)
+    p.poly(box(30.8, 21, 33.2, 52), "iron_dark", round_=0.15)
+    # Flat riveted top girder beam
+    p.poly(box(8, 17, 56, 22), "iron_dark", round_=0.25)
+    p.poly(box(8, 17, 56, 19.5), "iron", round_=0.2)
+    for rx in (13, 23, 32, 41, 51):
+        p.ellipse(rx, 19.5, 1.2, 1.2, "gold")
+    # Heavy iron elevator platform floor deck (bottom at y=57)
+    p.poly(box(8, 51, 56, 57), "iron_dark", round_=0.25)
+    p.poly(box(8, 50.5, 56, 53.5), "iron", round_=0.2)
+    return p.to_image(glossy=("iron",))
+
+
+@prop
+def fort_gate():
+    """Barred iron fortress prison gate with two top chain rings and central lock plate."""
+    p = Part()
+    # Twin chain rings on top left & right (x=18, 46)
+    for cx in (18, 46):
+        p.ellipse(cx, 11, 3.6, 3.6, "iron")
+        p.ellipse(cx, 11, 1.6, 1.6, "ink", flat=1.0)
+        p.poly(box(cx - 1.6, 14, cx + 1.6, 20), "iron_dark", round_=0.2)
+    # Vertical prison bars
+    for bx in (11, 19, 27, 37, 45, 53):
+        p.poly(box(bx - 1.6, 20, bx + 1.6, 54), "iron_dark", round_=0.2)
+        p.poly(box(bx - 1.2, 20, bx + 0.6, 54), "iron", round_=0.15)
+    # Top, middle and bottom riveted horizontal iron bars
+    for y0, y1 in ((18.5, 23.5), (35.5, 40), (52, 57)):
+        p.poly(box(8, y0, 56, y1), "iron", round_=0.25)
+        for rx in (12, 22, 42, 52):
+            p.ellipse(rx, (y0 + y1) / 2, 1.1, 1.1, "iron_dark")
+    # Heavy central lock plate
+    p.poly(box(27, 33, 37, 43), "iron_dark", round_=0.3)
+    p.poly(box(29, 34.5, 35, 37.5), "gold", round_=0.2)
+    p.stamp(rect_mask(31, 37, 33, 41), "ink")
+    return p.to_image(glossy=("iron", "gold"))
+
+
+@prop
+def egg_basket():
+    """Woven wicker basket cradling a red dragon egg, with arched hanging handle."""
+    p = Part()
+    # Arched rope/wicker carry handle rising to top hanging knot
+    p.capsule([(13.5, 33), (17.5, 17.5), (32, 11), (46.5, 17.5), (50.5, 33)],
+              [1.5, 1.5, 1.6, 1.5, 1.5], "wood_dark")
+    p.ellipse(32, 10.5, 3.2, 3.2, "wood_pale")
+    p.ellipse(32, 10.5, 1.3, 1.3, "ink", flat=1.0)
+    # Red dragon egg nested snugly inside the basket (y=15..36)
+    egg = ellipse_mask(32, 28, 12.2, 14) & (Y <= 36)
+    p.ellipse(32, 28, 12.2, 14, "egg_red", clip=Y <= 36, dome=0.95)
+    for ex, ey, rx, ry in ((26, 25, 2.8, 1.9), (37.5, 24, 2.8, 2.0), (32, 30, 3.2, 2.0)):
+        p.ellipse(ex, ey, rx, ry, "egg_dark", clip=egg, flat=0.35)
+    p.ellipse(36, 28.5, 1.3, 1.0, "gold", clip=egg, flat=0.4)
+    p.ellipse(27, 20, 3.2, 1.7, "egg_hi", rot=-0.5, flat=0.5)
+    # Woven wicker basket bowl (y=32..56.5)
+    basket = poly_mask([(11, 32), (53, 32), (46, 56.5), (18, 56.5)])
+    p.poly([(11, 32), (53, 32), (46, 56.5), (18, 56.5)], "wood", round_=0.45)
+    for wy in (39, 46, 52):
+        p.stamp(rect_mask(12, wy, 52, wy + 1.6) & basket, "wood_dark")
+    for wx in (22, 32, 42):
+        p.capsule([(wx, 34), (32 + (wx - 32) * 0.65, 55)], [0.8, 0.8], "wood_dark", clip=basket, flat=0.6)
+    # Thick braided rim & sturdy bottom ring
+    p.poly(box(10, 31, 54, 35.5), "wood_pale", round_=0.3)
+    p.poly(box(17, 53, 47, 57), "wood_dark", round_=0.25)
+    return p.to_image(glossy=("egg_red", "gold"))
+
+
+@prop
+def cart_back():
+    """Wooden treasure/escape cart seen squarely from behind for banked-curve questions."""
+    p = Part()
+    # Cargo peeking over top rim (gold treasure & dragon egg crest)
+    p.ellipse(24.5, 22.5, 5.2, 3.8, "gold", dome=0.85)
+    p.ellipse(35.5, 21, 6.2, 6.2, "egg_red", clip=Y <= 26, dome=0.9)
+    p.ellipse(33.5, 18.5, 1.8, 1.1, "egg_hi", flat=0.5)
+    # Edge-on left & right spoked wheels (bottom at y=57)
+    for wx0 in (9.5, 48.5):
+        p.poly(box(wx0, 38, wx0 + 6, 57), "iron_dark", round_=0.45)
+        p.poly(box(wx0 + 1.2, 40, wx0 + 4.8, 55), "wood", round_=0.3)
+    # Rear iron axle & hub caps connecting wheels
+    p.poly(box(10, 46, 54, 50.5), "iron", round_=0.25)
+    # Square wooden tailgate panel (x=15..49, y=24..47)
+    p.poly(box(15, 24, 49, 47), "wood", round_=0.25)
+    p.poly(box(14, 23, 50, 27), "wood_pale", round_=0.2)
+    for py in (32.5, 39.5):
+        p.stamp(rect_mask(16, py, 48, py + 1.6), "wood_dark")
+    # Vertical iron tailgate brace straps & center latch
+    for sx in (20, 41):
+        p.poly(box(sx, 23, sx + 3.2, 47.5), "iron", round_=0.2)
+    p.poly(box(28.5, 26.5, 35.5, 31.5), "iron_dark", round_=0.25)
+    p.ellipse(32, 29, 1.3, 1.3, "gold")
+    # Rear push handles projecting nicely from upper corners
+    for hx in (18, 43):
+        p.poly(box(hx, 21.5, hx + 3, 25), "wood_dark", round_=0.25)
+    return p.to_image(glossy=("iron", "gold", "egg_red"))
 
 
 # ------------------------------------------------------------------ output

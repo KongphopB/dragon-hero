@@ -27,7 +27,7 @@
             (DH.NPCS ? DH.NPCS.portraitHtml(q.who, { size: "sm" }) : '') +
             '<div class="gh-q-head">' +
               '<div class="gh-q-title">' + q.icon + ' ' + DH.esc(q.title) + '</div>' +
-              '<span class="zb-type is-' + q.type + '">' + (q.type === "work" ? "🛠️ งาน · ไม่มีมอน" : "⚔️ ล่ามอน") + '</span> ' + rewardTag(q.reward) +
+              '<div class="zb-badges"><span class="zb-type is-' + q.type + '">' + (q.type === "work" ? "🛠️ งาน · ไม่มีมอน" : "⚔️ ล่ามอน") + '</span>' + rewardTag(q.reward) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="gh-q-flav">' + (npc ? '<b>' + DH.esc(npc.name) + ':</b> ' : '') + DH.esc(q.open) + '</div>' +

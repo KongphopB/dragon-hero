@@ -292,6 +292,35 @@ window.DH = window.DH || {};
     return svg(s);
   }
 
+  function setCliffPulley() {
+    var s = "";
+    // Snowy cliff drop-off on the right (x=224..320 drops into a misty pale chasm) + pulley post at edge
+    s += poly("224,132 320,132 320,180 214,180", "#1e293b", ' opacity="0.88"');
+    s += poly("228,136 320,136 320,180 224,180", "#0f172a", ' opacity="0.72"');
+    s += '<ellipse cx="274" cy="164" rx="52" ry="18" fill="#cbd5e1" opacity="0.22"/>';
+    s += poly("196,130 232,130 224,142 190,142", "#e2e8f0") + r(198, 128, 32, 4, "#f8fafc");
+    // Timber pulley gallows at cliff edge (wheel centered at 232, 114 -> cutscene [72.5, 22])
+    s += r(216, 108, 6, 26, "#4a2c18") + r(217, 108, 2, 26, "#7c5130");
+    s += r(214, 108, 22, 4, "#5a3a22") + poly("220,112 228,112 220,120", "#3b2412");
+    s += '<circle cx="232" cy="114" r="6" fill="#64748b" stroke="#0f172a" stroke-width="2"/>';
+    s += '<circle cx="232" cy="114" r="2" fill="#e2e8f0"/>';
+    return svg(s);
+  }
+
+  function setBankRoad() {
+    var s = "";
+    // Volcanic banked cliff road tilting upward to the right (~15 deg bank)
+    s += poly("0,152 320,104 320,168 0,180", "#292524", ' opacity="0.92"');
+    s += poly("0,152 320,104 320,122 0,166", "#57534e", ' opacity="0.95"');
+    s += poly("0,151 320,103 320,107 0,155", "#a8a29e", ' opacity="0.85"');
+    // Banked shoulder stone markers on high right edge
+    [72, 136, 200, 264].forEach(function (rx) {
+      var ry = Math.round(151 - rx * 0.15);
+      s += r(rx, ry - 6, 7, 7, "#44403c") + r(rx + 1, ry - 6, 5, 2, "#78716c");
+    });
+    return svg(s);
+  }
+
   var SETS = {
     veg_rows: setVegRows,
     veg_rows_front: setVegRowsFront,
@@ -303,7 +332,9 @@ window.DH = window.DH || {};
     rock_ledge: setRockLedge,
     rails: setRails,
     fort_hall: setFortHall,
-    lava_pit: setLavaPit
+    lava_pit: setLavaPit,
+    cliff_pulley: setCliffPulley,
+    bank_road: setBankRoad
   };
 
   // The guild front uses the painted town-square art (the guild stands on the square); guildFront() stays as a fallback.

@@ -54,7 +54,7 @@ returns a Promise<boolean>, in a new `classroom/js/ask.js` loaded by the pages t
 - Branch is `main` now (not `wip/guild-update`). Commit locally only if `git status` is clean when you start.
 **STOP** after T72: the lead checks it on the live site.
 
-## T73 [ ] (design, owner OK'd the story 2026-12-17) Art and films for the 10 new quests (size M)
+## T73 [x] (design, owner OK'd the story 2026-12-17) Art and films for the 10 new quests (size M)
 **Why:** the lead added 10 new quests (2 per zone, `js/data/zones.js`) with 30 new questions (`js/data/questions.js`,
 the last 30 entries) from `docs/story/new-quests-draft.md`. They work and use existing props for now. Make them look
 like the rest of the game.

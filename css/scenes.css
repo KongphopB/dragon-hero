@@ -812,15 +812,47 @@ body.danger-edge::after {
 .boss-heal { margin-top: 6px; font-weight: 700; color: #fb7185; }
 
 /* Zone quest board (js/ui/screens/zone-board.js) and work quests */
+.solo-shell:has(> .zb-card) { max-width: 920px; }
+.zb-card { padding: 18px; }
 .zb-open { margin: 6px 0 8px; }
-.zb-progress { font-size: 13px; opacity: .9; margin: 4px 0 8px; }
-.zb-quest { position: relative; text-align: left; }
-.zb-quest.is-done { opacity: .55; }
-.zb-quest.is-locked { opacity: .35; }
-.zb-type { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; margin-top: 3px; }
+.zb-progress { font-size: 0.9rem; opacity: .94; margin: 6px 0 12px; color: #e2e8f0; }
+.zb-quests { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.zb-quest {
+  position: relative; text-align: left; flex: 0 1 calc((100% - 24px) / 3); min-width: 0; min-height: 154px;
+  padding: 13px 13px 12px; gap: 8px;
+  box-shadow: 0 4px 0 #070b14, 0 8px 18px rgba(0, 0, 0, 0.35);
+}
+.zb-quest:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #070b14; }
+.zb-quest .gh-q-top { align-items: flex-start; gap: 9px; }
+.zb-quest .gh-q-title { font-size: 0.95rem; line-height: 1.3; }
+.zb-quest .gh-q-flav { font-size: 0.84rem; line-height: 1.48; color: #cbd5e1; }
+.zb-badges { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 2px; }
+.zb-quest.is-done {
+  opacity: .72; border-color: rgba(74, 222, 128, 0.55);
+  background: linear-gradient(180deg, rgba(20, 83, 45, 0.24), rgba(15, 23, 42, 0.94));
+}
+.zb-quest.is-done .gh-q-top { padding-right: 72px; }
+.zb-quest.is-locked { opacity: .42; cursor: not-allowed; }
+.zb-quest:disabled:hover { transform: none; border-color: #475569; box-shadow: 0 4px 0 #070b14; }
+.zb-quest.is-done:disabled:hover { border-color: rgba(74, 222, 128, 0.55); }
+.zb-type { display: inline-flex; align-items: center; font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
 .zb-type.is-work { background: rgba(74,222,128,.15); border: 1px solid rgba(74,222,128,.5); color: #86efac; }
 .zb-type.is-hunt { background: rgba(248,113,113,.15); border: 1px solid rgba(248,113,113,.5); color: #fca5a5; }
-.zb-stamp { position: absolute; top: 8px; right: 10px; font-weight: 800; color: #4ade80; transform: rotate(8deg); }
+.zb-stamp {
+  position: absolute; top: 10px; right: 10px; font-size: 0.74rem; font-weight: 800; color: #86efac;
+  padding: 2px 8px; border-radius: 999px; background: rgba(20, 83, 45, 0.88); border: 1px solid rgba(74, 222, 128, 0.75);
+  transform: rotate(5deg);
+}
+@media (max-width: 780px) {
+  .zb-quest { flex: 0 1 calc(50% - 6px); }
+}
+@media (max-width: 640px) {
+  .zb-card { padding: 12px; }
+  .zb-quests { flex-direction: column; gap: 10px; }
+  .zb-quest { flex: none; width: 100%; min-height: 0; padding: 12px; }
+  .zb-quest .gh-q-title { font-size: 0.94rem; }
+  .zb-quest .gh-q-flav { font-size: 0.83rem; }
+}
 .work-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: margin-right .3s ease; }
 .work-prop { width: 96px; height: 96px; image-rendering: pixelated; transition: translate .35s ease-out; }
 .work-slot.work-done .work-prop { animation: workSlideR .65s ease-out both; }

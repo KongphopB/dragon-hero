@@ -492,6 +492,16 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       ok(JSON.stringify(S.bankById(multi.id).ex) === JSON.stringify(multi.ex) && S.bankById(multi.id).t === "แก้", "a multi-object question keeps its key even if an edit says otherwise");
       S.clearEdit(flat.id);
       ok(S.bankById(flat.id).tm === flat.tm && !S.getEdit(flat.id), "reset brings back the game's question");
+      const byId = (id) => DH.QUESTIONS.find((q) => q.id === id);
+      ok(S.canEdit(flat) && !S.canEdit(byId("s2_pulley_crate_rest")) && !S.canEdit(byId("s3_sled_train_back_ice")) &&
+        !S.canEdit(byId("s1_crates_b_goo")) && S.canEdit(byId("s2_vine_sack_low")),
+        "pulley, two-sled and side-by-side questions open in the text-only editor (the form can't draw them)");
+      S.setEdit("s2_pulley_crate_rest", { full: 1, k: "flat", ex: [["W", 270]], t: "แก้รอก" });
+      ok(byId("s2_pulley_crate_rest").pl && S.bankById("s2_pulley_crate_rest").pl && S.bankById("s2_pulley_crate_rest").ex.length === byId("s2_pulley_crate_rest").ex.length,
+        "a pulley question keeps its pulley and key even if an edit says otherwise");
+      S.clearEdit("s2_pulley_crate_rest");
+      ok(DH.forceName("T", { two: 1 }) === "แรงตึงเชือก 1 (T₁)" && DH.forceName("T", flat) === DH.FORCES.T.n && DH.forceName("U", {}) === DH.FORCES.U.n,
+        "result lists call the first rope T₁ when there are two ropes, as the board's button does");
       // a pack from before the library, with a written question inside
       const written = { k: "flat", t: "กล่อง", bt: ["W", "N"], ex: [["W", 270], ["N", 90]], stage: 1, lv: "ง่าย", topic: "flat", tm: 20 };
       S.save({ id: "my:old", name: "เก่า", items: [{ ref: flat.id }, { q: written }] });
@@ -1811,6 +1821,31 @@ suite("Teacher confirm box (T72)", ["classroom/js/ask.js"], (DH) => {
   const clsCss = fs.readFileSync(path.join(ROOT, "classroom/css/classroom.css"), "utf8");
   ok(clsCss.includes(".dh-ask") && clsCss.includes(".dh-ask-ok") && clsCss.includes(".dh-ask-cancel"),
     "T72: classroom.css styles .dh-ask modal and buttons");
+});
+
+// ------------------------------------------------------------------ T73: Art & films for 10 new quests
+suite("New quest props, sets & board (T73)", [
+  "js/data/scenes.js", "js/data/prop-sprites.js", "js/data/stages.js", "js/data/story.js",
+  "js/data/npcs.js", "js/data/zones.js", "js/data/cutscenes.js"
+], (DH) => {
+  const newProps = ["fruit_crate", "sandbag", "slime_swing", "lift_cage", "fort_gate", "egg_basket", "cart_back"];
+  ok(newProps.every((k) => typeof DH.PROP_SPRITES[k] === "string" && DH.PROP_SPRITES[k].startsWith("data:image/")),
+    "T73: all 7 new props exist in DH.PROP_SPRITES");
+  ok(["cliff_pulley", "bank_road"].every((k) => {
+    const u = DH.SCENES.set(k);
+    return typeof u === "string" && u.startsWith("data:image/svg+xml");
+  }), "T73: cliff_pulley and bank_road sets resolve to SVG data URLs");
+  const newQuests = [
+    "z1_crate_row", "z1_slime_swing", "z2_pulley_lift", "z2_vine_sack", "z3_cliff_pulley",
+    "z3_sled_train", "z4_lift_cage", "z4_prison_gate", "z5_egg_basket", "z5_bank_cart"
+  ];
+  ok(newQuests.every((id) => {
+    const q = DH.CUTSCENES.quests[id];
+    return q && Array.isArray(q.props) && q.props.length > 0 && Array.isArray(q.sets) && q.sets.length > 0;
+  }), "T73: all 10 new quests have custom scenes, props, and sets in DH.CUTSCENES.quests");
+  const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(scCss.includes(".zb-quests") && scCss.includes("flex-wrap: wrap") && scCss.includes(".zb-badges") && scCss.includes(".zb-stamp"),
+    "T73: css/scenes.css styles wrapped 3+2 zone quest board cards and stamps");
 });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
