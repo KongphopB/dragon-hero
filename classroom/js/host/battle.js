@@ -21,7 +21,9 @@
     if (slot) {
       slot.querySelectorAll(".work-crew").forEach(function (e) { e.remove(); });
       slot.classList.toggle("has-crew-R", crew.some(function (c) { return c.side === "R"; }));
-      slot.insertAdjacentHTML("beforeend", DH.Screens.kit.workCrewHtml(crew));
+      slot.classList.remove("has-hauler");
+      slot.insertAdjacentHTML("beforeend", DH.Screens.kit.workCrewHtml(crew, { pulley: !!(m.hang && m.hang.pulley) }));
+      DH.Screens.kit.snapCrew(slot);                                   // fists onto the cart / rope (measured on the page)
     }
     if (crew.length) {
       later(450, function () {

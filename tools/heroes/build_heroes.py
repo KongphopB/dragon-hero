@@ -776,6 +776,16 @@ def data_url(im):
 # sh shirt, hr hair, af arms_front, sf sleeves_front. Sprite names: hero_s_<layer>_<id>_<dir>[_s1|_s2].
 SHEET_DIRS = "fbrl"
 SHEET_FRAMES = ("_s1", "", "_s2")   # column 0 = left step, 1 = stand, 2 = right step (css/scenes.css stepS1 / stepS2)
+# Action poses (art/heroes/sheets/modular/README.md): one 9x1 strip per layer. Hair and shirts have no action
+# frames: the stand picture of the pose's facing, moved by the pose's head / torso offset. Sprite names:
+# hero_s_<layer>_<id>_<action>. (name, facing, (head dx, dy), (torso dx, dy))
+SHEET_ACTIONS = (("atk_windup", "r", (-1, 0), (0, 0)), ("atk_strike", "r", (1, 1), (1, 1)),
+                 ("bow_draw", "r", (0, 0), (0, 0)), ("cast_raise", "r", (0, -1), (0, 0)),
+                 ("pull_rope", "r", (-1, 1), (-1, 1)), ("push_crate", "r", (1, 1), (1, 1)),
+                 ("lift_up", "f", (0, 1), (0, 1)), ("hurt", "f", (0, 0), (0, 0)), ("win", "f", (0, 0), (0, 0)))
+# Poses that can also walk (pushing a cart forward, hauling it walking backward): the pose's arms and sleeves on the
+# side walk frames, moved back by the pose's torso offset so they sit on the walking torso: <name>_w sprites.
+WALK_ACTIONS = ("pull_rope", "push_crate")
 OUTFIT_SHEET_COLS, OUTFIT_SHEET_ROWS = 9, 8   # 576x512 master outfit sheet (walk + actions in one file)
 OUTFIT_SHEET_SLOTS = {
     "shirt":                 (0, 0, 4, 1, True),
@@ -839,12 +849,33 @@ def sheet_cells(im, strip=False):
     return out
 
 
-def _shifted(im, dy):
-    if not dy:
+def _shifted(im, dy, dx=0):
+    if not dy and not dx:
         return im
     out = Image.new("RGBA", im.size)
-    out.alpha_composite(im, (0, dy))
+    out.paste(im, (dx, dy), im)
     return out
+
+
+def action_cells(im):
+    """{action name: 64x64 cell} from a 9x1 action strip (empty cells left out)."""
+    im = _clean_sheet(im, len(SHEET_ACTIONS), 1)
+    cells = {a[0]: im.crop((i * GRID, 0, (i + 1) * GRID, GRID)) for i, a in enumerate(SHEET_ACTIONS)}
+    return {k: v for k, v in cells.items() if v.getbbox() is not None}
+
+
+def action_hand(arms_front, facing):
+    """Where the front fist is in an action frame (64x64 grid, pixel centres): the arm pixels nearest the edge the
+    pose faces (the right edge for side poses, the top for front poses)."""
+    box = arms_front.getbbox()
+    if box is None:
+        return None
+    px = [(x, y) for y in range(GRID) for x in range(GRID) if arms_front.getpixel((x, y))[3]]
+    if facing == "r":
+        tip = [(x, y) for x, y in px if x >= box[2] - 3]
+    else:
+        tip = [(x, y) for x, y in px if y <= box[1] + 3 and x >= GRID // 2]      # the fist on the viewer's right
+    return [round(sum(x for x, _ in tip) / len(tip) + 0.5, 1), round(sum(y for _, y in tip) / len(tip) + 0.5, 1)]
 
 
 SHEET_HUE = 0.04     # sheets are clean pixel art: one material = hue this close to its commonest colour
@@ -936,8 +967,25 @@ def build_sheets(spec, src, sprites):
             for (d, suffix), im in cells.items():
                 sprites["hero_s_%s_%s_%s%s" % (k, b["id"], d, suffix)] = _keyed(im, level)
         dips[b["id"]] = {d: dict(zip(SHEET_FRAMES, dy)) for d, dy in (b.get("step_dy") or {}).items()}
-        faces.append({"id": b["id"], "label": b.get("label", b["id"]), "gender": b.get("gender", "m"), "sheet": True,
-                      "hand": list(b.get("hand") or HAND)})
+        acts = {}
+        if b.get("actions_body"):
+            alayers = {k: action_cells(pic(b[f])) for k, f in (("ab", "actions_arms_back"), ("bd", "actions_body"),
+                                                               ("af", "actions_arms_front")) if b.get(f)}
+            torso = {a[0]: a[3] for a in SHEET_ACTIONS}
+            for k, cells in alayers.items():
+                for name, im in cells.items():
+                    sprites["hero_s_%s_%s_%s" % (k, b["id"], name)] = _keyed(im, level)
+                    if k != "bd" and name in WALK_ACTIONS:
+                        tx, ty = torso[name]
+                        sprites["hero_s_%s_%s_%s_w" % (k, b["id"], name)] = _shifted(_keyed(im, level), -ty, -tx)
+            for name, facing, _, (tx, ty) in SHEET_ACTIONS:
+                if name in alayers.get("bd", {}):
+                    hand = action_hand(alayers["af"][name], facing) if name in alayers.get("af", {}) else None
+                    acts[name] = dict({"dir": facing}, **({"hand": hand} if hand else {}))
+                    if name in WALK_ACTIONS and hand:
+                        acts[name]["walk"] = [round(hand[0] - tx, 1), round(hand[1] - ty, 1)]   # the fist when walking
+        faces.append(dict({"id": b["id"], "label": b.get("label", b["id"]), "gender": b.get("gender", "m"), "sheet": True,
+                           "hand": list(b.get("hand") or HAND)}, **({"actions": acts} if acts else {})))
     dip = (lambda d, suffix: max(dy.get(d, {}).get(suffix, 0) for dy in dips.values())) if dips else (lambda d, s: 0)
     for h in spec.get("hair", []):
         cells = sheet_cells(_clean_sheet(pic(h["file"]), 4, 1), strip=True)
@@ -945,6 +993,8 @@ def build_sheets(spec, src, sprites):
         for (d, suffix), im in cells.items():
             bd = dips.get(h["base"], {})
             sprites["hero_s_hr_%s_%s%s" % (h["id"], d, suffix)] = _shifted(_keyed(im, level), bd.get(d, {}).get(suffix, 0))
+        for name, facing, (hx, hy), _ in SHEET_ACTIONS:      # hair on the action poses: the stand picture, moved
+            sprites["hero_s_hr_%s_%s" % (h["id"], name)] = _shifted(_keyed(cells[facing, ""], level), hy, hx)
         hair.append({"id": h["id"], "face": h["base"]})
     for o in spec.get("outfits", []):
         sheet_path = o.get("file") or o.get("sheet")
@@ -961,6 +1011,16 @@ def build_sheets(spec, src, sprites):
             for (d, suffix), im in cells.items():
                 keyed = im if k == "pt" else _keyed(im, level)     # trousers and boots keep their drawn colours
                 sprites["hero_s_%s_%s_%s%s" % (k, o["id"], d, suffix)] = _shifted(keyed, dip(d, suffix) if k == "sh" else 0)
+        for k, f in (("sb", "sleeves_back_actions"), ("pt", "pants_actions"), ("sf", "sleeves_front_actions")):
+            src_im = pic(o[f]) if o.get(f) else combined.get(f)
+            for name, im in (action_cells(src_im) if src_im is not None else {}).items():
+                sprites["hero_s_%s_%s_%s" % (k, o["id"], name)] = im if k == "pt" else _keyed(im, level)
+                if k != "pt" and name in WALK_ACTIONS:
+                    tx, ty = next(a[3] for a in SHEET_ACTIONS if a[0] == name)
+                    sprites["hero_s_%s_%s_%s_w" % (k, o["id"], name)] = _shifted(_keyed(im, level), -ty, -tx)
+        if "sh" in layers:                                     # the shirt on the action poses: stand picture, moved
+            for name, facing, _, (tx, ty) in SHEET_ACTIONS:
+                sprites["hero_s_sh_%s_%s" % (o["id"], name)] = _shifted(_keyed(layers["sh"][facing, ""], level), ty, tx)
         bodies.append(dict({"id": o["id"], "job": o.get("job", ""), "sheet": True},
                            **({"gender": o["gender"]} if o.get("gender") else {})))
     return faces, hair, bodies

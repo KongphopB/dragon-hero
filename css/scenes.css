@@ -921,7 +921,7 @@ body.danger-edge::after {
 @keyframes workLavaGlow { 0%, 100% { opacity: 0.78; scale: .94 1; } 50% { opacity: 1; scale: 1.07 1.05; } }
 @media (max-width: 640px) {
   .scene-stage:not(.hg-world) .work-prop { width: 72px; height: 72px; }
-  .scene-stage:not(.hg-world) .work-slot.is-hanging { --hang-lift: 46px; width: 72px; height: 72px; }
+  .scene-stage:not(.hg-world) .work-slot.is-hanging { --hang-lift: 60px; width: 72px; height: 72px; }
 }
 @keyframes workSlideR { 0% { translate: 0 0; } 55% { translate: 14px 0; } 100% { translate: 7px 0; } }
 @keyframes workSlideL { 0% { translate: 0 0; } 55% { translate: -14px 0; } 100% { translate: -7px 0; } }
@@ -938,6 +938,7 @@ body.danger-edge::after {
 .work-crew.side-L.is-outer { right: calc(100% + 28px); }
 .work-crew.side-R.is-outer { left: calc(100% + 28px); }
 .work-crew.is-flip .avatar-stack { scale: -1 1; }
+.work-crew.is-posed .avatar-stack { scale: none; }   /* a side action pose turns itself to face the prop (K.workCrewHtml) */
 
 /* pull: lean away from prop holding taut twisted hemp rope */
 .work-crew.pose-pull.side-R .avatar-stack { rotate: 11deg; }
@@ -947,12 +948,12 @@ body.danger-edge::after {
 @keyframes workPullR { 0%, 100% { translate: 0 0; rotate: 9deg; } 50% { translate: 5px -2px; rotate: 15deg; } }
 @keyframes workPullL { 0%, 100% { translate: 0 0; rotate: -9deg; } 50% { translate: -5px -2px; rotate: -15deg; } }
 .work-crew .crew-rope {
-  position: absolute; top: 53%; height: 4px; width: 44px; z-index: 5; border-radius: 2px;
+  position: absolute; bottom: 43px; height: 4px; width: 56px; z-index: 5; border-radius: 2px;
   background: repeating-linear-gradient(125deg, #d97706 0 4px, #78350f 4px 7px);
   border: 1px solid #1c1917; box-shadow: 0 1px 2px rgba(0, 0, 0, .5);
 }
-.work-crew.side-R .crew-rope { right: 56%; transform-origin: 0% 50%; }
-.work-crew.side-L .crew-rope { left: 56%; transform-origin: 100% 50%; }
+.work-crew.side-R .crew-rope { right: 34%; transform-origin: 0% 50%; }
+.work-crew.side-L .crew-rope { left: 34%; transform-origin: 100% 50%; }
 .work-crew.pose-pull.is-working .crew-rope { animation: ropeTaut .52s ease-in-out infinite; }
 @keyframes ropeTaut { 0%, 100% { scale: 1 1; } 50% { scale: 1.08 .9; } }
 
@@ -999,6 +1000,40 @@ body.danger-edge::after {
 .work-crew.pose-rope.side-L::before { right: 24%; rotate: 34deg; }
 .work-crew.pose-rope.side-R::before { left: 24%; rotate: -34deg; }
 
+.work-slot.is-hanging .work-crew.pose-rope::before,
+.work-slot.is-hanging .work-crew .crew-rope { display: none; }
+
+/* Hanging work scenes (T76): sprite body only (no extra hands); pulley ends in the hero's empty hand, others stay braced. */
+.work-slot.is-hanging.is-pulley .work-crew.side-R.pose-rope { left: calc(100% - 26px); }
+.work-slot.is-hanging.is-pulley .work-crew.side-R.pose-rope .avatar-stack { rotate: 10deg; }
+.work-slot.is-hanging.is-pulley .work-crew.side-R.pose-rope.is-working .avatar-stack { animation: workPulleyPull .58s ease-in-out infinite; }
+.work-slot.is-hanging.is-pulley.work-done .work-crew.side-R.pose-rope .avatar-stack { animation: workPulleyBigHaul .8s ease-out both; }
+.work-slot.is-hanging.is-pulley .hang-free-rope { transform-box: view-box; transform-origin: 72.9% -45.8%; }
+.work-slot.is-hanging.is-pulley:has(.is-working) .hang-free-rope { animation: workPulleyRope .58s ease-in-out infinite; }
+.work-slot.is-hanging.is-pulley.work-done .hang-free-rope { animation: workPulleyRopeHoist .8s ease-out both; }
+
+/* Non-pulley hanging scenes: crew stands beside the load, braced and watching with feet planted. */
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-L { right: calc(100% - 24px); }
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-R { left: calc(100% - 24px); }
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-L .avatar-stack { rotate: 2deg; }
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-R .avatar-stack { rotate: -2deg; }
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-L.is-working .avatar-stack { animation: workWatchL .75s ease-in-out infinite; }
+.work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-R.is-working .avatar-stack { animation: workWatchR .75s ease-in-out infinite; }
+
+@keyframes workPulleyPull { 0%, 100% { translate: 0 0; rotate: 8deg; scale: 1 1; } 50% { translate: 2px 3px; rotate: 16deg; scale: 1.02 .96; } }
+@keyframes workPulleyBigHaul { 0% { translate: 0 0; rotate: 8deg; scale: 1 1; } 45% { translate: 4px 4px; rotate: 22deg; scale: 1.03 .94; } 100% { translate: 0 0; rotate: 10deg; scale: 1 1; } }
+@keyframes workPulleyRope { 0%, 100% { scale: 1 1; } 50% { scale: 1 1.03; } }
+@keyframes workPulleyRopeHoist { 0% { scale: 1 1; } 55% { scale: 1 1.14; } 100% { scale: 1 1.07; } }
+@keyframes workWatchL { 0%, 100% { translate: 0 0; rotate: 2deg; } 50% { translate: 1px 1px; rotate: 5deg; } }
+@keyframes workWatchR { 0%, 100% { translate: 0 0; rotate: -2deg; } 50% { translate: -1px 1px; rotate: -5deg; } }
+
+@media (max-width: 640px) {
+  .scene-stage:not(.hg-world) .work-crew .crew-rope { bottom: 36px; width: 44px; }
+  .scene-stage:not(.hg-world) .work-slot.is-hanging.is-pulley .work-crew.side-R.pose-rope { left: calc(100% - 21px); }
+  .scene-stage:not(.hg-world) .work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-L { right: calc(100% - 20px); }
+  .scene-stage:not(.hg-world) .work-slot.is-hanging:not(.is-pulley) .work-crew.pose-rope.side-R { left: calc(100% - 20px); }
+}
+
 /* check: standing calm beside prop with small inspection / checkmark badge (zero effort motion) */
 .work-crew.pose-check .avatar-stack { animation: none !important; }
 .work-crew.pose-check::after {
@@ -1013,7 +1048,62 @@ body.danger-edge::after {
   .work-crew.is-working .avatar-stack, .work-crew.pose-pull.is-working .crew-rope,
   .work-crew.pose-lift.is-working::after, .work-slot.work-done .work-prop,
   .work-slot.is-hanging .work-hang-unit, .work-slot.is-hanging .monster-shadow,
-  .work-slot.is-hanging.work-done .work-hang-unit { animation: none !important; }
+  .work-slot.is-hanging.work-done .work-hang-unit,
+  .work-slot.is-hanging.is-pulley .hang-free-rope,
+  .work-slot.is-hanging.is-pulley.work-done .work-crew.side-R.pose-rope .avatar-stack { animation: none !important; }
 }
 .quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
 .quest-reward.is-none { color: #94a3b8; font-weight: 600; }
+
+/* ---- Posed work crew (owner 2026-12-18): the heroes' own action poses (DH.Avatar opts.action), pushing / hauling
+   while walking with the cart, ropes in their own fists. Positions are measured on the page (K.snapCrew). ---- */
+.avatar-stack .pose-fist { position: absolute; width: 0; height: 0; pointer-events: none; }
+.avatar-stack .held-rope {
+  position: absolute; z-index: 3; box-sizing: border-box; pointer-events: none; border: 1px solid #1c1917; border-radius: 2px;
+  background: repeating-linear-gradient(125deg, #d97706 0 3px, #78350f 3px 5px); box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
+.avatar-stack .held-rope.hold-fwd { height: 4px; width: 40%; translate: 0 -50%; }
+.avatar-stack .held-rope.hold-up { width: 4px; height: var(--rope-h, 60%); translate: -50% -100%;
+  background: repeating-linear-gradient(35deg, #d97706 0 3px, #78350f 3px 5px); }
+/* walking push / haul: upright pose, a slight lean the way the cart goes (forward for the pusher, back for the puller) */
+.work-crew.is-walkpose.is-posed.side-L .avatar-stack,
+.work-crew.is-walkpose.is-posed.side-R .avatar-stack { animation: none; rotate: 0deg; }
+.work-crew.is-walkpose.is-posed.go-R.is-working .avatar-stack { rotate: 6deg; }
+.work-crew.is-walkpose.is-posed.go-L.is-working .avatar-stack { rotate: -6deg; }
+/* legs stand still until the job starts, then about three steps (2.75 cycles ends on the standing frame) */
+.work-crew.is-walkpose:not(.is-working) .hero-sheet .step-idle { animation: none; opacity: 1; }
+.work-crew.is-walkpose:not(.is-working) .hero-sheet .step-s1,
+.work-crew.is-walkpose:not(.is-working) .hero-sheet .step-s2 { animation: none; opacity: 0; }
+.work-crew.is-walkpose.is-working .hero-sheet .step-idle { animation: stepIdle .64s steps(1, end) 2.75 forwards; }
+.work-crew.is-walkpose.is-working .hero-sheet .step-s1 { animation: stepS1 .64s steps(1, end) 2.75 forwards; }
+.work-crew.is-walkpose.is-working .hero-sheet .step-s2 { animation: stepS2 .64s steps(1, end) 2.75 forwards; }
+/* the cart and its crew travel together */
+.work-slot.work-done .work-crew.is-walkpose.go-R,
+.work-slot:has(.work-crew.is-walkpose.go-R).work-done .monster-shadow,
+.work-slot:has(.work-crew.is-walkpose.go-R).work-done .work-prop { animation: workTrekR 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+.work-slot.work-done .work-crew.is-walkpose.go-L,
+.work-slot:has(.work-crew.is-walkpose.go-L).work-done .monster-shadow,
+.work-slot:has(.work-crew.is-walkpose.go-L).work-done .work-prop { animation: workTrekL 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+@keyframes workTrekR { from { translate: 0 0; } to { translate: 56px 0; } }
+@keyframes workTrekL { from { translate: 0 0; } to { translate: -56px 0; } }
+/* pulley hauler: under the wheel, both fists up on the rope (drawn by the hero, so the slot's free end is hidden);
+   it dips to haul and the rope stretches with the fists so it never leaves the wheel */
+.work-slot.has-hauler .hang-free-rope { display: none; }
+/* The haul is a squat anchored at the feet (scale y about 90%, near the soles), so the feet stay on the ground and the
+   raised fists come down. The rope is inside the squatting sprite, so its height is set to keep its top on the wheel:
+   at squat s the rope needs (rope-h + 36.1px) / s - 36.1px, plus wheel-rise / s while the load goes up
+   (36.1px = soles-origin 75.6px minus the fist at 39.5px of the 84px sprite). */
+.work-slot.is-hanging.is-pulley .work-crew.is-hauler.side-R.pose-rope .avatar-stack { rotate: 0deg; animation: none; scale: none; transform-origin: 50% 90%; }
+.work-slot.is-hanging.is-pulley .work-crew.is-hauler.side-R.pose-rope.is-working .avatar-stack { animation: workHaulDip .58s ease-in-out infinite; }
+.work-slot.is-hanging.is-pulley .work-crew.is-hauler.side-R.pose-rope.is-working .held-rope.hold-up { animation: workHaulRope .58s ease-in-out infinite; }
+.work-slot.is-hanging.is-pulley.work-done .work-crew.is-hauler.side-R.pose-rope .avatar-stack { animation: workHaulBig .8s ease-out both; }
+.work-slot.is-hanging.is-pulley.work-done .work-crew.is-hauler.side-R.pose-rope .held-rope.hold-up { animation: workHaulBigRope .8s ease-out both; }
+@keyframes workHaulDip { 0%, 100% { scale: 1 1; } 50% { scale: 1 .92; } }
+@keyframes workHaulRope { 0%, 100% { height: var(--rope-h); } 50% { height: calc(var(--rope-h) * 1.087 + 3.14px); } }
+/* same beats as workHangHoist (.8s ease-out, 55%): the wheel rises 22px then settles at 12px */
+@keyframes workHaulBig { 0% { scale: 1 1; } 55% { scale: 1 .86; } 100% { scale: 1 .97; } }
+@keyframes workHaulBigRope {
+  0% { height: var(--rope-h); }
+  55% { height: calc(var(--rope-h) * 1.1628 + 31.46px); }
+  100% { height: calc(var(--rope-h) * 1.0309 + 13.49px); }
+}

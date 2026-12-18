@@ -14,6 +14,26 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T76 — The rope goes into the hero's own hand: no extra hands — DONE — 2026-12-18
+- Changed: `js/ui/screens/common.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T76 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped `css/scenes.css?v=27226eaf` and `js/ui/screens/common.js?v=b31be510`
+- Checked: n/a browser (`AGENTS.md` rule); verified `node --check` and hand-anchor geometry (`DH.HEROES.hand = [43.5, 43]`, `mboy = [41.5, 48]`) on desktop (`640×480`) and phone (`<= 640px`, `--hang-lift: 60px`).
+- Decisions: Removed `.crew-hands`, `workPulleyHands`, and `workSteadyHands` completely (`K.workCrewHtml` keeps `noWeapon: true` only); ended pulley's free rope directly in the right crew's own flipped fist at `(100, 130)` inside `.hang-free-rope` (no floating knot), animating whole-sprite dip-and-lean pull (`workPulleyPull`) plus one big hoist haul (`workPulleyBigHaul`) synchronized with `.hang-free-rope` scaling from the pulley rim (`72.9% -45.8%`) so the rope stays in the hand as the load rises; non-pulley hanging crew stands braced and watching (`workWatchL`/`workWatchR`); moved non-hanging `.crew-rope` to start at the hand anchor (`right/left: 34%`, `bottom: 43px`, mobile `36px`).
+- Questions for lead: none
+- Commit: not committed (`git status` had 21 pre-existing/lead uncommitted files when T76 started; kept clean per AGENTS.md rule).
+
+---
+
+### T75 — The work crew holds the ropes T74 draws — DONE — 2026-12-18
+- Changed: `js/ui/screens/common.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T75 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped `css/scenes.css?v=358b5fd1` and `js/ui/screens/common.js?v=abbc554e`
+- Checked: n/a browser (`AGENTS.md` rule); verified `node --check`, `crewFor` positions across all 27 hanging work questions, and alignment on `640×480` projector & `<=640px` phone (`classroom/js/play/scene.js`).
+- Decisions: Ended pulley's right-side free rope at `(84, 106)` with a knot cap instead of extending behind the feet; emitted tinted `.crew-hands` (`--skin`/`--sleeve`) in `K.workCrewHtml` for `pose="rope"`, hidden outside `.work-slot.is-hanging` so non-hanging scenes stay identical; on `.is-pulley` the right crew grips up high and hauls downward (`workPulleyPull` + `workPulleyHands`) while the load hoists (`workHangHoist`); on non-pulley hanging scenes crew steadies the load or `180°` side rope (`y=66`), with loose `.crew-rope` / `.pose-rope::before` stubs hidden.
+- Questions for lead: none (`d_vine_sack[2]` returns `push` + `pull` from `crewFor` due to horizontal `F`; `.crew-rope` is hidden inside `.is-hanging` so no loose rope stub appears).
+- Commit: not committed (`git status` had 14 pre-existing/lead uncommitted files when T75 started; kept clean per AGENTS.md rule).
+
+---
+
 ### T74 — Hanging objects hang in the work scenes — DONE — 2026-12-18
 - Changed: `js/data/characters.js`, `js/ui/screens/common.js`, `js/ui/screens/stage-end.js`, `classroom/js/host/game.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
 - Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T74 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped all 5 changed files (`all stamps up to date` on verify)

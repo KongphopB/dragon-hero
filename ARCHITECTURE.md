@@ -32,7 +32,7 @@
 | HUD strip, monster rig HTML, HP panel, damage target line (ส่วนที่ใช้ร่วมกันหลายฉาก) | `js/ui/screens/common.js` | — |
 | Character creator tabs (หน้าสร้างตัวละคร) | `js/ui/creator.js`, `css/creator.css` | — |
 | Creator options: names, order, unlocks (รายการผม/ชุด/อาวุธ) | `js/data/avatar-catalog.js` | — |
-| New heroes (ตัวละครแบบใหม่): walking sheets (`art/heroes/sheets/modular/`, heroes.json `"sheets"`, sprites `hero_s_*`, drawn by `sheetLayers` in `js/ui/avatar.js`) and the older one-picture pieces (`faces/`, `hair/`, `bodies/`) | `art/heroes/heroes.json` + `tools/heroes/build_heroes.py` (guide: `docs/art/hero-requests.md`) | `python tools/heroes/build_heroes.py --preview` (+ `preview_walk.png`) |
+| New heroes (ตัวละครแบบใหม่): walking sheets (`art/heroes/sheets/modular/`, heroes.json `"sheets"`, sprites `hero_s_*`, drawn by `sheetLayers` in `js/ui/avatar.js`; the 9 action poses (`SHEET_ACTIONS`, sprites `hero_s_<layer>_<id>_<action>`) by `DH.Avatar.render(look, job, { action, mirror, walking, hold })`; the work crew walks with the cart and `K.snapCrew` (`js/ui/screens/common.js`) fits fists to cart / rope by measuring the page) and the older one-picture pieces (`faces/`, `hair/`, `bodies/`) | `art/heroes/heroes.json` + `tools/heroes/build_heroes.py` (guide: `docs/art/hero-requests.md`) | `python tools/heroes/build_heroes.py --preview` (+ `preview_walk.png`) |
 | Draw a new hairstyle (วาดทรงผมใหม่) | `tools/avatar/shapes/hair.py` | regenerate, add id to `avatar-catalog.js` |
 | Draw a new outfit (วาดชุดใหม่) | `tools/avatar/shapes/outfits.py` (+ `OUTFITS` at the bottom) | regenerate, add id to `avatar-catalog.js` |
 | Draw a new weapon (วาดอาวุธใหม่) | `tools/avatar/shapes/weapons.py` | regenerate, add id to `avatar-catalog.js` |

@@ -81,7 +81,8 @@
       o.impact = "";
       if (cm) {
         o.crew = cm;
-        o.crewHtml = DH.Screens.kit.workCrewHtml([{ id: "me", name: me.name, job: me.job, look: me.look, pose: cm.pose, side: cm.side, flip: cm.flip }])
+        o.crewHtml = DH.Screens.kit.workCrewHtml([{ id: "me", name: me.name, job: me.job, look: me.look, pose: cm.pose, side: cm.side, flip: cm.flip }],
+          { pulley: !!(m.hang && m.hang.pulley) })
           .replace('class="work-crew ', 'class="work-crew is-working ')
           .replace('<div class="actor-tag">', '<div class="actor-dmg ok">+' + (v.lastPt || 0).toLocaleString() + ' pt</div><div class="actor-tag">');
       } else {

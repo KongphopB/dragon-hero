@@ -156,6 +156,45 @@
     return L;
   }
 
+  // An action pose (tools/heroes SHEET_ACTIONS: pull_rope, push_crate, lift_up, ...) of a sheet hero: the same
+  // pieces as the stand, from the pose's frames (hero_s_<layer>_<id>_<action>). Hands are busy: no weapon.
+  function sheetAction(look, action) {
+    var sf = action ? sheetFace(look) : null;
+    return sf && sf.actions && sf.actions[action] ? sf.actions[action] : null;
+  }
+  function sheetActionLayers(look, action) {
+    var L = [];
+    if (DH.AvatarColor.has("hero_shadow")) L.push({ name: "hero_shadow", cls: "lyr-shadow" });
+    SHEET_LAYERS.forEach(function (s) {
+      var id = s[1] === "base" ? look.face : (s[1] === "hair" ? look.hair : look.body);
+      var name = "hero_s_" + s[0] + "_" + id + "_" + action;
+      if (id && DH.AvatarColor.has(name)) L.push({ name: name, cls: "px-bob " + s[2] });
+    });
+    return L;
+  }
+  // A pose that walks (tools/heroes WALK_ACTIONS: pushing forward, hauling backward): the side walk frames for the
+  // legs, pants, shirt and hair, the pose's arms and sleeves (<action>_w) held still on top.
+  function sheetWalkActionLayers(look, action) {
+    var L = [];
+    if (DH.AvatarColor.has("hero_shadow")) L.push({ name: "hero_shadow", cls: "lyr-shadow" });
+    SHEET_LAYERS.forEach(function (s) {
+      var id = s[1] === "base" ? look.face : (s[1] === "hair" ? look.hair : look.body);
+      var arm = /^(ab|af|sb|sf)$/.test(s[0]);
+      var name = "hero_s_" + s[0] + "_" + id + "_" + (arm ? action + "_w" : "r");
+      if (id && DH.AvatarColor.has(name)) L.push(arm ? { name: name, cls: s[2] } : { name: name, cls: "px-bob " + s[2], walk: true });
+    });
+    return L;
+  }
+  // Something held in the pose's fist, drawn in the hero's own picture so it moves with every lean and mirror:
+  //   "rope" a rope going forward from the fist, "rope-up" a rope going up from a raised fist.
+  // .pose-fist: an empty marker on the fist, so a scene can measure where the hand really is (K.snapCrew).
+  function heldHtml(hold, hand) {
+    if (!hand) return "";
+    var at = 'left:' + (hand[0] / 64 * 100).toFixed(2) + '%;top:' + (hand[1] / 64 * 100).toFixed(2) + '%';
+    return '<b class="pose-fist" style="' + at + '"></b>' +
+      (hold === "rope" || hold === "rope-up" ? '<i class="held-rope hold-' + (hold === "rope" ? "fwd" : "up") + '" style="' + at + '"></i>' : '');
+  }
+
   // v4 heroes (face + hair + body pieces): shadow, hair back, [old weapon back], body, face, hair front, weapon. No walk frames or blink yet.
   function heroLayers(look, job, dir) {
     var sf = sheetFace(look);
@@ -239,7 +278,9 @@
     var wTier = (DH.Combat && opts.streak != null) ? (" wt-" + DH.Combat.weaponTier(opts.streak)) : "";
     var wCrack = opts.streakBroken ? " is-wt-crack" : "";
     var sheet = sheetFace(look);
-    var cls = "avatar-stack race-" + race + (look.v === 4 ? " hero-v4" : "") + (sheet ? " hero-sheet" : "") + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
+    // opts.action: a pose (side poses face right; opts.mirror turns them left). Heroes without it just stand.
+    var act = sheet && sheetAction(look, opts.action) ? opts.action : "";
+    var cls = (act ? "is-action act-" + act + " " : "") + "avatar-stack race-" + race + (look.v === 4 ? " hero-v4" : "") + (sheet ? " hero-sheet" : "") + " job-" + job + (opts.xl ? " xl" : (opts.large ? " lg" : "")) + mode + wTier + wCrack;
     var hw = look.v === 4 ? heroWeaponKey(look, job) : "";
     var grip = "transform-origin:" + (hw ? heroGrip(job) : (GRIP[job] || "60% 70%"));
     var wKey = hw || weaponKey(look, job);
@@ -251,8 +292,14 @@
         img(base + "_s2", p, c + " step-s2", "", role);
     }
 
-    var html = '<div class="' + cls + '"><div class="av-scale">';
-    if (sheet) {
+    var html = '<div class="' + cls + '"><div class="av-scale"' + (act && opts.mirror ? ' style="scale:-1 1"' : '') + '>';
+    if (act) {
+      var aInfo = sheet.actions[act], walkAct = !!(opts.walking && aInfo.walk);
+      (walkAct ? sheetWalkActionLayers(look, act) : sheetActionLayers(look, act)).forEach(function (l) {
+        html += l.walk ? walkLayer(l.name, pal, l.cls) : img(l.name, pal, l.cls, "");
+      });
+      html += heldHtml(opts.hold, walkAct ? aInfo.walk : aInfo.hand);
+    } else if (sheet) {
       // walking-sheet hero: a real back and side view (opts.facing "r" / "l"), every piece walks
       var dir = opts.backView ? "b" : ({ r: "r", l: "l", b: "b" }[opts.facing] || "f");
       sheetLayers(look, job, sheet, dir).forEach(function (l) {
@@ -310,6 +357,12 @@
     layers: function (look, job) { job = job || "warrior"; return frontLayers(DH.AVATAR.normalize(look, job), job); },
     palette: function (look, job) { return palette(DH.AVATAR.normalize(look, job)); },
     layerUrl: function (layer, pal) { return DH.AvatarColor.url(layer.name, palFor(pal, layer.palRole), layer.clearEyes ? { clearEyes: true } : null); },
-    attackStyle: function (job) { return ATTACK_STYLE[job] || "melee"; }
+    attackStyle: function (job) { return ATTACK_STYLE[job] || "melee"; },
+    // the front fist of an action pose on the 64x64 grid ([x, y], pose facing as drawn), or null if the hero lacks it
+    actionHand: function (look, action, walking) {
+      var a = sheetAction(DH.AVATAR.normalize(look, "warrior"), action);
+      var h = a && (walking && a.walk ? a.walk : a.hand);
+      return h ? h.slice() : null;
+    }
   };
 })(window);

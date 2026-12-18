@@ -101,6 +101,9 @@
       var pull = { pose: "pull", side: fwd, flip: flip }, push = { pose: "push", side: fwd === "R" ? "L" : "R", flip: flip };
       return pullFirst ? [pull, push] : [push, pull];
     }
+    // a load hung on a pulley (DH.hangOf): one person hauls the free end, drawn hanging on the pulley's right
+    var hang = DH.hangOf ? DH.hangOf(q) : null;
+    if (hang && hang.pulley) return [{ pose: "rope", side: "R", flip: true }];
     if (F.length) {
       var f = F[0];
       if (Math.abs(f.x) < 0.3 * Math.sqrt(f.x * f.x + f.y * f.y)) return [{ pose: "lift", side: "L", flip: false }, { pose: "lift", side: "R", flip: true }];

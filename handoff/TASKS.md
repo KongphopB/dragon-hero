@@ -29,6 +29,90 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T77 [x] DONE BY THE LEAD 2026-12-18 (owner feedback: walk while pushing / hauling, ropes in the hands). Nothing to do. (design, owner asked 2026-12-18) Line the ropes and moves up with the heroes' real action poses (size S)
+**Why:** the owner asked why the drawn action poses (art/heroes/sheets/modular, `preview_x5.png`) weren't used. The
+lead has now wired them in (dev, done): `tools/heroes/build_heroes.py` builds all 9 poses into
+`js/data/hero-sprites.js`; `DH.Avatar.render(look, job, { action, mirror })` draws one; `DH.Avatar.actionHand(look,
+action)` gives the pose's fist on the 64×64 grid (pull_rope ≈ [42.2, 41.2], push_crate ≈ [44.4, 41.1], lift_up ≈
+[42.1, 30.1], drawn facing right). The work crew uses them: pull → `pull_rope`, push → `push_crate`, lift → `lift_up`,
+the pulley hauler → `pull_rope`, everyone facing the prop. Side poses get `.is-posed` on `.work-crew`; they turn
+themselves (mirror on `.av-scale`), and `.work-crew.is-posed .avatar-stack { scale: none; }` stops is-flip mirroring
+them again. Keep that rule, and never put a mirror (`scale: -1 …`) in a posed crew's keyframes.
+
+**What's left (seen by the lead at 1366×768, with bots):**
+1. Pulley (`ลิฟต์รอกของหมู่บ้านกระรอก`): at rest the free rope end (`hangSvgHtml`, now (100, 130)) is about 3 px
+   left / 11 px below the hauler's fists. In `workPulleyPull` the body tilts 8→16° and the fists move about 12 px
+   right, while `workPulleyRope` moves the rope end about 9 px left: they drift 24 px apart. Make the rope end sit in
+   the fists and move with them (e.g. a small dip-and-lean that pivots near the feet, the rope following), including
+   `workPulleyBigHaul` and the hoist.
+2. The T76 lean angles (`rotate` on `.avatar-stack` for pull / push / rope) were set for the old standing sprite; the
+   poses already lean. Tone them down so the poses don't over-tilt.
+3. Cart (`ส่งเกวียนผักเข้าเมือง`): the pusher's hands stop short of the cart; move the pusher in so the hands touch
+   it. The puller's `.crew-rope` should end in the pull_rope fists.
+4. Lift (`lift_up`, both fists overhead): check it under a load (no quest starts with a lift job: render
+   `K.workCrewHtml([{ pose: "lift", side: "L", ... }])` in `preview.html` or similar).
+5. Phone crew view (`classroom/js/play/scene.js`) too.
+
+**Rules:** don't touch `server/`, `js/core/`, `js/data/*`, `js/ui/avatar.js`, `tools/heroes/`, `art/heroes/`.
+Never animate `transform` on `#hgWorld` / `.scene-stage`. Check: `npm test` (3 × `all passed`),
+`python tools/stamp.py`, before committing `python tools/stamp.py --staged`. Write in `handoff/UPDATES.md`. Branch
+`main`. Commit locally only if `git status` is clean when you start. **STOP** after T77: the lead checks it on screen.
+
+## T76 [x] (design, owner rejected T75's hands 2026-12-18) The rope goes into the hero's own hand: no extra hands (size S)
+**Why:** the owner saw T75 and said the floating hands look like a JoJo Stand: two coloured bars hover next to the
+hero while the hero's body does nothing. Extra drawn hands that are not part of the sprite are out, in every scene.
+
+**Already done by the lead (dev):** the work crew now renders with `noWeapon: true` (`K.workCrewHtml`), so the hand
+that used to hold the sword is empty. That hand is the anchor: `DH.HEROES.hand` (about [43.5, 43] on the 64×64 grid,
+front view; a sheet base has its own `face.hand`; see `heroGrip` / `gripShift` in `js/ui/avatar.js`). Mirror it when
+the crew member `is-flip`.
+
+**What to build** (`css/scenes.css` `.work-crew…`, `K.workCrewHtml` / `hangSvgHtml` in `js/ui/screens/common.js`):
+1. Remove `.crew-hands` (markup, CSS, `workPulleyHands` / `workSteadyHands`) and its T75 test; replace that test
+   with one for the new markup.
+2. Pulley: the free rope end runs down **into the hero's hand** (end the rope line there, no knot floating in the
+   air). Effort comes from the **whole sprite**: lean back away from the rope (`rotate` on `.avatar-stack`, as
+   `pose-rope` already does), a small dip-and-rise in time with the rope moving down, feet planted. On `work-done`
+   the load hoists (T74) while the hero gives one big haul.
+3. Hanging scenes without a pulley (sign, egg basket, bell, spiked ball): no reaching up. If a rope can run to the
+   hero's hand naturally (a side rope, a tag line), end it in the hand; otherwise the hero stands next to it braced
+   and watching. Never a hand or arm that is not the sprite's own.
+4. Push / pull / lift scenes (not hanging): check they still look right without the weapon; the pull rope
+   (`.crew-rope`) should start at the hand anchor too.
+
+**Check:** `d_pulley_lift`, `d_prison_gate`, `d_egg_basket`, `d_shop_sign`, `d_fort_traps`, `d_veg_cart`, on the
+teacher screen at 1366×768 and the phone's crew view (`classroom/js/play/scene.js`).
+**Rules:** don't touch `server/`, `js/core/`, `js/data/*`. Never animate `transform` on `#hgWorld` / `.scene-stage`.
+Check: `npm test` (3 × `all passed`), `python tools/stamp.py`, before committing `python tools/stamp.py --staged`.
+Write in `handoff/UPDATES.md` what changed. Branch `main`. Commit locally only if `git status` is clean when you start.
+**STOP** after T76: the lead checks it on screen.
+
+## T75 [x] (design, lead found it 2026-12-18) The work crew holds the ropes T74 draws (size S)
+**Why:** the lead played "ลิฟต์รอกของหมู่บ้านกระรอก" with test bots. T74's ropes look good, but the student doing
+the job doesn't touch them: before, they stood on the left with a short loose rope stub (`.crew-rope`) going nowhere.
+The lead moved them (dev, done): a load hung on a pulley now puts one person on the **right**, pose `rope`, flipped
+(`DH.QuestDays.crewFor` in `js/core/quest-days.js`), next to the free end T74 draws at x≈80 of the prop box. They
+stand there with their hands down, and the rope ends at their feet.
+
+**What to build** (`css/scenes.css` `.work-crew`, `K.workCrewHtml` / `hangSvgHtml` in `js/ui/screens/common.js`):
+1. Pulley (`.work-slot.is-hanging.is-pulley`): the person on the right grips the free rope end with both hands up
+   and hauls it down in a short loop while `is-working`; the free end should run down into their hands (shorten
+   it or end it at the hands, not on the ground behind them). On `work-done` the load rises (T74's hoist) as they
+   pull.
+2. Other hanging scenes (`is-hanging`, no pulley): the crew (pose `rope`, one per rope, on that rope's side)
+   steadies the load: a hand on the prop or on the side rope (the egg basket's left rope at 180°, the spiked
+   ball's side rope). No loose `.crew-rope` stub in any hanging scene.
+3. Non-hanging scenes: exactly as today.
+
+**Check:** `d_pulley_lift`, `d_prison_gate` (pulley), `d_egg_basket`, `d_shop_sign`, `d_fort_traps` (no pulley), and
+`d_veg_cart` (not hanging), on the teacher screen at 1366×768 and the phone's own crew view (`classroom/js/play/scene.js`).
+
+**Rules:** don't touch `server/`, `js/core/quest-days.js` (crew spots are lead work: ask in UPDATES.md if a spot is
+wrong), `js/data/*`. Never animate `transform` on `#hgWorld` / `.scene-stage`.
+Check: `npm test` (3 × `all passed`), `python tools/stamp.py`, and before committing `python tools/stamp.py --staged`.
+Write in `handoff/UPDATES.md` what changed. Branch is `main`. Commit locally only if `git status` is clean when you start.
+**STOP** after T75: the lead checks it on the live site.
+
 ## T74 [x] (design, owner asked 2026-12-18) Hanging objects hang in the work scenes (size M)
 **Why:** the lead played "ตะกร้าไข่เหนือลาวา" on the teacher screen. The story says the basket hangs over lava on two
 ropes, but in the encounter and work scenes the basket stands on the cliff ground like a crate. The same happens in

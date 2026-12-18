@@ -74,7 +74,7 @@
         out += '<circle cx="48" cy="-12" r="3.6" fill="#64748b" stroke="#0f172a" stroke-width="1.6"/>';
       }
       out += hangLineSvg(48, twin ? -12 : ringY, 48, py, rs, true);
-      out += hangLineSvg(70, py, 80, 128, rs, true);
+      out += '<g class="hang-free-rope">' + hangLineSvg(70, py, 100, 130, rs, true) + '</g>';
       out += hangArcSvg("M 48 " + py + " A " + pr + " " + pr + " 0 0 1 70 " + py, rs);
       // Ceiling hanger bracket + grooved pulley wheel sitting neatly on top of the rope turn
       out += '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#0f172a" stroke-width="7"/>' +
@@ -92,7 +92,7 @@
       side.forEach(function (a) {
         var sx = a === 180 ? 22 : 74;
         var sStyle = (rs === "chain" && m.ob === "spiked_ball") ? "rope" : rs;
-        out += hangLineSvg(sx, 46, a === 180 ? sx - 680 : sx + 680, 46, sStyle, false);
+        out += hangLineSvg(sx, 66, a === 180 ? sx - 680 : sx + 680, 66, sStyle, false);
       });
       if (twin && up.length === 1) {
         out += hangLineSvg(27, ringY, 48, -12, rs, false) + hangLineSvg(69, ringY, 48, -12, rs, false);
@@ -169,18 +169,151 @@
 
   // Classroom quest days: the people doing the job around a work target, each at the spot and in the pose
   // the question's forces call for (DH.QuestDays.crewFor). Goes inside the work slot (K.monsterHtml's workInner).
-  //   crew: [{ id, name, job, look, pose, side: "L"|"R", flip }]
-  K.workCrewHtml = function (crew) {
+  //   crew: [{ id, name, job, look, pose, side: "L"|"R", flip }]   opts.pulley: the load hangs on a pulley
+  // Each job is the hero's own action pose (DH.Avatar opts.action), facing the prop: side poses are drawn facing
+  // right, so a person right of the prop turns left (mirror, inside the stack where the crew's scale animations
+  // can't undo it); is-posed stops is-flip mirroring the stack again. lift_up is a front pose: as before.
+  var CREW_ACTION = { pull: "pull_rope", push: "push_crate", lift: "lift_up" };
+  // Pull / push walk with the cart (is-walkpose, go-R / go-L: the way the load goes, so the crew travels with it);
+  // the puller's rope and the pulley hauler's rope are held in the hero's own fists (DH.Avatar opts.hold).
+  K.workCrewHtml = function (crew, opts) {
     var count = {};
     return (crew || []).map(function (c) {
       var n = count[c.side] = (count[c.side] || 0) + 1;
-      return '<div class="work-crew side-' + DH.esc(c.side) + ' pose-' + DH.esc(c.pose) + (c.flip ? ' is-flip' : '') + (n > 1 ? ' is-outer' : '') +
+      var hauler = c.pose === "rope" && !!(opts && opts.pulley);
+      var action = CREW_ACTION[c.pose] || (hauler ? "lift_up" : "");
+      var posed = !!action && (DH.Avatar.actionHand ? !!DH.Avatar.actionHand(c.look, action) : true);
+      var sidePose = posed && action !== "lift_up";
+      var walkPose = posed && (c.pose === "pull" || c.pose === "push");
+      var go = c.pose === "pull" ? c.side : (c.side === "L" ? "R" : "L");
+      var av = { noWeapon: true };                                        // weapons away: hands free for the job
+      if (action) { av.action = action; av.mirror = sidePose ? c.side === "R" : false; }
+      if (walkPose) av.walking = true;
+      if (posed && c.pose === "pull") av.hold = "rope";
+      if (posed && hauler) av.hold = "rope-up";
+      return '<div class="work-crew side-' + DH.esc(c.side) + ' pose-' + DH.esc(c.pose) + (c.flip ? ' is-flip' : '') + (n > 1 ? ' is-outer' : '') + (sidePose ? ' is-posed' : '') +
+        (walkPose ? ' is-walkpose go-' + go : '') + (posed && hauler ? ' is-hauler' : '') +
         '" data-id="' + DH.esc(c.id || "") + '">' +
-        (c.pose === "pull" ? '<i class="crew-rope"></i>' : '') +
-        DH.Avatar.render(c.look, c.job, {}) +
+        (c.pose === "pull" && !posed ? '<i class="crew-rope"></i>' : '') +
+        DH.Avatar.render(c.look, c.job, av) +
         (c.name ? '<div class="actor-tag">' + DH.esc(c.name) + '</div>' : '') +
       '</div>';
     }).join("");
+  };
+
+  // After a work crew is on the page: stand everyone on one ground line and fit each posed hero to the prop,
+  // measuring the drawn pixels (sprites have transparent margins, so boxes alone leave people floating).
+  //   ground: the prop's drawn bottom (its shadow moves there); a hanging prop's ground is its floor shadow.
+  //   Heights are read from the layout (offsets inside the slot), so entrance / walk animations can't skew them.
+  //   pusher: steps in until its fists touch the prop's drawn edge; puller: its held rope runs to the prop;
+  //   pulley hauler: stands under the wheel, the rope hangs straight down from the wheel into its raised fist.
+  // Works in screen pixels divided by the stage's own scale. Safe to call again (it measures from scratch).
+  K.snapCrew = function (root) {
+    var slot = root && (root.classList && root.classList.contains("work-slot") ? root : root.querySelector(".work-slot"));
+    if (!slot) return;
+    var k = slot.getBoundingClientRect().width / (slot.offsetWidth || 1) || 1;
+    var prop = slot.querySelector(".work-prop");
+    // pictures still loading (the prop, or a hero's layers) can't be measured yet: measure again when each arrives
+    slot.querySelectorAll(".work-prop, .work-crew img.px-layer").forEach(function (im) {
+      if (!im.complete && !im._snapWait) {
+        im._snapWait = true;
+        im.addEventListener("load", function () { im._snapWait = false; K.snapCrew(slot); }, { once: true });
+      }
+    });
+    var edge = prop ? K.drawnBox(prop) : null;
+    var shadow = slot.querySelector(".monster-shadow");
+    var sl = shadow ? inSlot(shadow, slot) : null, shadowMid = sl ? sl.y + sl.h / 2 : null;
+    var pf = prop ? K.drawnFrac(prop) : null, pl = prop ? inSlot(prop, slot) : null;
+    var ground = slot.classList.contains("is-hanging") || !pf || pf.none || !pl ? shadowMid : pl.y + pf.b * pl.h;
+    if (shadow) shadow.style.transform = ground != null && shadowMid != null && ground !== shadowMid
+      ? "translateY(" + (ground - shadowMid).toFixed(1) + "px)" : "";
+    slot.querySelectorAll(".work-crew").forEach(function (c) {
+      c.style.transform = "";
+      var dy = 0;
+      if (ground != null) {
+        var feet = K.feetY(c, slot);
+        if (feet != null) dy = ground - feet;
+      }
+      var dx = 0, fist = c.querySelector(".pose-fist");
+      var f = fist ? fist.getBoundingClientRect() : null;
+      if (f && c.classList.contains("is-hauler")) {
+        var line = slot.querySelector(".hang-free-rope line");
+        var rope = c.querySelector(".held-rope");
+        if (line && rope) {
+          var m = line.getScreenCTM(), p = line.getPointAtLength(0);
+          var tx = m.a * p.x + m.c * p.y + m.e, ty = m.b * p.x + m.d * p.y + m.f;
+          dx = (tx - f.left) / k;
+          rope.style.setProperty("--rope-h", Math.max(0, (f.top - ty) / k + dy).toFixed(1) + "px");
+          slot.classList.add("has-hauler");
+        }
+      } else if (f && edge) {
+        var at = K.drawnEdgesAt(prop, f.top + dy * k);   // the prop's edge at the hands' height
+        var target = c.classList.contains("side-L") ? at.left : at.right;
+        if (c.classList.contains("pose-push")) dx = (target - f.left) / k;
+        else if (c.classList.contains("pose-pull")) {
+          var held = c.querySelector(".held-rope");
+          if (held) held.style.width = Math.max(0, Math.abs(f.left - target) / k + 4).toFixed(1) + "px";
+        }
+      }
+      if (dx || dy) c.style.transform = "translate(" + dx.toFixed(1) + "px, " + dy.toFixed(1) + "px)";
+    });
+  };
+  // An element's layout box inside the slot (offsets, unscaled, no transforms or animations); null if not inside.
+  function inSlot(el, slot) {
+    var x = 0, y = 0, e = el;
+    while (e && e !== slot) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    return e === slot ? { x: x, y: y, w: el.offsetWidth, h: el.offsetHeight } : null;
+  }
+  // A crew hero's lowest drawn pixel (its feet) as a layout y inside the slot, from the sprite layers
+  // (not its own shadow); null until its pictures have loaded.
+  K.feetY = function (crew, slot) {
+    var best = null;
+    crew.querySelectorAll(".avatar-stack img.px-layer:not(.lyr-shadow)").forEach(function (im) {
+      var f = K.drawnFrac(im), b = f && !f.none ? inSlot(im, slot) : null;
+      if (b && (best == null || b.y + f.b * b.h > best)) best = b.y + f.b * b.h;
+    });
+    return best;
+  };
+  // A picture's drawn (non-transparent) left / right / bottom on screen; its box if it can't be read
+  // (none: true when it has no drawn pixel). The pixel scan is cached per picture.
+  var DRAWN = {};
+  // The drawn part of a picture as fractions of its size {l, r, b} ({none} if blank); null until it loads.
+  K.drawnFrac = function (img) {
+    if (!img.complete || !img.naturalWidth) return null;
+    var key = img.currentSrc || img.src;
+    if (DRAWN[key]) return DRAWN[key];
+    try {
+      var w = img.naturalWidth, h = img.naturalHeight, cv = document.createElement("canvas");
+      cv.width = w; cv.height = h;
+      var cx = cv.getContext("2d"); cx.drawImage(img, 0, 0);
+      var d = cx.getImageData(0, 0, w, h).data, lo = w, hi = -1, bot = -1, rows = [];
+      for (var y = 0; y < h; y++) {
+        var rl = -1, rr = -1;
+        for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 40) { if (rl < 0) rl = x; rr = x; }
+        rows.push(rl < 0 ? null : [rl / w, (rr + 1) / w]);
+        if (rl >= 0) { if (rl < lo) lo = rl; if (rr > hi) hi = rr; bot = y; }
+      }
+      return (DRAWN[key] = hi < 0 ? { none: true } : { l: lo / w, r: (hi + 1) / w, b: (bot + 1) / h, rows: rows });
+    } catch (e) { return null; }
+  };
+  // The picture's drawn left / right on screen near one screen height (a few rows around it), e.g. where a hand
+  // meets a cart, not the tip of its handle; the whole picture's edges if nothing is drawn there.
+  K.drawnEdgesAt = function (img, yScreen) {
+    var r = img.getBoundingClientRect(), f = K.drawnFrac(img);
+    if (!f || f.none) return K.drawnBox(img);
+    var n = f.rows.length, row = Math.floor((yScreen - r.top) / r.height * n), lo = 2, hi = -1;
+    for (var i = Math.max(0, row - 2); i <= Math.min(n - 1, row + 2); i++) {
+      var e = f.rows[i];
+      if (e) { if (e[0] < lo) lo = e[0]; if (e[1] > hi) hi = e[1]; }
+    }
+    if (hi < 0) return K.drawnBox(img);
+    return { left: r.left + lo * r.width, right: r.left + hi * r.width };
+  };
+  K.drawnBox = function (img) {
+    var r = img.getBoundingClientRect(), f = K.drawnFrac(img);
+    if (!f || f.none) return { left: r.left, right: r.right, bottom: r.bottom, none: !!f };
+    // the pictures fill their box (pixelated square sprites)
+    return { left: r.left + f.l * r.width, right: r.left + f.r * r.width, bottom: r.top + f.b * r.height };
   };
 
   // Top strip on every in-run screen: hero, hearts, stage / timer text, score, home, mute.

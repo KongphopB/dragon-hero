@@ -1300,7 +1300,7 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
   });
 
 // ------------------------------------------------------------------ Quest days (plan 2026-12-06, Task 1)
-suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/data/stages.js", "js/data/zones.js", "js/data/quest-days.js", "js/core/quest-days.js"], (DH) => {
+suite("Quest days data", ["js/data/characters.js", "js/data/mistakes.js", "js/data/questions.js", "js/data/stages.js", "js/data/zones.js", "js/data/quest-days.js", "js/core/quest-days.js"], (DH) => {
   const QD = DH.QuestDays, data = DH.QUEST_DAYS;
   const qids = new Set(DH.QUESTIONS.map((q) => q.id));
   const topicIds = data.topics.map((t) => t.id);
@@ -1347,6 +1347,9 @@ suite("Quest days data", ["js/data/mistakes.js", "js/data/questions.js", "js/dat
   ok(crew("s2_flat_angled_pull") === "pull:R> push:L>" && crew("s5_lava_rock_push_up") === "push:L> pull:R>", "an angled or uphill F still sets front and back");
   ok(crew("s4_dec_cart_push_down_30").split(" ").length === 2 && crew("s4_dec_cart_push_down_30").startsWith("push:L>"), "a split F (cos / sin parts) is added back up");
   ok(crew("s1_sign_1rope") === "rope:L>" && crew("s1_sign_2rope_sym") === "rope:R< rope:L>", "a hanging thing: one person per rope, on the rope's side");
+  ok(crew("s2_pulley_crate_rest") === "rope:R<" && crew("s2_pulley_crate_up") === "rope:R<" && crew("s4_gate_pulley_up") === "rope:R<",
+    "a load hung on a pulley: one person hauls the free end, which hangs on the right of the pulley (T74 drawing)");
+  ok(crew("s2_pulley_crate_floor").split(" ").length === 1, "a crate on the floor under a pulley still gets one person (not the hanging rule)");
   ok(crew("s4_dec_bell_chain_53_37") === "rope:R< rope:L>", "split rope forces (T1, T2) give one person per rope");
   ok(crew("s2_cart_ramp_oil_rope") === "pull:R>", "a rope along a slope: one person hauls it, nobody adds a push");
   ok(crew("s3_trunk_ice_slide") === "check:L>" && crew("s3_trunk_rough_rest") === "check:L>", "no applied force (sliding, at rest): one person checks it, hands off");
@@ -1625,6 +1628,49 @@ suite("Heroes sheets", ["js/data/avatar-sprites.js", "js/data/avatar-catalog.js"
     ok(sprites.indexOf("hero_s_bd_mb_b") >= 0 && sprites.indexOf("hero_s_hr_mbh_l_s1") >= 0 && sprites.indexOf("hero_s_bd_mb_f") < 0,
       "Heroes sheets: backView uses the back row, facing \"l\" the left row with its walk frames");
     ok(side.includes("hero-sheet"), "Heroes sheets: side view renders");
+    // action poses (art/heroes/sheets/modular boy_actions_*): hero_s_<layer>_<id>_<action>, no weapon, no walk frames
+    DH.HEROES.faces[0].actions = { pull_rope: { dir: "r", hand: [42.2, 41.2] } };
+    const got = [];
+    DH.AvatarColor.url = (n) => { got.push(n); return "x"; };
+    let pull, plain, mir, noAct;
+    try {
+      pull = DH.Avatar.render(look, "warrior", { action: "pull_rope", walking: true });
+      got.push("|");
+      mir = DH.Avatar.render(look, "warrior", { action: "pull_rope", mirror: true });
+      noAct = DH.Avatar.render(look, "warrior", { action: "lift_up", mirror: true });
+      plain = DH.Avatar.render({ v: 4, face: "m1", hair: "m1a", body: "a" }, "warrior", { action: "pull_rope", mirror: true });
+    } finally { DH.AvatarColor.url = savedUrl; }
+    ok(["hero_s_ab_mb_pull_rope", "hero_s_bd_mb_pull_rope", "hero_s_pt_vest_pull_rope", "hero_s_sh_vest_pull_rope", "hero_s_hr_mbh_pull_rope",
+      "hero_s_af_mb_pull_rope", "hero_s_sf_vest_pull_rope"].every((n) => got.indexOf(n) >= 0 && got.indexOf(n) < got.indexOf("|")) && got.slice(0, got.indexOf("|")).indexOf("hero_s_bd_mb_f") < 0,
+      "Heroes sheets: an action draws every piece of that pose");
+    ok(pull.includes("is-action act-pull_rope") && !pull.includes("lyr-weapon") && !pull.includes("step-s1"),
+      "Heroes sheets: an action pose holds no weapon and has no walk frames");
+    ok(/av-scale" style="scale:-1 1"/.test(mir) && !/av-scale" style/.test(pull), "Heroes sheets: mirror turns the pose to face left");
+    ok(!noAct.includes("is-action") && !/av-scale" style/.test(noAct) && !plain.includes("is-action") && !/av-scale" style/.test(plain),
+      "Heroes sheets: a pose the hero doesn't have, or a hero without poses, stands as usual and is not mirrored");
+    ok(JSON.stringify(DH.Avatar.actionHand(look, "pull_rope")) === "[42.2,41.2]" && DH.Avatar.actionHand(look, "lift_up") === null,
+      "Heroes sheets: actionHand gives the pose's fist on the 64x64 grid");
+    // walking poses: the side walk frames (legs, pants, shirt, hair) with the pose's arms (<action>_w), and a held rope
+    DH.HEROES.faces[0].actions.pull_rope.walk = [43.2, 40.2];
+    const got2 = [];
+    DH.AvatarColor.url = (n) => { got2.push(n); return "x"; };
+    let walkPull, heldUp;
+    try {
+      walkPull = DH.Avatar.render(look, "warrior", { action: "pull_rope", walking: true, hold: "rope" });
+      DH.HEROES.faces[0].actions.lift_up = { dir: "f", hand: [42.1, 30.1] };
+      heldUp = DH.Avatar.render(look, "warrior", { action: "lift_up", hold: "rope-up" });
+    } finally { DH.AvatarColor.url = savedUrl; delete DH.HEROES.faces[0].actions.lift_up; }
+    ok(["hero_s_ab_mb_pull_rope_w", "hero_s_af_mb_pull_rope_w", "hero_s_sf_vest_pull_rope_w", "hero_s_bd_mb_r_s1", "hero_s_pt_vest_r_s2",
+      "hero_s_hr_mbh_r", "hero_s_sh_vest_r_s1"].every((n) => got2.indexOf(n) >= 0) && got2.indexOf("hero_s_bd_mb_pull_rope") < 0,
+      "Heroes sheets: a walking pose steps on the side walk frames with the pose's arms");
+    ok(walkPull.includes("is-walking") && walkPull.includes("act-pull_rope") && (walkPull.match(/step-s1/g) || []).length === 4,
+      "Heroes sheets: only the legs, pants, shirt and hair step; the arms hold the pose");
+    ok(/<i class="held-rope hold-fwd" style="left:67\.50%;top:62\.81%"><\/i>/.test(walkPull),
+      "Heroes sheets: the held rope starts in the walking fist (43.2, 40.2 of 64)");
+    ok(/<i class="held-rope hold-up" style="left:65\.78%;top:47\.03%"><\/i>/.test(heldUp), "Heroes sheets: a rope held overhead starts in the raised fist");
+    ok(!DH.Avatar.render({ v: 4, face: "m1", hair: "m1a", body: "a" }, "warrior", { action: "pull_rope", hold: "rope" }).includes("held-rope"),
+      "Heroes sheets: no pose, no held rope");
+    ok(JSON.stringify(DH.Avatar.actionHand(look, "pull_rope", true)) === "[43.2,40.2]", "Heroes sheets: actionHand(look, action, walking) gives the walking fist");
   } finally {
     DH.HEROES = savedHeroes; DH.AvatarColor.has = savedHas;
   }
@@ -1897,6 +1943,77 @@ suite("Hanging work props (T74)", [
   const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
   ok(scCss.includes(".work-slot.is-hanging") && scCss.includes(".work-hang-unit") && scCss.includes(".work-slot.is-hanging.is-lava .monster-shadow"),
     "T74: css/scenes.css styles .work-slot.is-hanging lift, sway, lava glow, and mobile sizing");
+});
+
+// ------------------------------------------------------------------ T76: Rope ends in hero's own hand (no extra hands)
+suite("Work crew uses hero sprite hand (T76)", [
+  "js/data/characters.js", "js/ui/screens/core.js", "js/ui/screens/common.js"
+], (DH) => {
+  const prevAvatar = DH.Avatar;
+  let crewOpts = null;
+  // a hero without action poses (actionHand null): the old loose rope for a puller
+  DH.Avatar = { render: (_l, _j, o) => { crewOpts = o; return '<div class="avatar-stack"></div>'; }, actionHand: () => null };
+  const ropeCrew = DH.Screens.kit.workCrewHtml([{ id: "c1", name: "ทดสอบ", job: "warrior",
+    look: { skin: "#fde2c8", main: "#2563eb" }, pose: "rope", side: "R", flip: true }]);
+  const pullCrew = DH.Screens.kit.workCrewHtml([{ id: "c2", job: "warrior", look: {}, pose: "pull", side: "R" }]);
+  DH.Avatar = prevAvatar;
+  ok(crewOpts && crewOpts.noWeapon === true, "the work crew puts its weapons away: hands are free for the rope");
+  // action poses: everyone faces the prop. Side poses are drawn facing right and turn left with mirror (inside the
+  // stack, so the crew's scale animations can't undo it); the crew gets is-posed so is-flip doesn't mirror again.
+  const seen = [];
+  DH.Avatar = { render: (_l, _j, o) => { seen.push(o); return '<div class="avatar-stack"></div>'; } };
+  let lastHtml = "";
+  const job = (pose, side, flip, opts) => { seen.length = 0; lastHtml = DH.Screens.kit.workCrewHtml([{ id: "x", look: {}, pose, side, flip }], opts); return seen[0]; };
+  const pullR = job("pull", "R", false), pullL = job("pull", "L", true), pushL = job("push", "L", false), pushR = job("push", "R", true);
+  const lift = job("lift", "R", true), haul = job("rope", "R", true, { pulley: true }), steady = job("rope", "L", false), check = job("check", "L", false);
+  ok(pullR.action === "pull_rope" && pullR.mirror === true && pullL.action === "pull_rope" && pullL.mirror === false,
+    "crew poses: a puller on the right turns left to face the load, one on the left faces right");
+  ok(pushL.action === "push_crate" && pushL.mirror === false && pushR.action === "push_crate" && pushR.mirror === true,
+    "crew poses: a pusher faces the load it pushes");
+  job("pull", "R", false);
+  const posedHtml = lastHtml;
+  job("lift", "R", true);
+  ok(posedHtml.includes(" is-posed") && !lastHtml.includes("is-posed"), "crew poses: side poses mark the crew is-posed; the front lift pose doesn't");
+  ok(lift.action === "lift_up" && lift.mirror === false && haul.action === "lift_up" && haul.hold === "rope-up" && !haul.walking,
+    "crew poses: lifting raises both arms; the pulley hauler grips the hanging rope overhead");
+  ok(pullR.walking === true && pullR.hold === "rope" && pushL.walking === true && !pushL.hold,
+    "crew poses: the puller walks holding the rope in its fists, the pusher walks pushing");
+  job("pull", "R", false); const pullHtml = lastHtml;
+  job("push", "L", false); const pushHtml = lastHtml;
+  job("push", "R", true); const pushLeftHtml = lastHtml;
+  job("rope", "R", true, { pulley: true }); const haulHtml = lastHtml;
+  ok(/is-walkpose[^"]*go-R/.test(pullHtml) && /is-walkpose[^"]*go-R/.test(pushHtml) && /go-L/.test(pushLeftHtml),
+    "crew poses: the cart goes the way the pull / push goes, and the crew walks with it");
+  ok(!pullHtml.includes("crew-rope") && haulHtml.includes("is-hauler"), "crew poses: the posed puller's rope is in its own hands (no loose .crew-rope)");
+  DH.Avatar = prevAvatar;
+  ok(!steady.action && !check.action, "crew poses: someone steadying a hung load or checking stands as usual");
+  const poseCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(/\.work-crew\.is-posed \.avatar-stack\s*\{\s*scale:\s*none;?\s*\}/.test(poseCss) &&
+     poseCss.indexOf(".work-crew.is-posed .avatar-stack") > poseCss.indexOf(".work-crew.is-flip .avatar-stack"),
+    "crew poses: is-posed cancels the is-flip mirror (the pose turns itself)");
+  ok(/is-walkpose\.go-R\)\.work-done \.monster-shadow/.test(poseCss) && /is-walkpose\.go-L\)\.work-done \.monster-shadow/.test(poseCss),
+    "crew on the ground: the prop's shadow travels with the cart and its crew");
+  ok(/is-hauler\.side-R\.pose-rope \.avatar-stack \{[^}]*transform-origin: 50% 90%/.test(poseCss) &&
+     !/@keyframes workHaulDip \{[^}]*translate/.test(poseCss) && !/@keyframes workHaulBig \{[^}]*translate/.test(poseCss),
+    "crew on the ground: the pulley hauler squats from the soles (no sliding down through the ground)");
+  ok(typeof DH.Screens.kit.snapCrew === "function" && typeof DH.Screens.kit.feetY === "function" &&
+     typeof DH.Screens.kit.drawnEdgesAt === "function",
+    "crew on the ground: K.snapCrew stands feet on the prop's drawn bottom and fits hands at their height");
+  ok(!ropeCrew.includes("crew-hands") && !ropeCrew.includes("crew-rope") && pullCrew.includes('class="crew-rope"'),
+    "T76: K.workCrewHtml omits extra .crew-hands everywhere and keeps .crew-rope only for pose=pull");
+
+  const mPulley = { id: "task", work: true, ob: "fruit_crate", name: "ลิฟต์รอก", bg: "assets/bg/bg_tree_village.webp", sprite: "f.png",
+    hang: { ropes: [90], pulley: true, rs: "rope" } };
+  const hPulley = DH.Screens.monsterHtml(mPulley, "anim-mon-idle");
+  ok(hPulley.includes("hang-free-rope") && hPulley.includes('x2="100.0" y2="130.0"') &&
+     !hPulley.includes('cx="100"') && !hPulley.includes('cx="84"'),
+    "T76: pulley free rope ends in right crew's own sprite hand (100, 130) with no floating knot");
+
+  const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(!scCss.includes("crew-hands") && !scCss.includes("workPulleyHands") && !scCss.includes("workSteadyHands") &&
+     scCss.includes("right: 34%") && scCss.includes("bottom: 43px") &&
+     scCss.includes("@keyframes workPulleyPull") && scCss.includes("@keyframes workPulleyBigHaul"),
+    "T76: css/scenes.css removes extra hands, anchors .crew-rope to hero hand, and animates whole-sprite pulley hauls");
 });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");
