@@ -36,6 +36,18 @@ const QUEST_FIGHT_HP = { cards: { timed: 1.5, untimed: 1.4 }, plain: { timed: 1.
 // A `cont` chain (one monster over several scenes): a bit less HP per question, so a typical class of 20
 // brings it down on the chain's last 1-2 questions (sim 2026-12-09: dragon dies on Q4-5; a weak class may not)
 const CHAIN_HP = 0.85;
+// Per-quest fine-tuning of fight HP, per room setting (owner 2026-12-18: every fight should be won by a typical class
+// about 3 times in 4). Written by `node tools/tune_fights.js` from the class sim (server/classsim.js, each quest
+// played alone): { "<questId>": { "plain/timed": 1.0, "cards/timed": .., "plain/untimed": .., "cards/untimed": .. } }.
+// A quest or setting that is missing uses 1. Re-run the tool after changing fight questions or tactics.
+const FIGHT_TUNE = (() => { try { return require("./fight-tune.json"); } catch (e) { return {}; } })();
+function tuneKey(settings) {
+  return (settings.opts && settings.opts.cards ? "cards" : "plain") + "/" + (settings.pace === "untimed" ? "untimed" : "timed");
+}
+function fightTune(room, questId) {
+  const t = FIGHT_TUNE[questId];
+  return (t && t[tuneKey(room.settings)]) || 1;
+}
 
 function now() { return Date.now(); }
 function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -228,7 +240,7 @@ function initStep(room) {
   const count = chainCount(g);
   const maxHp = step.kind === "work"
     ? Math.round(count * zone.baseDmg * WORK_NEED * g.n)
-    : Math.round(count * zone.baseDmg * questFightFactor(room) * (count > step.qids.length ? CHAIN_HP : 1) * g.n);
+    : Math.round(count * zone.baseDmg * questFightFactor(room) * fightTune(room, step.questId) * (count > step.qids.length ? CHAIN_HP : 1) * g.n);
   const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: placeBg(step.place) || zone.bg };
   g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
@@ -1283,6 +1295,7 @@ function csv(room) {
 
 module.exports = {
   // used by selfpaced.js
+  FIGHT_TUNE, tuneKey,
   packQuestions, cleanPlace, cleanMeta, PACE, scoreAnswer, accuracy, mistakeQNums, endEarly, chainCount, CHAIN_HP, bossPhase, rank, standings, setPhase, monsterView, botPlace,
   expectedForcesList, matchExpectedForces, qSnap,
   start, next, answer, act, battle, playerNext, playerLeft, playerRemoved, stop, hostView, playerView, csv, publicQuestion, LENGTHS, HP_FACTOR, QUEST_FIGHT_HP, placeBg };

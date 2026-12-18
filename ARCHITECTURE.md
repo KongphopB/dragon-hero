@@ -54,6 +54,7 @@
 | Student phone: join, character, waiting (หน้ามือถือนักเรียน) | `classroom/js/play.js` | — |
 | Room rules on the server: join, names, kick, bots (กติกาห้อง) | `server/rooms.js` | `npm test` |
 | Class game rules: monster HP per class size, damage, who is on stage (`FIGHTERS` = 3 in a fight, the work crew in a quest day), boss, order of phases (กติกาเกมทั้งห้อง) | `server/game.js` | `npm test` |
+| Quest-day fight balance: each fight's HP per room setting so a typical class wins about 3 times in 4 (ความยากของฉากสู้ในเควส) | `server/fight-tune.json`, written by `node tools/tune_fights.js` (class sim: `server/classsim.js`) | `npm test` (one quest alone: 55–93% each) |
 | Cards / intents / hearts / ultimates / class shield in class mode (การ์ดในห้องเรียน) | `server/tactics.js` (rules), `classroom/js/play/tactics.js` (phone UI) | `npm test` |
 | Self-paced mode: each student's own run and when the game ends (โหมดต่างคนต่างทำ) | `server/selfpaced.js`, teacher ranking `classroom/js/host/selfpaced.js` | `npm test` |
 | Phone battlefield scene (ฉากบนมือถือ) | `classroom/js/play/scene.js` | — |

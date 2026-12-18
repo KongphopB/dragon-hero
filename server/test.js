@@ -965,7 +965,7 @@ function questBalanceTest() {
     };
     const want = [].concat.apply([], questOf("d_boss_dragon").scenes.map((s) => s.q));
     const a = play(0);
-    ok(a.m.count === 5 && a.m.chain && a.m.maxHp === Math.round(5 * a.m.baseDmg * G.QUEST_FIGHT_HP.cards.timed * G.CHAIN_HP * 3),
+    ok(a.m.count === 5 && a.m.chain && a.m.maxHp === Math.round(5 * a.m.baseDmg * G.QUEST_FIGHT_HP.cards.timed * ((G.FIGHT_TUNE.d_boss_dragon || {})["cards/timed"] || 1) * G.CHAIN_HP * 3),
       "the dragon faces all 5 questions of its quest, with HP for 5 (" + a.m.maxHp + ")");
     ok(JSON.stringify(a.asked) === JSON.stringify(want) && a.same && a.defeats === 0 && a.end === "DAY_END" && a.dayResult === "partial",
       "a class that misses everything: all 5 questions, one dragon all the way, it survives (day partial)");
@@ -1178,48 +1178,33 @@ function questBalanceTest() {
     ok(G.placeBg("bg_mine_rails", tmpDir) === "assets/bg/bg_mine_rails.webp", ".webp wins over .png");
   } finally { fs.rmSync(tmpDir, { recursive: true, force: true }); }
 
-  // --- the class sim: every quest, 20 students of mixed skill, every room setting
-  const sim = (pace, cards, games) => {
-    const all = DH_Q().map((q) => q.id);
+  // --- the class sim (server/classsim.js): 20 bots of mixed skill, every room setting
+  const CS = require("./classsim");
+  // every quest, 5 days per room: work scenes get done, fights are mostly won (days carry hearts and cards over)
+  CS.SETTINGS.forEach(([pace, cards]) => {
     let wd = 0, wn = 0, fd = 0, fn = 0;
-    for (let gm = 0; gm < games; gm++) {
+    const all = DH_Q().map((q) => q.id);
+    for (let gm = 0; gm < 20; gm++) {
       for (let ch = 0; ch < all.length; ch += 5) {
-        const r = mkRoom(20, { pace, days: all.slice(ch, ch + 5), opts: { cards, hideWrong: true, autoNext: false } });
-        G.start(r);
-        for (let safety = 0; r.phase !== "SUMMARY" && safety < 600; safety++) {
-          const g = r.game;
-          if (r.phase === "QUESTION") {
-            g.botTimers.forEach(clearTimeout); g.botTimers = [];
-            const limit = g.timeTotal ? g.timeTotal * 1000 : 60000;
-            r.players.forEach((p) => {
-              if (g.tactics) T.botTurn(r, p);
-              let delay = (0.15 + Math.random() * 0.6) * limit;
-              for (let t = 0; t < 5 && !g.answers.has(p.id); t++) {
-                G.answer(r, p, { qn: g.qNum, place: G.botPlace(g.q, Math.min(1, p.skill + t * 0.15)) });
-                g.botTimers.forEach(clearTimeout); g.botTimers = [];
-                delay += 0.08 * limit;
-              }
-              const a = g.answers.get(p.id);
-              if (a) { a.remRatio = g.timeTotal ? Math.max(0, 1 - delay / limit) : 0.4; a.secs = delay / 1000; }
-            });
-          }
-          if (r.phase === "MON_DEFEAT") r.players.forEach((p) => { if (p.draft) T.pickDraft(r, p, p.draft[0]); });
-          G.next(r);
-        }
-        r.game.steps.forEach((st, i) => {
-          const done = r.game.sceneResults[i] === "done";
-          if (st.kind === "work") { wn++; wd += done; } else { fn++; fd += done; }
+        CS.playRoom(all.slice(ch, ch + 5), pace, cards).forEach((sc) => {
+          if (sc.kind === "work") { wn++; wd += sc.done; } else { fn++; fd += sc.done; }
         });
-        G.stop(r);
       }
     }
-    return { work: Math.round(100 * wd / wn), fight: Math.round(100 * fd / fn) };
-  };
-  [["normal", false], ["normal", true], ["untimed", false], ["untimed", true]].forEach(([pace, cards]) => {
-    const s = sim(pace, cards, 20);
-    console.log(`    quest sim (${pace}, cards ${cards ? "on" : "off"}, 20 bots): work done ${s.work}%, fights won ${s.fight}%`);
-    ok(s.work >= 85, `a typical class finishes its work scenes (${s.work}%, ${pace}, cards ${cards})`);
-    ok(s.fight >= 60 && s.fight <= 90, `a typical class wins most quest fights, not all (${s.fight}%, ${pace}, cards ${cards})`);
+    const work = Math.round(100 * wd / wn), fight = Math.round(100 * fd / fn);
+    console.log(`    quest sim, 5-day rooms (${pace}, cards ${cards ? "on" : "off"}, 20 bots): work done ${work}%, fights won ${fight}%`);
+    ok(work >= 85, `a typical class finishes its work scenes (${work}%, ${pace}, cards ${cards})`);
+    ok(fight >= 55 && fight <= 95, `5-day rooms: a typical class wins most quest fights, not all (${fight}%, ${pace}, cards ${cards})`);
+  });
+  // one quest per lesson (the usual class): every fight is won about 3 times in 4, in every setting (owner 2026-12-18)
+  CS.SETTINGS.forEach(([pace, cards]) => {
+    const rates = CS.fightQuests().map((id) => [id, Math.round(100 * CS.fightWinRate(id, pace, cards, 100))]);
+    const avg = Math.round(rates.reduce((a, r) => a + r[1], 0) / rates.length);
+    const off = rates.filter((r) => r[1] < 55 || r[1] > 93);
+    console.log(`    one quest alone (${pace}, cards ${cards ? "on" : "off"}): ` + rates.map((r) => r[0].replace("d_", "") + " " + r[1]).join(", "));
+    ok(avg >= 65 && avg <= 85, `one quest alone: fights won ${avg}% on average (${pace}, cards ${cards})`);
+    ok(!off.length, `one quest alone: every fight is won 55–93% of the time (${pace}, cards ${cards})` +
+      (off.length ? ": off " + off.map((r) => r[0] + " " + r[1] + "%").join(", ") + " (run node tools/tune_fights.js)" : ""));
   });
 }
 function DH_Q() { return require("./shared").DH.QUEST_DAYS.quests; }

@@ -1,0 +1,68 @@
+{
+  "d_veg_cart": {
+    "plain/timed": 0.97,
+    "cards/timed": 0.97,
+    "plain/untimed": 0.94,
+    "cards/untimed": 0.96
+  },
+  "d_slime_swarm": {
+    "plain/timed": 0.95,
+    "cards/timed": 0.99,
+    "plain/untimed": 0.93,
+    "cards/untimed": 0.96
+  },
+  "d_boss_slime": {
+    "plain/timed": 0.94,
+    "cards/timed": 1,
+    "plain/untimed": 0.93,
+    "cards/untimed": 0.98
+  },
+  "d_goblin_scout": {
+    "plain/timed": 1,
+    "cards/timed": 0.84,
+    "plain/untimed": 0.98,
+    "cards/untimed": 0.82
+  },
+  "d_boss_goblin": {
+    "plain/timed": 0.97,
+    "cards/timed": 0.8,
+    "plain/untimed": 0.95,
+    "cards/untimed": 0.78
+  },
+  "d_snow_wolves": {
+    "plain/timed": 0.96,
+    "cards/timed": 0.81,
+    "plain/untimed": 0.95,
+    "cards/untimed": 0.78
+  },
+  "d_boss_fenrir": {
+    "plain/timed": 0.99,
+    "cards/timed": 0.86,
+    "plain/untimed": 0.97,
+    "cards/untimed": 0.84
+  },
+  "d_orc_guard": {
+    "plain/timed": 1,
+    "cards/timed": 0.44,
+    "plain/untimed": 1,
+    "cards/untimed": 0.43
+  },
+  "d_boss_orc": {
+    "plain/timed": 0.98,
+    "cards/timed": 0.62,
+    "plain/untimed": 0.96,
+    "cards/untimed": 0.6
+  },
+  "d_egg_carrier": {
+    "plain/timed": 1,
+    "cards/timed": 0.62,
+    "plain/untimed": 0.99,
+    "cards/untimed": 0.6
+  },
+  "d_boss_dragon": {
+    "plain/timed": 1.28,
+    "cards/timed": 1.25,
+    "plain/untimed": 1.24,
+    "cards/untimed": 1.23
+  }
+}
