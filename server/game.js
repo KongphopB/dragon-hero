@@ -943,7 +943,7 @@ function act(room, p, msg) {
 function monsterView(m) {
   if (!m) return m;
   const v = { id: m.id, stage: m.stage, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
-  if (m.work) { v.work = true; v.ob = m.ob; }      // quest days: an object to work on (clients draw DH.PROP_SPRITES[ob])
+  if (m.work) { v.work = true; v.ob = m.ob; v.hang = m.hang || null; }   // quest days: an object to work on (clients draw DH.PROP_SPRITES[ob], hung from m.hang ropes)
   if (m.mini) v.mini = true;
   if (m.look) v.look = m.look;
   return v;

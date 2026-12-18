@@ -869,6 +869,7 @@ function questBalanceTest() {
     const m = r.game.monster;
     ok(m.work && m.hang && m.hang.ropes.join() === "53,180" && m.hang.pulley === false,
       "a work scene with a hanging object carries its rope directions (egg basket: " + JSON.stringify(m.hang) + ")");
+    ok(JSON.stringify(G.monsterView(m).hang) === JSON.stringify(m.hang), "the screens get it too (monsterView keeps hang)");
     G.stop(r);
     const r2 = mkRoom(1, { days: ["d_prison_gate"], opts: { autoNext: false } });
     G.start(r2); toQuestion(r2);
