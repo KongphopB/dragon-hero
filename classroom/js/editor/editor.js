@@ -91,14 +91,23 @@
 
   function renderList() {
     var list = shown();
-    $("libList").innerHTML = '<div class="ed-h">แสดง ' + list.length + ' ข้อ</div>' +
+    $("libList").innerHTML =
+      '<div class="ed-h lib-list-head"><span>แสดง <b>' + list.length + '</b> ข้อ</span>' +
+        '<span class="lib-list-tip">กด 👁 ดู เพื่อเปิดภาพและคำอธิบายเฉลย</span></div>' +
       (list.length ? list.map(rowHtml).join("") : '<p class="ed-empty">ไม่พบโจทย์ตามที่กรองไว้</p>');
+  }
+
+  function lvClass(lv) {
+    if (lv === "ง่าย") return " is-easy";
+    if (lv === "กลาง") return " is-mid";
+    if (lv === "ยาก") return " is-hard";
+    return "";
   }
 
   function badge(it) {
     if (it.mine) return '<span class="ed-src is-mine">🧑‍🏫 ครูแต่ง</span>';
     if (it.edited) return '<span class="ed-src is-edited">✏️ แก้แล้ว</span>';
-    return '<span class="ed-src">📚 ของเกม</span>';
+    return '<span class="ed-src is-bank">📚 ของเกม</span>';
   }
 
   function rowHtml(it) {
@@ -106,13 +115,13 @@
     return '<div class="ed-item lib-item' + (open ? " is-open" : "") + '">' +
       '<div class="lib-row">' +
         '<span class="ed-stage" title="' + esc(monsterName(q.stage)) + '">ด่าน ' + q.stage + '</span>' +
-        '<div class="ed-item-body"><div class="ed-item-top"><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(topicName(q.topic)) + '</span>' +
+        '<div class="ed-item-body"><div class="ed-item-top"><span class="su-chip' + lvClass(q.lv) + '">' + esc(q.lv) + '</span><span class="su-chip is-topic">' + esc(topicName(q.topic)) + '</span>' +
           '<b class="lib-tg">' + esc(q.tg) + '</b>' + badge(it) + '<span class="lib-tm">⏱ ' + (q.tm || 30) + ' วิ</span></div>' +
           '<div class="ed-item-text' + (open ? " is-full" : "") + '">' + esc(q.t) + '</div></div>' +
         '<div class="ed-item-btns">' +
-          '<button type="button" class="btn-sec" data-peek="' + esc(it.id) + '" title="ดูภาพและเฉลย">' + (open ? "▲ ซ่อน" : "👁 ดู") + '</button>' +
+          '<button type="button" class="btn-sec' + (open ? " is-active" : "") + '" data-peek="' + esc(it.id) + '" title="ดูภาพและเฉลย">' + (open ? "▲ ซ่อน" : "👁 ดู") + '</button>' +
           '<button type="button" class="btn-sec" data-edq="' + esc(it.id) + '">✏️ แก้</button>' +
-          (it.edited ? '<button type="button" class="btn-sec" data-reset="' + esc(it.id) + '" title="กลับไปเป็นโจทย์เดิมของเกม">↺ คืนค่าเดิม</button>' : '') +
+          (it.edited ? '<button type="button" class="btn-sec lib-reset" data-reset="' + esc(it.id) + '" title="กลับไปเป็นโจทย์เดิมของเกม">↺ คืนค่าเดิม</button>' : '') +
           (it.mine ? '<button type="button" class="btn-sec lb-danger" data-delq="' + esc(it.id) + '" title="ลบโจทย์นี้">🗑</button>' : '') +
         '</div>' +
       '</div>' +
@@ -125,7 +134,7 @@
     var svg = "";
     try { svg = window.FBD.renderSceneSvg(q, { showReveal: true, revealMode: "key" }); } catch (e) { svg = ""; }
     return '<div class="lib-peek"><div class="lib-peek-board fbd-board">' + svg + '</div>' +
-      '<div class="lib-peek-why"><b>คำอธิบายเฉลย</b><p>' + esc(q.why || "-") + '</p></div></div>';
+      '<div class="lib-peek-why"><b>📖 คำอธิบายเฉลย</b><p>' + esc(q.why || "-") + '</p></div></div>';
   }
 
   // ---------------------------------------------------------------- editing
@@ -200,8 +209,9 @@
             '<textarea id="ltWhy" rows="4" maxlength="800">' + esc(q.why || "") + '</textarea></section>' +
         '</div>' +
         '<div class="qf-side">' +
-          '<div class="rpg-card qf-board-card"><div class="qf-board-hint">เฉลยของข้อนี้</div>' + peekHtml(q).replace(/<div class="lib-peek-why">[\s\S]*$/, "</div>") + '</div>' +
-          '<div class="rpg-card qf-save"><button type="button" class="btn-pri" id="ltSave" style="width:100%">💾 บันทึกการแก้</button></div>' +
+          '<div class="rpg-card qf-board-card"><div class="qf-board-hint">🔑 เฉลยของข้อนี้ (คงเดิม)</div>' + peekHtml(q).replace(/<div class="lib-peek-why">[\s\S]*$/, "</div>") + '</div>' +
+          '<div class="rpg-card qf-save"><button type="button" class="btn-pri" id="ltSave" style="width:100%">💾 บันทึกการแก้</button>' +
+            '<div class="qf-save-note">เก็บไว้ในเบราว์เซอร์เครื่องนี้ ใช้กับทุกห้องที่เปิดจากเครื่องนี้</div></div>' +
         '</div>' +
       '</div>';
     $("ltCancel").onclick = function () { back(); };
@@ -272,7 +282,7 @@
     var info = { mine: S.isMineId(it.ref), edited: !!(it.ref && !S.isMineId(it.ref) && S.getEdit(it.ref)) };
     return '<div class="ed-item">' +
       '<span class="ed-stage" title="' + esc(monsterName(q.stage)) + '">ด่าน ' + q.stage + '</span>' +
-      '<div class="ed-item-body"><div class="ed-item-top"><span class="su-chip">' + esc(q.lv) + '</span><span class="su-chip">' + esc(q.tg) + '</span>' +
+      '<div class="ed-item-body"><div class="ed-item-top"><span class="su-chip' + lvClass(q.lv) + '">' + esc(q.lv) + '</span><span class="su-chip is-topic">' + esc(q.tg) + '</span>' +
         badge(info) + '<span class="lib-tm">⏱ ' + (q.tm || 30) + ' วิ</span></div>' +
         '<div class="ed-item-text">' + esc(q.t) + '</div></div>' +
       '<div class="ed-item-btns">' +
