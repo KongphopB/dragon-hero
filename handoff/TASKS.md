@@ -29,6 +29,43 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 
 # Open tasks
 
+## T74 [x] (design, owner asked 2026-12-18) Hanging objects hang in the work scenes (size M)
+**Why:** the lead played "ตะกร้าไข่เหนือลาวา" on the teacher screen. The story says the basket hangs over lava on two
+ropes, but in the encounter and work scenes the basket stands on the cliff ground like a crate. The same happens in
+about 14 quest days (shop sign, slime swing, sacks on vines, lanterns, bell, spiked ball, lift cage, prison gate,
+pulley lifts, egg basket). On a projector this is the first thing the class sees, before the question.
+
+**The data is ready (lead did it):** a work target now carries `m.hang` = `{ ropes: [angles], pulley: bool }` or
+`null` (`DH.hangOf(q)` in `js/data/characters.js`, from the scene's first question; angles in degrees, 0 = right,
+90 = straight up, 180 = left; the board's own drawing of the same question uses these angles). It is on
+`g.monster` in single player (`js/core/game.js`, zone-board work quests) and on the teacher view's `monster` in
+classroom quest days (`server/game.js`). Examples: egg basket `[53, 180]`, slime swing `[90]`, prison gate `[90]` +
+pulley, spiked ball `[45, 180]`.
+
+**What to build** (`DH.Screens.monsterHtml` work branch in `js/ui/screens/common.js`, `css/scenes.css` `.work-slot`,
+and the same prop in `js/ui/screens/stage-end.js`; the teacher screen uses the same helper through
+`classroom/js/host/game.js` `monsterHtml`):
+1. When `m.hang` is set, lift the prop off the ground (about one prop-height) and draw each rope from the prop's top
+   ring out along its angle to the edge of the scene or a short way past the prop (an upward rope looks tied to
+   something above the frame; a sideways one to something off to the side). Use the quest's rope look where you
+   can: vine for sacks on branches, chain for the lift cage and the gate, rope otherwise (the question's `q.rs`
+   says which; put it on `m.hang` if you need it and tell the lead what you added).
+2. `pulley: true`: a small pulley wheel at the top where the rope turns.
+3. A slow, small sway (a few degrees) while idle, using `rotate` or `translate`, not `transform` on `#hgWorld` /
+   `.scene-stage`. When the work is done, the existing `work-done` animations should still read: for a hanging prop,
+   a short lift or settle instead of the slide.
+4. A shadow or glow on the ground under it, so it is clearly in the air (over lava: a warm glow).
+5. `m.hang` null: exactly as today.
+
+**Check on screens:** teacher screen at 1366×768 and 1920×1080, the zone board on a 375 px phone. Try
+`d_egg_basket`, `d_slime_swing`, `d_prison_gate`, `d_fort_traps`, and one non-hanging quest (`d_veg_cart`).
+
+**Rules:** don't touch `server/`, `js/data/questions.js`, `js/data/quest-days.js` or `js/ui/fbd-board.js`.
+Some places still have no own background picture (owner makes those), so don't draw scenery behind the prop.
+Check: `npm test` (3 × `all passed`) and `python tools/stamp.py`; before committing, `python tools/stamp.py --staged`.
+Write in `handoff/UPDATES.md` what changed. Branch is `main`. Commit locally only if `git status` is clean when you start.
+**STOP** after T74: the lead checks it on the live site.
+
 ## T72 [x] (design, owner asked 2026-12-17) Game-style "are you sure?" boxes instead of the browser's grey ones (size S)
 **Why:** the class show is in early January. Today 6 buttons on the teacher's pages open the browser's own grey
 `confirm()` box, which looks broken on the projector. Make one in-game box and use it for all 6.

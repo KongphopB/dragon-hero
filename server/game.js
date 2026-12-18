@@ -232,7 +232,9 @@ function initStep(room) {
   const base = { hp: maxHp, maxHp, phase: 1, count, baseDmg: zone.baseDmg, stage: zone.stage, bg: placeBg(step.place) || zone.bg };
   g.stageIdx = zone.stage - 1;              // tactics scale their hits by the zone
   if (step.kind === "work") {
-    g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false }, base);
+    const firstQ = edited(room, DH.QUESTIONS.filter((q) => q.id === step.qids[0])[0]);
+    g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false,
+      hang: DH.hangOf(firstQ) }, base);
   } else {
     const mon = zoneOf(step.mon);
     g.monster = Object.assign({

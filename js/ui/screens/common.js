@@ -11,12 +11,127 @@
     return "";
   };
 
+  var HANG_RING_Y = {
+    lift_cage: 11, lantern: 11, fort_gate: 11,
+    bell: 12, egg_basket: 12, cage_wood: 12,
+    shop_sign: 14, slime_swing: 15, sack: 21,
+    fruit_crate: 22, veg_crate: 22, spiked_ball: 27
+  };
+  var TWIN_RING_OB = { shop_sign: true, fort_gate: true };
+  var HANG_LOOK = {
+    rope:  { out: "#291506", core: "#d97706", hi: "#fde68a", dash: "5 5" },
+    vine:  { out: "#052e16", core: "#16a34a", hi: "#4ade80", dash: "6 7" },
+    chain: { out: "#0f172a", core: "#94a3b8", hi: "#e2e8f0", dash: "8 4", inner: "#1e293b" },
+    goo:   { out: "#134e4a", core: "#2dd4bf", hi: "#ccfbf1", dash: "4 8" }
+  };
+
+  function hangLineSvg(x1, y1, x2, y2, style, leaves) {
+    var lk = HANG_LOOK[style] || HANG_LOOK.rope;
+    var cap = style === "chain" ? "round" : "butt";
+    var line = function (w, col, dash) {
+      return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) +
+        '" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="' + cap + '"' +
+        (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    };
+    var out = style === "chain"
+      ? line(7.5, lk.out, "8 4") + line(4.6, lk.core, "8 4") + line(2.0, lk.inner, "4 8") + line(1.4, lk.hi, "3 9")
+      : line(6.8, lk.out) + line(4.0, lk.core) + line(2.0, lk.hi, lk.dash);
+    if (style === "vine" && leaves) {
+      var dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      var ux = dx / d, uy = dy / d, nx = -uy, ny = ux;
+      [34, 78, 126, 178].forEach(function (dist, i) {
+        if (dist >= d) return;
+        var s = i % 2 ? 1 : -1;
+        var lx = x1 + ux * dist + nx * s * 4.8;
+        var ly = y1 + uy * dist + ny * s * 4.8;
+        var ang = Math.atan2(uy, ux) * 180 / Math.PI + s * 45;
+        out += '<ellipse cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" rx="4.2" ry="2.2" transform="rotate(' +
+          ang.toFixed(0) + ' ' + lx.toFixed(1) + ' ' + ly.toFixed(1) + ')" fill="#22c55e" stroke="#052e16" stroke-width="1.3"/>';
+      });
+    }
+    return out;
+  }
+
+  function hangArcSvg(dPath, style) {
+    var lk = HANG_LOOK[style] || HANG_LOOK.rope;
+    var p = function (w, col, dash) {
+      return '<path d="' + dPath + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round"' +
+        (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
+    };
+    return style === "chain"
+      ? p(7.5, lk.out, "8 4") + p(4.6, lk.core, "8 4") + p(2.0, lk.inner, "4 8")
+      : p(6.8, lk.out) + p(4.0, lk.core) + p(2.0, lk.hi, lk.dash);
+  }
+
+  function hangSvgHtml(m, h, rs) {
+    var ringY = HANG_RING_Y[m.ob] || 14;
+    var twin = !!TWIN_RING_OB[m.ob];
+    var out = "";
+    if (h.pulley) {
+      var py = -44, px = 59, pr = 11;
+      if (twin) {
+        out += hangLineSvg(27, ringY, 48, -12, rs, false) + hangLineSvg(69, ringY, 48, -12, rs, false);
+        out += '<circle cx="48" cy="-12" r="3.6" fill="#64748b" stroke="#0f172a" stroke-width="1.6"/>';
+      }
+      out += hangLineSvg(48, twin ? -12 : ringY, 48, py, rs, true);
+      out += hangLineSvg(70, py, 80, 128, rs, true);
+      out += hangArcSvg("M 48 " + py + " A " + pr + " " + pr + " 0 0 1 70 " + py, rs);
+      // Ceiling hanger bracket + grooved pulley wheel sitting neatly on top of the rope turn
+      out += '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#0f172a" stroke-width="7"/>' +
+        '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#64748b" stroke-width="3.6"/>' +
+        '<circle cx="' + px + '" cy="' + py + '" r="13.5" fill="#78350f" stroke="#0f172a" stroke-width="2.4"/>' +
+        '<circle cx="' + px + '" cy="' + py + '" r="8.2" fill="#451a03" stroke="#d97706" stroke-width="1.4"/>' +
+        '<path d="M ' + (px - 3.5) + ' ' + py + ' L ' + (px - 3.5) + ' ' + (py - 17) + ' L ' + (px + 3.5) + ' ' + (py - 17) + ' L ' + (px + 3.5) + ' ' + py + ' Z" fill="#94a3b8" stroke="#0f172a" stroke-width="1.8"/>' +
+        '<circle cx="' + px + '" cy="' + py + '" r="3.4" fill="#fbbf24" stroke="#0f172a" stroke-width="1.4"/>';
+    } else {
+      var up = [], side = [];
+      (h.ropes || []).forEach(function (a) {
+        if (a > 0 && a < 180) up.push(a);
+        else side.push(a);
+      });
+      side.forEach(function (a) {
+        var sx = a === 180 ? 22 : 74;
+        var sStyle = (rs === "chain" && m.ob === "spiked_ball") ? "rope" : rs;
+        out += hangLineSvg(sx, 46, a === 180 ? sx - 680 : sx + 680, 46, sStyle, false);
+      });
+      if (twin && up.length === 1) {
+        out += hangLineSvg(27, ringY, 48, -12, rs, false) + hangLineSvg(69, ringY, 48, -12, rs, false);
+        out += '<circle cx="48" cy="-12" r="3.6" fill="#92400e" stroke="#1c1917" stroke-width="1.6"/>';
+      }
+      up.forEach(function (a, idx) {
+        var rad = a * Math.PI / 180;
+        var c = Math.cos(rad), s = Math.sin(rad);
+        var ax = (twin && up.length >= 2) ? (c > 0.01 ? 69 : (c < -0.01 ? 27 : (idx ? 69 : 27))) : 48;
+        var ay = (twin && up.length === 1) ? -12 : ringY;
+        out += hangLineSvg(ax, ay, ax + c * 580, ay - s * 580, rs, true);
+      });
+    }
+    return '<svg class="work-hang-svg" viewBox="0 0 96 96" overflow="visible" aria-hidden="true">' + out + '</svg>';
+  }
+
   // Monster = action wrapper (enter / lunge / hurt / dead) > rig with its own idle loop > overlapping layered parts.
   // workInner: extra markup inside a work target's slot (the classroom's work crew, K.workCrewHtml).
   K.monsterHtml = function (m, animClass, extraStyle, workInner) {
     if (m.work) {
-      return '<div class="monster-slot work-slot ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
-        '<img class="work-prop" src="' + DH.esc(m.sprite) + '" alt="' + DH.esc(m.name) + '">' +
+      var h = m.hang && Array.isArray(m.hang.ropes) && m.hang.ropes.length ? m.hang : null;
+      if (!h) {
+        return '<div class="monster-slot work-slot ' + (animClass || "anim-mon-idle") + '" style="' + (extraStyle || "") + '">' +
+          '<img class="work-prop" src="' + DH.esc(m.sprite) + '" alt="' + DH.esc(m.name) + '">' +
+          (workInner || "") +
+          '<div class="monster-shadow"></div></div>';
+      }
+      var rs = h.rs || ((m.ob === "lift_cage" || m.ob === "fort_gate" || m.ob === "bell" || m.ob === "spiked_ball")
+        ? "chain"
+        : (m.ob === "sack" && (m.zoneId === "goblin" || /gob|tree|branch/i.test(m.bg || "")) ? "vine" : "rope"));
+      var hasSide = h.ropes.some(function (a) { return a === 0 || a === 180; });
+      var isLava = /lava|dragon/i.test(m.bg || "") || m.zoneId === "dragon" || m.stage === 5;
+      var cls = "monster-slot work-slot is-hanging" + (h.pulley ? " is-pulley" : "") + (hasSide ? " has-side-rope" : "") +
+        (isLava ? " is-lava" : "") + " " + (animClass || "anim-mon-idle");
+      return '<div class="' + cls + '" style="' + (extraStyle || "") + '">' +
+        '<div class="work-hang-unit">' +
+          hangSvgHtml(m, h, rs) +
+          '<img class="work-prop" src="' + DH.esc(m.sprite) + '" alt="' + DH.esc(m.name) + '">' +
+        '</div>' +
         (workInner || "") +
         '<div class="monster-shadow"></div></div>';
     }

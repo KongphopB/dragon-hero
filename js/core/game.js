@@ -93,6 +93,7 @@
       work: work,
       mini: !work,
       ob: zq.ob || "",
+      hang: work ? DH.hangOf(DH.QUESTIONS.filter(function (q) { return q.id === (zq.pool || [])[0]; })[0]) : null,
       look: zq.look || null,
       who: zq.who || "",
       open: zq.open || "",

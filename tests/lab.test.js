@@ -500,6 +500,10 @@ suite("Clash clip template (T17)", ["js/data/stages.js", "js/stage/templates/cla
       ok(byId("s2_pulley_crate_rest").pl && S.bankById("s2_pulley_crate_rest").pl && S.bankById("s2_pulley_crate_rest").ex.length === byId("s2_pulley_crate_rest").ex.length,
         "a pulley question keeps its pulley and key even if an edit says otherwise");
       S.clearEdit("s2_pulley_crate_rest");
+      ok(DH.hangOf({ k: "r", rp: [53, 180] }).ropes.join() === "53,180" && DH.hangOf({ k: "inc", rp: [37] }) === null &&
+        DH.hangOf({ k: "r", rp: [180] }) === null && DH.hangOf({ k: "flat", rp: [90], pl: 1 }) === null && DH.hangOf(null) === null &&
+        DH.hangOf({ k: "r", rp: [90], pl: 1 }).pulley === true,
+        "hangOf: a rope question with a rope going up hangs; a slope, a sideways pull or a cart on the ground does not");
       ok(DH.forceName("T", { two: 1 }) === "แรงตึงเชือก 1 (T₁)" && DH.forceName("T", flat) === DH.FORCES.T.n && DH.forceName("U", {}) === DH.FORCES.U.n,
         "result lists call the first rope T₁ when there are two ropes, as the board's button does");
       // a pack from before the library, with a written question inside
@@ -1659,6 +1663,11 @@ suite("FBD free body", ["js/data/characters.js", "js/data/questions.js", "js/ui/
   const train = svg(Q.find((q) => q.id === "s3_sled_train_front_ice"), false);
   ok(/<text x="100"[^>]*>A<\/text>/.test(pair) && /<text x="40"[^>]*>B<\/text>/.test(train) && /<text x="102" y="125"[^>]*>เชือก 2<\/text>/.test(train),
     "tied by a rope: the neighbour sits further out than a touching block, and the rope's name sits in the gap above the rope");
+  const egg = Q.filter((x) => x.id === "s5_egg_basket_held")[0], land = (o) => F.renderSceneSvg(egg, o);
+  ok(land({ biome: "task", stage: 5 }).includes(F.BIOMES.dragon.hillFar) && !land({ biome: "task", stage: 5 }).includes(B.hillFar),
+    "a quest-day task (monster id \"task\") gets the backdrop of the quest's zone, not the slime field");
+  ok(land({ biome: "task" }).includes(F.BIOMES.dragon.hillFar) && land({ biome: "goblin" }).includes(F.BIOMES.goblin.hillFar),
+    "an unknown biome falls back to the question's stage; a known one still wins");
   ok(!/A22 22|A30 30/.test(svg(flat, false)) && !/>A<\/text>/.test(svg(flat, false)), "a plain flat question draws no pulley and no neighbour");
   const hang = { k: "hang", rp: [90], type: "A", ex: [["W", 270], ["T", 90]] };
   [scen, top] = split(svg(hang, true));
@@ -1852,6 +1861,42 @@ suite("New quest props, sets & board (T73)", [
   const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
   ok(scCss.includes(".zb-quests") && scCss.includes("flex-wrap: wrap") && scCss.includes(".zb-badges") && scCss.includes(".zb-stamp"),
     "T73: css/scenes.css styles wrapped 3+2 zone quest board cards and stamps");
+});
+
+// ------------------------------------------------------------------ T74: Hanging props hang in work scenes
+suite("Hanging work props (T74)", [
+  "js/data/characters.js", "js/ui/screens/core.js", "js/ui/screens/common.js"
+], (DH) => {
+  ok(DH.hangOf({ k: "r", rp: [90], rs: "chain" }).rs === "chain" &&
+     DH.hangOf({ k: "r", rp: [90], ob: "sack", t: "กระสอบแขวนกิ่งสน" }).rs === "vine" &&
+     DH.hangOf({ k: "r", rp: [90] }).rs === "rope",
+    "T74: DH.hangOf reports rs (chain/vine/rope) while preserving ropes and pulley");
+  const mGround = { id: "task", work: true, ob: "veg_cart", name: "เกวียนผัก", sprite: "x.png", hang: null };
+  const hGround = DH.Screens.monsterHtml(mGround, "anim-mon-idle");
+  ok(hGround.includes("work-slot") && !hGround.includes("is-hanging") && !hGround.includes("work-hang-svg"),
+    "T74: work prop with hang=null renders identically to non-hanging slot");
+
+  const mEgg = { id: "task", work: true, ob: "egg_basket", name: "ตะกร้าไข่", bg: "assets/bg/bg_lava_nest.webp", sprite: "e.png",
+    hang: { ropes: [53, 180], pulley: false, rs: "rope" } };
+  const hEgg = DH.Screens.monsterHtml(mEgg, "anim-mon-enter");
+  ok(hEgg.includes("is-hanging") && hEgg.includes("has-side-rope") && hEgg.includes("is-lava") && hEgg.includes("work-hang-svg"),
+    "T74: lava egg basket renders is-hanging, has-side-rope, is-lava, and SVG ropes");
+
+  const mGate = { id: "task", work: true, ob: "fort_gate", name: "ประตูคุก", bg: "assets/bg/bg_fort_hall.webp", sprite: "g.png",
+    hang: { ropes: [90], pulley: true, rs: "chain" } };
+  const hGate = DH.Screens.monsterHtml(mGate, "anim-mon-idle");
+  ok(hGate.includes("is-pulley") && hGate.includes("<circle") && hGate.includes("#94a3b8"),
+    "T74: pulley prison gate renders is-pulley wheel and steel chain styling");
+
+  const stageEnd = fs.readFileSync(path.join(ROOT, "js/ui/screens/stage-end.js"), "utf8");
+  ok(stageEnd.includes('K.monsterHtml(m, won ? "work-done" : "work-fail")'),
+    "T74: stage-end QUEST_DONE reuses K.monsterHtml for hanging/work targets");
+  const hostGame = fs.readFileSync(path.join(ROOT, "classroom/js/host/game.js"), "utf8");
+  ok(hostGame.includes("m.hang ? JSON.stringify(m.hang)"),
+    "T74: classroom host worldKey includes m.hang across multi-scene quest days");
+  const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(scCss.includes(".work-slot.is-hanging") && scCss.includes(".work-hang-unit") && scCss.includes(".work-slot.is-hanging.is-lava .monster-shadow"),
+    "T74: css/scenes.css styles .work-slot.is-hanging lift, sway, lava glow, and mobile sizing");
 });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

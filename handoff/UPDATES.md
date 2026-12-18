@@ -14,6 +14,16 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### T74 — Hanging objects hang in the work scenes — DONE — 2026-12-18
+- Changed: `js/data/characters.js`, `js/ui/screens/common.js`, `js/ui/screens/stage-end.js`, `classroom/js/host/game.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T74 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped all 5 changed files (`all stamps up to date` on verify)
+- Checked: n/a browser (`AGENTS.md` rule); verified `node --check` across all edited JS and SVG/CSS behavior for `hang: null`, pulley, twin-ring (`shop_sign`/`fort_gate`), side-rope (`180°`), lava glow, and `<=640px` scaling.
+- Decisions: Added `rs` (`q.rs` or `"vine"` for branch sacks, else `"rope"`) to `DH.hangOf(q)` on `m.hang` (`js/data/characters.js`) so teacher & solo screens share `rope`/`vine`/`chain`/`goo` styles; `worldKey(m)` in `classroom/js/host/game.js` now keys on `m.hang` & `m.bg` so multi-scene quest days swap ropes/pulley between scenes; `QUEST_DONE` (`stage-end.js`) reuses `K.monsterHtml`; lifted `.work-hang-unit` with `rotate`/`translate` sway/lift/settle (no stage `transform`) and warm lava ground glow when over lava.
+- Questions for lead: none (added `rs` to `DH.hangOf(q)`'s `m.hang` return object; existing `.ropes`/`.pulley` assertions pass unchanged).
+- Commit: not committed (`git status` had 28 pre-existing/lead uncommitted files when T74 started; kept clean per AGENTS.md rule).
+
+---
+
 ### T73 — Art and films for the 10 new quests — DONE — 2026-12-17
 - Changed: `tools/props/build_props.py`, `tools/props/preview.png`, `js/data/prop-sprites.js`, `js/data/scenes.js`, `js/data/cutscenes.js`, `js/ui/screens/zone-board.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
 - Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T73 suite, `tests/mastery.test.js`); `python tools/stamp.py` → `all stamps up to date`

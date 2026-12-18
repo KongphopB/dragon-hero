@@ -132,7 +132,9 @@
   }
 
   // quest days reuse ids ("task" for every work scene, a monster for several fights): key the world on more
-  function worldKey(m) { return m.id + "|" + (m.ob || "") + "|" + m.name; }
+  function worldKey(m) {
+    return m.id + "|" + (m.ob || "") + "|" + m.name + "|" + (m.hang ? JSON.stringify(m.hang) : "") + "|" + (m.bg || "");
+  }
 
   function backdrop(src) { var b = $("hgBackdrop"); if (b && b.getAttribute("src") !== src) b.src = src; }
 

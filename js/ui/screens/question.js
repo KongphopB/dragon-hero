@@ -175,7 +175,7 @@
       }
       var mountBoard = function (heroSrc) {
         boardCtrl = global.FBD.mount(document.getElementById("soloBoard"), g.curQ, {
-          biome: g.monster && g.monster.id,
+          biome: g.monster && g.monster.id, stage: g.monster && g.monster.stage,
           heroSrc: heroSrc,
           initialState: Object.keys(g.draftPlace).length ? g.draftPlace : undefined,
           overlayArrows: aid.overlayArrows,

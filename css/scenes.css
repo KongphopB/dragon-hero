@@ -854,7 +854,7 @@ body.danger-edge::after {
   .zb-quest .gh-q-flav { font-size: 0.83rem; }
 }
 .work-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: margin-right .3s ease; }
-.work-prop { width: 96px; height: 96px; image-rendering: pixelated; transition: translate .35s ease-out; }
+.work-prop { width: 96px; height: 96px; image-rendering: pixelated; transition: translate .35s ease-out; position: relative; z-index: 2; }
 .work-slot.work-done .work-prop { animation: workSlideR .65s ease-out both; }
 .work-slot:has(.pose-pull.side-L).work-done .work-prop,
 .work-slot:has(.pose-push.side-R.is-flip).work-done .work-prop { animation: workSlideL .65s ease-out both; }
@@ -863,6 +863,66 @@ body.danger-edge::after {
 .work-slot:has(.pose-lift.is-working) .work-prop { translate: 0 -14px; }
 .work-slot:has(.pose-check).work-done .work-prop { animation: workCheckGleam .6s ease-out both; }
 .work-slot.work-fail .work-prop { filter: grayscale(.6) brightness(.8); }
+
+/* Hanging work objects (m.hang set): lifted off the ground, overhead ropes / chains / vines, pulley wheel, idle sway, ground shadow / lava glow. */
+.work-slot.is-hanging { --hang-lift: 82px; width: 96px; height: 96px; }
+.work-hang-unit {
+  position: relative; width: 100%; height: 100%; flex: none;
+  translate: 0 calc(-1 * var(--hang-lift, 82px));
+  transform-origin: 50% -110px;
+  animation: workHangSway 3.8s ease-in-out infinite;
+}
+.work-slot.is-hanging.has-side-rope .work-hang-unit {
+  transform-origin: 50% -80px;
+  animation: workHangTaut 3.2s ease-in-out infinite;
+}
+.work-hang-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.work-slot.is-hanging .monster-shadow {
+  width: 62%; height: 12px; opacity: 0.85;
+  background: radial-gradient(ellipse, rgba(0, 0, 0, 0.65) 0%, rgba(0, 0, 0, 0.25) 62%, transparent 100%);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.42);
+  animation: workHangShadow 3.8s ease-in-out infinite;
+}
+.work-slot.is-hanging.has-side-rope .monster-shadow { animation: workHangTautShadow 3.2s ease-in-out infinite; }
+.work-slot.is-hanging.is-lava .monster-shadow {
+  width: 80%; height: 16px; opacity: 1;
+  background: radial-gradient(ellipse, rgba(251, 146, 60, 0.92) 0%, rgba(239, 68, 68, 0.6) 52%, rgba(127, 29, 29, 0.16) 86%, transparent 100%);
+  box-shadow: 0 0 22px rgba(249, 115, 22, 0.8);
+  animation: workLavaGlow 2.2s ease-in-out infinite;
+}
+.work-slot.is-hanging.is-lava .work-prop { filter: drop-shadow(0 6px 10px rgba(249, 115, 22, 0.42)); }
+.work-slot.is-hanging.anim-mon-enter .work-hang-unit { animation: workHangEnter .45s ease-out both, workHangSway 3.8s ease-in-out .45s infinite; }
+.work-slot.is-hanging.has-side-rope.anim-mon-enter .work-hang-unit { animation: workHangEnter .45s ease-out both, workHangTaut 3.2s ease-in-out .45s infinite; }
+
+/* For hanging objects, work-done performs a lift / settle rather than sliding horizontally off their rope. */
+.work-slot.is-hanging.work-done .work-hang-unit { animation: workHangSettle .75s ease-out both; }
+.work-slot.is-hanging.is-pulley.work-done .work-hang-unit,
+.work-slot.is-hanging:has(.pose-rope, .pose-lift).work-done .work-hang-unit { animation: workHangHoist .8s ease-out both; }
+.work-slot.is-hanging.work-done .work-prop,
+.work-slot.is-hanging:has(.pose-pull, .pose-push, .pose-lift, .pose-rope, .pose-check).work-done .work-prop { animation: workCheckGleam .65s ease-out both; }
+.work-slot.is-hanging:has(.pose-lift.is-working) .work-prop { translate: none; }
+.work-slot.is-hanging.work-fail .work-hang-unit { animation: none; rotate: -4deg; translate: 0 calc(-1 * var(--hang-lift, 82px) + 5px); }
+
+@keyframes workHangEnter { from { opacity: 0; translate: 0 calc(-1 * var(--hang-lift, 82px) - 14px); } to { opacity: 1; translate: 0 calc(-1 * var(--hang-lift, 82px)); } }
+@keyframes workHangSway { 0%, 100% { rotate: -2.2deg; } 50% { rotate: 2.2deg; } }
+@keyframes workHangTaut { 0%, 100% { translate: 0 calc(-1 * var(--hang-lift, 82px)); } 50% { translate: 0 calc(-1 * var(--hang-lift, 82px) - 2px); } }
+@keyframes workHangSettle {
+  0% { translate: 0 calc(-1 * var(--hang-lift, 82px)); rotate: -2deg; }
+  45% { translate: 0 calc(-1 * var(--hang-lift, 82px) - 14px); rotate: 1.5deg; }
+  100% { translate: 0 calc(-1 * var(--hang-lift, 82px) - 4px); rotate: 0deg; }
+}
+@keyframes workHangHoist {
+  0% { translate: 0 calc(-1 * var(--hang-lift, 82px)); rotate: 0deg; }
+  55% { translate: 0 calc(-1 * var(--hang-lift, 82px) - 22px); rotate: 1.2deg; }
+  100% { translate: 0 calc(-1 * var(--hang-lift, 82px) - 12px); rotate: 0deg; }
+}
+@keyframes workHangShadow { 0%, 100% { translate: -3px 0; scale: .96 1; } 50% { translate: 3px 0; scale: 1.02 1; } }
+@keyframes workHangTautShadow { 0%, 100% { translate: -1px 0; } 50% { translate: 1px 0; } }
+@keyframes workLavaGlow { 0%, 100% { opacity: 0.78; scale: .94 1; } 50% { opacity: 1; scale: 1.07 1.05; } }
+@media (max-width: 640px) {
+  .scene-stage:not(.hg-world) .work-prop { width: 72px; height: 72px; }
+  .scene-stage:not(.hg-world) .work-slot.is-hanging { --hang-lift: 46px; width: 72px; height: 72px; }
+}
 @keyframes workSlideR { 0% { translate: 0 0; } 55% { translate: 14px 0; } 100% { translate: 7px 0; } }
 @keyframes workSlideL { 0% { translate: 0 0; } 55% { translate: -14px 0; } 100% { translate: -7px 0; } }
 @keyframes workLiftProp { 0% { translate: 0 0; } 50% { translate: 0 -18px; } 100% { translate: 0 -10px; } }
@@ -951,7 +1011,9 @@ body.danger-edge::after {
 
 @media (prefers-reduced-motion: reduce) {
   .work-crew.is-working .avatar-stack, .work-crew.pose-pull.is-working .crew-rope,
-  .work-crew.pose-lift.is-working::after, .work-slot.work-done .work-prop { animation: none !important; }
+  .work-crew.pose-lift.is-working::after, .work-slot.work-done .work-prop,
+  .work-slot.is-hanging .work-hang-unit, .work-slot.is-hanging .monster-shadow,
+  .work-slot.is-hanging.work-done .work-hang-unit { animation: none !important; }
 }
 .quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
 .quest-reward.is-none { color: #94a3b8; font-weight: 600; }

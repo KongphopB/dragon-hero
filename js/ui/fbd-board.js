@@ -47,8 +47,11 @@
   };
   var STAGE_TO_BIOME = ["slime", "goblin", "fenrir", "orc", "dragon"];
 
+  // opts.biome is usually the monster id. A quest-day task's "monster" is "task", which is no biome:
+  // then the zone of the place (opts.stage, the quest's stage) or of the question decides.
   function resolveBiome(q, opts) {
-    var key = (opts && opts.biome) || STAGE_TO_BIOME[((q && q.stage) || 1) - 1] || "slime";
+    var key = opts && opts.biome;
+    if (!BIOMES[key]) key = STAGE_TO_BIOME[((opts && opts.stage) || (q && q.stage) || 1) - 1];
     return BIOMES[key] || BIOMES.slime;
   }
 

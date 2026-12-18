@@ -70,7 +70,7 @@
     bind: function (g) {
       var mount = function (heroSrc) {
         global.FBD.mount(document.getElementById("soloRevBoard"), g.lastRes.q, {
-          biome: g.monster && g.monster.id,
+          biome: g.monster && g.monster.id, stage: g.monster && g.monster.stage,
           heroSrc: heroSrc,
           readOnly: true,
           initialState: g.lastRes.place,

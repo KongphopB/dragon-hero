@@ -106,7 +106,7 @@
       var z = DH.ZONES && DH.ZONES[m.zoneId];
       var left = z ? Math.max(0, (z.pick || 2) - (g.zoneDone || []).length) : 0;
       var target = m.work
-        ? '<div class="monster-slot work-slot ' + (won ? "work-done" : "work-fail") + '"><img class="work-prop" src="' + DH.esc(m.sprite) + '" alt=""><div class="monster-shadow"></div></div>'
+        ? K.monsterHtml(m, won ? "work-done" : "work-fail")
         : K.monsterHtml(m, won ? "anim-mon-dead" : "anim-mon-flee");
       return '<div class="scene-stage stage-' + DH.esc(m.zoneId || m.id) + '">' +
           '<img class="scene-bg" src="' + DH.esc(m.bg) + '">' +

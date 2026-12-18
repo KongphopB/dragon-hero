@@ -345,7 +345,7 @@
   function afterDraw() {
     if (v.phase === "QUESTION" && $("pgLockedBoard")) {
       window.FBD.mount($("pgLockedBoard"), v.q, {
-        biome: v.monster && v.monster.id,
+        biome: v.monster && v.monster.id, stage: v.monster && v.monster.stage,
         freeBody: true,
         readOnly: true,
         initialState: Object.keys(draft).length ? draft : {}
@@ -367,7 +367,7 @@
         draw();
       };
       board = window.FBD.mount($("pgBoard"), q, Object.assign({
-        biome: v.monster && v.monster.id,
+        biome: v.monster && v.monster.id, stage: v.monster && v.monster.stage,
         freeBody: true,   // the scenery around the object faded (owner 2026-12-08)
         initialState: Object.keys(draft).length ? draft : undefined,
         onChange: function (st) { draft = st; },
@@ -391,7 +391,7 @@
     }
     if (v.phase === "REVEAL" && $("pgRevBoard")) {
       window.FBD.mount($("pgRevBoard"), v.q, {
-        biome: v.monster && v.monster.id,
+        biome: v.monster && v.monster.id, stage: v.monster && v.monster.stage,
         freeBody: true,   // the scenery around the object faded (owner 2026-12-08)
         readOnly: true,
         initialState: v.mine ? v.mine.place : {},

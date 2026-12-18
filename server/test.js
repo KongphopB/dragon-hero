@@ -862,6 +862,20 @@ function questBalanceTest() {
   const wrongPlace = { all: {} };
   const questOf = (id) => require("./shared").DH.QuestDays.quest(id);
 
+  // --- a work scene tells the screens whether its object hangs (ropes from its first question), for the staging
+  {
+    const r = mkRoom(1, { days: ["d_egg_basket", "d_veg_cart"], opts: { autoNext: false } });
+    G.start(r); toQuestion(r);
+    const m = r.game.monster;
+    ok(m.work && m.hang && m.hang.ropes.join() === "53,180" && m.hang.pulley === false,
+      "a work scene with a hanging object carries its rope directions (egg basket: " + JSON.stringify(m.hang) + ")");
+    G.stop(r);
+    const r2 = mkRoom(1, { days: ["d_prison_gate"], opts: { autoNext: false } });
+    G.start(r2); toQuestion(r2);
+    ok(r2.game.monster.hang && r2.game.monster.hang.pulley === true, "a pulley scene says so");
+    G.stop(r2);
+  }
+
   // --- T67 item 3 & 4: partial pt on work scenes (no retry) & partial pt (< 0.5 acc) in fights
   [false, true].forEach((cards) => {
     const r = mkRoom(3, { days: ["d_shop_sign"], opts: { cards, hideWrong: true, autoNext: false } });

@@ -13,6 +13,17 @@ window.DH.FORCES = {
   F: { n: "แรงดึง/ผลัก F", short: "F", c: "#ef4444" }
 };
 
+// Does a work scene's object hang? From the scene's first question: a rope question ("r"/"hang") with at least one
+// rope going up. Returns { ropes: the question's rope angles (0 = right, 90 = up, 180 = left), pulley, rs: rope look } or null.
+// The teacher screen and the zone board use it to hang the prop from ropes instead of standing it on the ground.
+window.DH.hangOf = function (q) {
+  if (!q || (q.k !== "r" && q.k !== "hang")) return null;
+  var rp = q.rp || [];
+  if (!rp.some(function (a) { return a > 0 && a < 180; })) return null;
+  var rs = q.rs || (q.ob === "sack" && /กิ่ง/.test(q.t || "") ? "vine" : "rope");
+  return { ropes: rp.slice(), pulley: !!q.pl, rs: rs };
+};
+
 // A force's full name for result lists. With two ropes (q.two) the first rope's T is "T₁", as on the board's button.
 window.DH.forceName = function (key, q) {
   if (key === "T" && q && q.two) return "แรงตึงเชือก 1 (T₁)";

@@ -70,7 +70,7 @@
 
   function mountBoard(el, q, opts) {
     if (!el) return null;
-    return window.FBD.mount(el, q, Object.assign({ readOnly: true, biome: K.view().monster && K.view().monster.id }, opts || {}));
+    return window.FBD.mount(el, q, Object.assign({ readOnly: true, biome: K.view().monster && K.view().monster.id, stage: K.view().monster && K.view().monster.stage }, opts || {}));
   }
 
   // ---------------------------------------------------------------- QUESTION
