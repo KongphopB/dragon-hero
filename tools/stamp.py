@@ -3,6 +3,9 @@ Cache-busting stamper: run before every push.
 
     python tools/stamp.py          rewrite every ?v=... in the pages listed in PAGES
     python tools/stamp.py --check  only report; exits 1 if a stamp is stale or a file is missing
+    python tools/stamp.py --staged run before `git commit`: checks what is staged (git's index), not the
+                                   working copy; exits 1 if a staged page stamps a file whose staged copy
+                                   has another stamp (the page would ask for a file this commit doesn't have)
 
 Each css/ and js/ link (also ../css/, ../js/ from the classroom pages) gets
 ?v=<first 8 hex of the file's content hash>, so a file's stamp changes exactly when the file
@@ -17,6 +20,7 @@ It also warns about:
 """
 import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -45,6 +49,36 @@ def stamp_of(path):
     return hashlib.sha1(data).hexdigest()[:8]
 
 
+def staged_bytes(rel):
+    """A file as it is staged for the next commit (None when git has no copy of it)."""
+    r = subprocess.run(["git", "show", ":" + rel], cwd=ROOT, capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def check_staged():
+    """Every stamp in a staged page must match the staged copy of the file it links to.
+    Otherwise the commit tells phones 'this is version X' while serving an older file, and browsers
+    keep that wrong copy under X for a day (it happened twice in 2026-12)."""
+    bad = []
+    for page in PAGES:
+        html = staged_bytes(page)
+        if html is None:
+            continue
+        base = (ROOT / page).parent
+        for m in LINK.finditer(html.decode("utf-8")):
+            rel = (base / m.group(2)).resolve().relative_to(ROOT).as_posix()
+            data = staged_bytes(rel)
+            want = "?v=" + hashlib.sha1(data.replace(b"\r\n", b"\n")).hexdigest()[:8] if data is not None else None
+            if m.group(3) != want:
+                bad.append("%s stamps %s%s but the staged %s is %s" % (page, rel, m.group(3) or "", rel, want or "not in git"))
+    for line in sorted(set(bad)):
+        print("MISMATCH " + line)
+    if bad:
+        print("Stage the file itself too, or keep the page's old stamp line for it (stage only your own stamp lines).")
+        sys.exit(1)
+    print("staged stamps match the staged files")
+
+
 def targets(page):
     """Files (relative to ROOT) that a page links to."""
     base = (ROOT / page).parent
@@ -58,6 +92,8 @@ def targets(page):
 
 
 def main():
+    if "--staged" in sys.argv:
+        return check_staged()
     check = "--check" in sys.argv
     problems, changed = [], {}
 

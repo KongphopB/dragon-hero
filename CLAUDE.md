@@ -30,6 +30,7 @@ Then read only what the request needs: `ARCHITECTURE.md` "Where do I edit…?" m
 
 ## Verify (dev)
 1. `npm test` (prints `all passed` for each of the 3 suites) and `python tools/stamp.py` after any js/css change.
+   Before each commit: `python tools/stamp.py --staged` (a staged page must not stamp a file this commit lacks).
 2. Visible change → after the push, test on the live site (see below). Report what you saw, with a screenshot.
 
 ## Live-site test notes

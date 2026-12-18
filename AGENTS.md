@@ -20,6 +20,10 @@ The human owner decides commits/pushes. Work only from the task queue. Tasks for
   was clean when you started the task; otherwise don't commit and say so in the update). Uncommitted changes
   only under `handoff/` (lead edits) don't count: include them in your commit. Stage only the files of your task
   plus `handoff/` (`git add <files>`, never `git add -A`): other new files belong to the lead or the owner.
+- Right before `git commit`, run `python tools/stamp.py --staged`. `MISMATCH` means a staged page (`index.html`,
+  `classroom/*.html`, ...) carries a `?v=` stamp for a file you did not stage, and the live site would serve an old
+  file under a new stamp for a day. Then stage only your own stamp lines in that page (or don't stage the page),
+  and run it again until it prints `staged stamps match the staged files`.
 - Single-player must run from `file://`: no `import`/`export`, no `fetch` of local files; data lives in `.js`
   files on `window.DH`. Classic `<script>` tags only.
 - New/changed `js/` or `css/` file → run `python tools/stamp.py` (updates `?v=` hashes; fix any WARNING).
