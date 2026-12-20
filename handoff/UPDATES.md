@@ -14,6 +14,25 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### Lead check: painted slopes on the teacher screen — 2026-12-20
+- Rechecked the slope scenes with a crew on the teacher screen (the T80 round-2 pictures had only been checked on
+  the phone): d_stolen_goods #2, d_supply_sled #1, d_open_path #0/#1, d_hoard #0, d_egg_carrier #1. All stand on
+  the painted slope.
+- Fixed d_open_path #0 (53°, a flat shield-sled): the puller's hands are higher than the sled, so a rope drawn
+  exactly parallel to the slope passed over it and stopped in mid-air. Now, when the parallel rope misses, it is
+  tied to the prop's uphill part at the angle nearest the slope (56–57° on both screens). Scenes whose rope already
+  meets the prop are unchanged (checked: 37°, 30°, 37°, 50° exact).
+- Note for testing: a crew hero needs a real `look`, or it can't take the pulling pose (no hands to measure).
+- Owner: the hero still floated on the 53° slope. The painted picture and the hidden ramp match; the hero rested
+  on its nearest pixel (the uphill toe), so on a steep slope the whole body hung out over the drop. Now
+  `footRest` rests the middle of the feet on the surface (the uphill foot digs in a little), the same rule in the
+  walk's `--trek-drop` (it had lifted the hero back up by 13px), and a painted slope keeps rising past the hidden
+  ramp's top. Checked at phone size and on a 1200px stage: all six crew slope scenes stand on the slope.
+- Testing note: freeze animations at time 0, then snapCrew, then jump to the end (the game places the crew before
+  the walk; snapping at the end mixes the walk length into the placement).
+
+---
+
 ### Lead fix: the barrel had no picture — 2026-12-20
 - While waiting for the image quota I looked at all 69 work steps at phone size. `d_lift_cage` steps #0 and #2
   use `ob: "barrel"`, which `build_props.py` never drew, so both screens showed a broken image. Drew `barrel`

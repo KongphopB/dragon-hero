@@ -344,6 +344,18 @@
   //   pusher: steps in until its fists touch the prop's drawn edge; puller: its held rope runs to the prop;
   //   pulley hauler: stands under the wheel, the rope hangs straight down from the wheel into its raised fist.
   // Works in screen pixels divided by the stage's own scale. Safe to call again (it measures from scratch).
+  // A hero standing on a ramp: x shift -> the feet's dy that rests the middle of the feet (the lowest drawn pixels)
+  // on the surface. (Resting on the nearest pixel left a hero on a steep slope touching it with one toe and
+  // hanging out over the drop; now the uphill foot digs in a little.) A painted slope goes on rising past the
+  // hidden ramp's high end, as in the picture.
+  function footRest(pts, rampAt, slot) {
+    var by = -Infinity, fx0 = Infinity, fx1 = -Infinity, painted = slot.classList.contains("is-painted");
+    pts.forEach(function (p) { by = Math.max(by, p[1]); });
+    pts.forEach(function (p) { if (p[1] >= by - 3) { fx0 = Math.min(fx0, p[0]); fx1 = Math.max(fx1, p[0]); } });
+    var fcx = (fx0 + fx1) / 2;
+    return function (x) { return rampAt(fcx + x, painted) - by; };
+  }
+
   K.snapCrew = function (root) {
     var slot = root && (root.classList && root.classList.contains("work-slot") ? root : root.querySelector(".work-slot"));
     if (!slot) return;
@@ -387,15 +399,11 @@
       if (feet != null) dy = ground - feet;
       var fist = c.querySelector(".pose-fist");
       var f = fist ? fist.getBoundingClientRect() : null;
-      // on a ramp (T78) the hero rests on the ramp where they stand: the drawn pixel nearest the surface touches it
-      // (on a slope the uphill foot meets it first). Standing somewhere else moves the hands, so place, find the
-      // surface there, place again (settles in a step or two)
+      // on a ramp (T78) the hero rests on the ramp where they stand, the middle of the feet on the surface
+      // (footRest). Standing somewhere else moves the hands, so place, find the surface there, place again
+      // (settles in a step or two)
       var pts = rampAt && feet != null ? K.drawnEdgePoints(c, slot) : null;
-      var dyAt = pts && pts.length ? function (x) {
-        var m = Infinity;
-        for (var i = 0; i < pts.length; i++) m = Math.min(m, rampAt(pts[i][0] + x) - pts[i][1]);
-        return m;
-      } : null;
+      var dyAt = pts && pts.length ? footRest(pts, rampAt, slot) : null;
       if (dyAt) dy = dyAt(0);
       var dx = place(c, f, dy, dyAt);
       for (var it = 0; dyAt && it < 3; it++) {
@@ -451,15 +459,38 @@
         var pf3 = K.drawnFrac(prop), front = pf3 && !pf3.none
           ? K.propPoint(prop, right3 ? pf3.r : pf3.l, pf3.b) : { x: right3 ? edge.right : edge.left };
         dx = ((front.x - sr3.left) / k + (right3 ? 1 : -1) * (sb3.w * 0.2 + 12)) - (sb3.x + sb3.w / 2);
-        var fx3 = f.left + dx * k + (right3 ? 0 : f.width), fy3 = f.top + dy * k, len = 0;
+        var fx3 = f.left + dx * k + (right3 ? 0 : f.width), fy3 = f.top + dy * k, len = 0, eUse = e3;
         var sx3 = right3 ? -Math.cos(e3) : Math.cos(e3), sy3 = Math.sin(e3);
         for (var d3 = 2 * k; d3 < 160 * k; d3 += k) {                  // follow the rope down until it meets the prop
           if (K.propHit(prop, fx3 + sx3 * d3, fy3 + sy3 * d3)) { len = d3; break; }
         }
+        // A low, flat prop on a steep slope sits under a rope drawn exactly parallel from the hands: then the rope
+        // is tied to the prop's upper part (the drawn points within 40% of its length from its uphill end), at the
+        // angle closest to the slope's, so it stays near-parallel without running along the whole prop.
+        if (!len && pf3 && !pf3.none) {
+          var cand = [], ux = sx3, uy = sy3;                                  // unit vector down the rope (downhill)
+          pf3.rows.forEach(function (row, i) {
+            if (!row) return;
+            [row[0], row[1]].forEach(function (u) {
+              var pt = K.propPoint(prop, u, (i + 1) / pf3.rows.length), ddx = (pt.x - fx3) * (right3 ? -1 : 1), ddy = pt.y - fy3;
+              if (ddx > 0 && ddy > 0) cand.push({ along: (pt.x - fx3) * ux + (pt.y - fy3) * uy, d: Math.hypot(ddx, ddy), e: Math.atan2(ddy, ddx) });
+            });
+          });
+          if (cand.length) {
+            var a0 = Math.min.apply(null, cand.map(function (p) { return p.along; }));
+            var a1 = Math.max.apply(null, cand.map(function (p) { return p.along; }));
+            var best = null;
+            cand.forEach(function (p) {
+              if (p.along > a0 + (a1 - a0) * 0.4) return;
+              if (!best || Math.abs(p.e - e3) < Math.abs(best.e - e3)) best = p;
+            });
+            if (best) { len = best.d; eUse = best.e; }
+          }
+        }
         var held3 = c.querySelector(".held-rope");
         if (held3) {
           held3.style.width = ((len || 30 * k) / k + 3).toFixed(1) + "px";
-          held3.style.rotate = (e3 * 180 / Math.PI).toFixed(1) + "deg";
+          held3.style.rotate = (eUse * 180 / Math.PI).toFixed(1) + "deg";
         }
       } else if (f && edge && c.classList.contains("pose-pull") && Number(c.getAttribute("data-ang")) > 0) {
         // a rope pulled at an angle: tied low on the prop's near side, rising at that angle to the fists. The
@@ -551,8 +582,7 @@
         var mx = (goR ? 1 : -1) * trek * cs4, my = (goR ? -1 : 1) * trek * sn4;
         slot.querySelectorAll(".work-crew.is-walkpose").forEach(function (c) {
           var t = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(c.style.transform || ""), tx = t ? +t[1] : 0, ty = t ? +t[2] : 0;
-          var g = Infinity;
-          K.drawnEdgePoints(c, slot).forEach(function (q) { g = Math.min(g, rampAt(q[0] + tx + mx) - (q[1] + ty + my)); });
+          var pts4 = K.drawnEdgePoints(c, slot), g = pts4.length ? footRest(pts4, rampAt, slot)(tx + mx) - ty - my : 0;
           c.style.setProperty("--trek-drop", (isFinite(g) ? g : 0).toFixed(1) + "px");
         });
       }
