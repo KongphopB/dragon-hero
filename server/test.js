@@ -1177,6 +1177,14 @@ function questBalanceTest() {
   const noPic = [...new Set(SD.QUEST_DAYS.quests.flatMap(q => SD.QuestDays.steps([q.id]))
     .filter(st => st.kind === "work").map(st => st.ob))].filter(ob => !propNames.has(ob));
   ok(propNames.size > 20 && noPic.length === 0, "every quest-day work object has a prop picture" + (noPic.length ? " (missing: " + noPic.join(", ") + ")" : ""));
+  // painted hang points (K.hangFit): fractions of the picture, the ropes tied above where the load hangs, inside the beam
+  const hb = SD.QUEST_DAYS.hangBgs || {}, frac = (v) => typeof v === "number" && v >= 0 && v <= 1;
+  const badHang = Object.keys(hb).filter((f) => {
+    const h = hb[f];
+    return !(Array.isArray(h.at) && frac(h.at[0]) && frac(h.at[1]) && frac(h.ring) && h.ring > h.at[1] &&
+      (!h.span || (frac(h.span[0]) && frac(h.span[1]) && h.span[0] <= h.at[0] && h.at[0] <= h.span[1])));
+  });
+  ok(Object.keys(hb).length > 0 && badHang.length === 0, "painted hang points are well formed" + (badHang.length ? " (" + badHang.join(", ") + ")" : ""));
   const tmpDir = fs.mkdtempSync(pathM.join(require("os").tmpdir(), "dhbg-"));
   try {
     ok(G.placeBg("bg_mine_rails", tmpDir) === "", "no picture yet: nothing");

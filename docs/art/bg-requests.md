@@ -80,7 +80,8 @@ the width). Make the picture 16:9 like the guide (1376×768 or 1920×1080).
 
 Until a picture exists, the scene uses the quest's picture and the game's drawn ramp, as now.
 After adding a picture, tell the lead: the lead measures where its slope starts and its angle (`slopeBgs` in
-`js/data/quest-days.js`) and checks it on both screens.
+`js/data/quest-days.js`) and checks it on both screens. The same goes for a picture with something to hang from
+(#3, #4, #5, #9, #10): the lead measures the beam / branch (`hangBgs`) so the ropes end on it.
 
 ## Prompt for a slope picture (attach the zone picture first, then the guide; change the last line per row)
 The "Strict 2D side-view" paragraph came from T79 (Antigravity's try `_b`, the one that worked).

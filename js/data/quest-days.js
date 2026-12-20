@@ -45,6 +45,15 @@ window.DH.QUEST_DAYS = {
     bg_slope_lava_53: { toe: [0.600, 0.804], deg: 53 } /* measured 12-20 (T80 _d) */, bg_slope_obsidian_53: { toe: [0.600, 0.825], deg: 53 } /* measured 12-20 (T80 _d) */,
     bg_slope_cliff_15: { toe: [0.600, 0.799], deg: 15 } /* measured 12-20 (T80 _e) */
   },
+  // Backdrops with something painted to hang a load from (K.hangFit): `at` = where the ropes are tied (the underside of
+  // the beam / branch, fractions of the picture's width and height), `ring` = how high the load's hang point hangs,
+  // `span` = the beam's ends (x): a load on slanted ropes hangs higher so they still end on the beam.
+  // `hooks` = painted chain ends ([x, y] each): one rope hangs straight down from one of them, two ropes go to them
+  // (angles bent a little), the load hanging `drop` (default 0.07 of the picture's height) below. Without hooks a load
+  // on one rope swings from `at` at its angle, its hang point `ring` - at[1] below it.
+  hangBgs: {
+    bg_guild_side: { at: [0.659, 0.272], span: [0.605, 0.745], ring: 0.365, hooks: [[0.633, 0.362], [0.685, 0.362]] } /* measured 12-20 */
+  },
 
   quests: [
     // ------------------------------------------------------------ ทุ่งหญ้าริมหมู่บ้าน (slime)

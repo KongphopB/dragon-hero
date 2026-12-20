@@ -14,6 +14,23 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### Lead fix: hanging loads hang from the painted beam — 2026-12-20
+- Owner asked (after the lead's check of all 27 hanging scenes: every rope ran up into the empty sky). The street
+  backdrop `bg_guild_side` has a bracket and chains painted in, but the sign hung off to its right.
+- `hangBgs` in `js/data/quest-days.js` (like `slopeBgs`): `at` = where the ropes are tied (beam underside), `ring` =
+  how high the load's hang point hangs, `span` = the beam's ends. `K.hangFit` (`js/ui/screens/common.js`, run by
+  snapCrew) moves the slot under `at`, lifts the load to `ring` (higher if slanted ropes would end past the beam),
+  ends every overhead rope on the beam's line, stops a pulley's post there and swings the load from it.
+- Owner: a rope ending on the bare beam still looked stuck to the air; the angle need not be exact. Now `hooks`
+  (the painted chain ends) take two slanted ropes, each to the hook on its side, the load hanging `drop` below them.
+  A load on one rope (the swings, the straight-up sign): owner picked "hang straight down from a chain end" (a
+  slanted rope from a chain end looked odd, one from the bare beam was off the chains). The scene then shows no
+  rope angle; the FBD board does. Without hooks a single rope still pivots on `at` at its angle.
+- Measured `bg_guild_side`. Checked the 6 street scenes (shop sign ×3, slime swing ×3) on the phone and a 1280×720
+  teacher screen; a pulley scene without a painted beam and the 53° slope are unchanged. Test: hang points well formed.
+- Still floating: 21 scenes wait for `bg_tree_village`, `bg_forest_branch`, `bg_fort_hall`, `bg_lava_nest`
+  (docs/art/bg-requests.md #4, #5, #9, #10); the 4 snowy lantern scenes have no place set.
+
 ### Lead check: painted slopes on the teacher screen — 2026-12-20
 - Rechecked the slope scenes with a crew on the teacher screen (the T80 round-2 pictures had only been checked on
   the phone): d_stolen_goods #2, d_supply_sled #1, d_open_path #0/#1, d_hoard #0, d_egg_carrier #1. All stand on

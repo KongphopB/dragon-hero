@@ -77,8 +77,8 @@
       out += '<g class="hang-free-rope">' + hangLineSvg(70, py, 100, 130, rs, true) + '</g>';
       out += hangArcSvg("M 48 " + py + " A " + pr + " " + pr + " 0 0 1 70 " + py, rs);
       // Ceiling hanger bracket + grooved pulley wheel sitting neatly on top of the rope turn
-      out += '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#0f172a" stroke-width="7"/>' +
-        '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#64748b" stroke-width="3.6"/>' +
+      out += '<g class="hang-post"><line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#0f172a" stroke-width="7"/>' +
+        '<line x1="' + px + '" y1="' + py + '" x2="' + px + '" y2="-460" stroke="#64748b" stroke-width="3.6"/></g>' +
         '<circle cx="' + px + '" cy="' + py + '" r="13.5" fill="#78350f" stroke="#0f172a" stroke-width="2.4"/>' +
         '<circle cx="' + px + '" cy="' + py + '" r="8.2" fill="#451a03" stroke="#d97706" stroke-width="1.4"/>' +
         '<path d="M ' + (px - 3.5) + ' ' + py + ' L ' + (px - 3.5) + ' ' + (py - 17) + ' L ' + (px + 3.5) + ' ' + (py - 17) + ' L ' + (px + 3.5) + ' ' + py + ' Z" fill="#94a3b8" stroke="#0f172a" stroke-width="1.8"/>' +
@@ -103,10 +103,13 @@
         var c = Math.cos(rad), s = Math.sin(rad);
         var ax = (twin && up.length >= 2) ? (c > 0.01 ? 69 : (c < -0.01 ? 27 : (idx ? 69 : 27))) : 48;
         var ay = (twin && up.length === 1) ? -12 : ringY;
-        out += hangLineSvg(ax, ay, ax + c * 580, ay - s * 580, rs, true);
+        out += '<g class="hang-up" data-ax="' + ax + '" data-ay="' + ay + '" data-a="' + a + '" data-rs="' + rs + '">' +
+          hangLineSvg(ax, ay, ax + c * 580, ay - s * 580, rs, true) + '</g>';
       });
     }
-    return '<svg class="work-hang-svg" viewBox="0 0 96 96" overflow="visible" aria-hidden="true">' + out + '</svg>';
+    // data-cx / data-ry: the point that hangs under a painted beam (K.hangFit), in the svg's 96-unit box
+    var cx = h.pulley ? 59 : 48, ry = h.pulley ? -44 : (twin && (h.ropes || []).filter(function (a) { return a > 0 && a < 180; }).length === 1 ? -12 : ringY);
+    return '<svg class="work-hang-svg" viewBox="0 0 96 96" overflow="visible" aria-hidden="true" data-cx="' + cx + '" data-ry="' + ry + '">' + out + '</svg>';
   }
 
   var RAMP_THEME = {
@@ -190,6 +193,20 @@
     return (t && f && Object.prototype.hasOwnProperty.call(t, f) && t[f]) || null;
   }
   K.paintedSlope = paintedSlope;
+  // Painted hang points (owner 2026-12-20: the ropes ran up into the empty sky): a backdrop with a beam, branch or
+  // bracket painted in it. DH.QUEST_DAYS.hangBgs[file] = { at: [x, y], ring: y }: where the ropes are tied (the beam's
+  // underside, fractions of the picture) and how high the load's hang point (its ring, knot or pulley wheel) hangs.
+  function paintedHang(src) {
+    var t = DH.QUEST_DAYS && DH.QUEST_DAYS.hangBgs;
+    var f = String(src || "").split(/[?#]/)[0].split("/").pop().replace(/\.(webp|png)$/i, "");
+    return (t && f && Object.prototype.hasOwnProperty.call(t, f) && t[f]) || null;
+  }
+  K.paintedHang = paintedHang;
+  function sceneBgOf(slot) {
+    var p = slot.parentElement, bg = null;
+    while (p && !(bg = p.querySelector(".scene-bg"))) p = p.parentElement;
+    return bg;
+  }
   // where an <img> with object-fit: cover (and object-position) draws its picture on screen
   function picBox(img) {
     var r = img.getBoundingClientRect(), cs = getComputedStyle(img), nw = img.naturalWidth, nh = img.naturalHeight;
@@ -201,8 +218,7 @@
     var slots = !root ? [] : root.classList && root.classList.contains("work-slot") ? [root] : root.querySelectorAll(".work-slot.is-painted");
     Array.prototype.forEach.call(slots, function (slot) {
       if (!slot.classList.contains("is-painted")) return;
-      var p = slot.parentElement, bg = null;
-      while (p && !(bg = p.querySelector(".scene-bg"))) p = p.parentElement;
+      var bg = sceneBgOf(slot);
       var ps = bg && paintedSlope(bg.getAttribute("src"));
       if (!ps) return;
       if (!bg.complete || !bg.naturalWidth) {
@@ -219,6 +235,98 @@
       var tx = box.x + ps.toe[0] * box.w, ty = box.y + ps.toe[1] * box.h;
       slot.style.translate = ((tx - ss.left) / k - ra.lo.x).toFixed(1) + "px " + ((ty - ss.top) / k - ra.lo.y).toFixed(1) + "px";
     });
+  };
+  // A load hanging from a painted beam: the slot moves sideways so the hang point is under `at` and the load is
+  // lifted (--hang-lift) to `ring`; then (ropesOnly, once the crew has placed it: a stick can bring it down) each
+  // overhead rope ends where it meets the beam's line, a pulley's post stops at the beam, and the sway pivots there.
+  K.hangFit = function (slot, ropesOnly) {
+    if (!slot || !slot.classList.contains("is-anchored")) return;
+    var bg = sceneBgOf(slot), ph = bg && paintedHang(bg.getAttribute("src"));
+    var unit = slot.querySelector(".work-hang-unit"), svg = unit && unit.querySelector(".work-hang-svg");
+    if (!ph || !svg) return;
+    if (!bg.complete || !bg.naturalWidth) {
+      if (!bg._fitWait) {
+        bg._fitWait = true;
+        bg.addEventListener("load", function () { bg._fitWait = false; K.snapCrew(slot); }, { once: true });
+      }
+      return;
+    }
+    var u = unit.offsetWidth / 96, cx = Number(svg.getAttribute("data-cx")), ry = Number(svg.getAttribute("data-ry"));
+    var box = picBox(bg), ul = inSlot(unit, slot);
+    if (!ul || !u) return;
+    var ups = Array.prototype.slice.call(slot.querySelectorAll(".hang-up"));
+    if (!ropesOnly) {
+      slot.style.translate = "";
+      slot.style.removeProperty("--hang-lift");
+      var ss = slot.getBoundingClientRect(), k = ss.width / (slot.offsetWidth || 1) || 1;
+      // Every rope is tied to something painted (owner 2026-12-20: a rope ending on the bare beam's line still
+      // looked stuck to the air). With painted `hooks` (chain ends): one rope hangs straight down from a chain end
+      // (owner's pick: the scene shows no angle then, the FBD board still does; the chain on its slant's side), two
+      // ropes go to the hooks on their side, even if that bends their angle a little. Without hooks one rope pivots
+      // on the beam at `at` and keeps its angle (the load hangs off to the side, as a swing does).
+      var hooks = (ph.hooks || []).slice().sort(function (p1, p2) { return p1[0] - p2[0]; });
+      var dirOf = function (g) { return Math.cos(+g.getAttribute("data-a") * Math.PI / 180); };
+      ups.forEach(function (g) { g.removeAttribute("data-hook"); });
+      var tied = ups.slice().sort(function (g1, g2) { return dirOf(g1) - dirOf(g2); });
+      if (tied.length === 1 || (tied.length && tied.length === hooks.length)) {
+        var c1 = tied.length === 1 ? dirOf(tied[0]) : 0, onAt = tied.length === 1 && !hooks.length;
+        var pick = onAt ? [ph.at] : tied.length === 1
+          ? [c1 < -0.01 ? hooks[0] : c1 > 0.01 ? hooks[hooks.length - 1] : hooks.slice().sort(function (p1, p2) {
+              return Math.abs(p1[0] - ph.at[0]) - Math.abs(p2[0] - ph.at[0]); })[0]]
+          : hooks;
+        if (pick) {
+          var drop = (onAt ? ph.ring - ph.at[1] : ph.drop || 0.07) * box.h / k, hx = 0, hy = 0, sx = 0;
+          tied.forEach(function (g, i) {
+            g.setAttribute("data-hook", pick[i][0] + "," + pick[i][1]);
+            hx += (box.x + pick[i][0] * box.w - ss.left) / k; hy += (box.y + pick[i][1] * box.h - ss.top) / k; sx += +g.getAttribute("data-ax");
+          });
+          hx /= tied.length; hy /= tied.length; sx /= tied.length;
+          var ay0 = +tied[0].getAttribute("data-ay");
+          if (onAt) {                                   // one rope keeps its angle: the load hangs off to the side
+            var a1 = +tied[0].getAttribute("data-a") * Math.PI / 180;
+            hx -= Math.cos(a1) / Math.sin(a1) * drop;
+          }
+          slot.style.translate = (hx - (ul.x + sx * u)).toFixed(1) + "px 0px";
+          slot.style.setProperty("--hang-lift", Math.max(0, ul.y + ay0 * u - (hy + drop)).toFixed(1) + "px");
+          return;
+        }
+      }
+      var ax = (box.x + ph.at[0] * box.w - ss.left) / k, ringY = (box.y + ph.ring * box.h - ss.top) / k;
+      slot.style.translate = (ax - (ul.x + cx * u)).toFixed(1) + "px 0px";
+      // span: the beam's ends. Slanted ropes spread wider the lower the load hangs: it goes up until they end on it
+      var gap = (ringY - (box.y + ph.at[1] * box.h - ss.top) / k) / u, gap0 = gap;   // hang point to beam, svg units
+      if (ph.span) {
+        var s0 = (ph.span[0] - ph.at[0]) * box.w / k / u + cx, s1 = (ph.span[1] - ph.at[0]) * box.w / k / u + cx;
+        slot.querySelectorAll(".hang-up").forEach(function (g) {
+          var a = +g.getAttribute("data-a") * Math.PI / 180, ot = Math.cos(a) / Math.sin(a);
+          var rx = +g.getAttribute("data-ax"), rise = +g.getAttribute("data-ay") - ry;   // the rope starts below the hang point
+          if (ot < -0.01) gap = Math.min(gap, (s0 - rx) / ot - rise);
+          else if (ot > 0.01) gap = Math.min(gap, (s1 - rx) / ot - rise);
+        });
+        gap = Math.max(gap, Math.min(gap0, 6));
+      }
+      slot.style.setProperty("--hang-lift", Math.max(0, ul.y + ry * u - ringY + (gap0 - gap) * u).toFixed(1) + "px");
+      return;
+    }
+    var sr = slot.getBoundingClientRect(), k2 = sr.width / (slot.offsetWidth || 1) || 1;
+    var lift = parseFloat(getComputedStyle(unit).getPropertyValue("--hang-lift")) || 0;
+    var beam = ((box.y + ph.at[1] * box.h - sr.top) / k2 - ul.y + lift) / u;     // the beam's line, in svg units
+    var pivot = beam;
+    ups.forEach(function (g) {
+      var ax = +g.getAttribute("data-ax"), ay = +g.getAttribute("data-ay"), a = +g.getAttribute("data-a") * Math.PI / 180;
+      var hk = g.getAttribute("data-hook");
+      if (hk) {                                          // tied to a painted hook
+        hk = hk.split(",").map(Number);
+        var tx = ((box.x + hk[0] * box.w - sr.left) / k2 - ul.x) / u, ty = ((box.y + hk[1] * box.h - sr.top) / k2 - ul.y + lift) / u;
+        g.innerHTML = hangLineSvg(ax, ay, tx, ty, g.getAttribute("data-rs"), true);
+        pivot = ty;
+        return;
+      }
+      var L = Math.max(0, (ay - beam) / Math.sin(a));
+      g.innerHTML = hangLineSvg(ax, ay, ax + Math.cos(a) * L, ay - Math.sin(a) * L, g.getAttribute("data-rs"), true);
+    });
+    slot.querySelectorAll(".hang-post line").forEach(function (ln) { ln.setAttribute("y2", Math.min(+ln.getAttribute("y1"), beam).toFixed(1)); });
+    unit.style.transformOrigin = "50% " + (pivot * u).toFixed(1) + "px";
   };
   if (typeof window !== "undefined" && window.addEventListener) {
     var fitResize = 0;
@@ -260,7 +368,9 @@
         : (m.ob === "sack" && (m.zoneId === "goblin" || /gob|tree|branch/i.test(m.bg || "")) ? "vine" : "rope"));
       var hasSide = h.ropes.some(function (a) { return a === 0 || a === 180; });
       var isLava = rampKindOf(m) === "lava";
+      var anchored = paintedHang(m.bg);                 // the backdrop has a beam / bracket to hang from (K.hangFit)
       var cls = "monster-slot work-slot is-hanging" + (h.pulley ? " is-pulley" : "") + (hasSide ? " has-side-rope" : "") +
+        (anchored ? " is-painted is-anchored" : "") +
         (isLava ? " is-lava" : "") + " " + (animClass || "anim-mon-idle");
       return '<div class="' + cls + '" style="' + (extraStyle || "") + '">' +
         '<div class="work-hang-unit">' +
@@ -360,6 +470,7 @@
     var slot = root && (root.classList && root.classList.contains("work-slot") ? root : root.querySelector(".work-slot"));
     if (!slot) return;
     K.rampFit(slot);                 // a painted slope: the slot moves onto it first (everything below is measured from there)
+    K.hangFit(slot);                 // a painted beam: the hanging load moves under it first
     var k = slot.getBoundingClientRect().width / (slot.offsetWidth || 1) || 1;
     var prop = slot.querySelector(".work-prop");
     // pictures still loading (the prop, or a hero's layers) can't be measured yet: measure again when each arrives
@@ -587,6 +698,7 @@
         });
       }
     }
+    K.hangFit(slot, true);           // the ropes end on the painted beam (after a stick may have brought the load down)
   };
   // A work prop drawn tilted (rotate on a ramp, T78): a point of the picture (fractions u, v of its box) on screen,
   // and whether a screen point lands on a drawn pixel. Worked out from the layout, the tilt (around its
