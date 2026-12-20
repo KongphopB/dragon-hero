@@ -1170,6 +1170,13 @@ function questBalanceTest() {
     "the shop sign quest plays in town (" + signBg + "), not in the zone's field");
   ok(firstBg(["d_boss_goblin"]) === "assets/bg/bg_gob.webp", "a quest with no place keeps its zone background");
   ok(firstBg(["d_goblin_scout"]) === "assets/bg/bg_slope_gob_hill_30.webp", "a slope scene uses its painted-slope picture once it exists");
+  // every work object in the quest days has a picture (a missing one shows a broken image on both screens)
+  const propSrc = fs.readFileSync(pathM.join(__dirname, "..", "tools", "props", "build_props.py"), "utf8");
+  const propNames = new Set([...propSrc.matchAll(/@prop\s*\r?\ndef (\w+)\(/g)].map(m => m[1]));
+  const SD = require("./shared").DH;
+  const noPic = [...new Set(SD.QUEST_DAYS.quests.flatMap(q => SD.QuestDays.steps([q.id]))
+    .filter(st => st.kind === "work").map(st => st.ob))].filter(ob => !propNames.has(ob));
+  ok(propNames.size > 20 && noPic.length === 0, "every quest-day work object has a prop picture" + (noPic.length ? " (missing: " + noPic.join(", ") + ")" : ""));
   const tmpDir = fs.mkdtempSync(pathM.join(require("os").tmpdir(), "dhbg-"));
   try {
     ok(G.placeBg("bg_mine_rails", tmpDir) === "", "no picture yet: nothing");

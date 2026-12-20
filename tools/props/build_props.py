@@ -11,6 +11,7 @@ Each prop is a side view centred on the grid; the FBD board draws it centred on 
 import base64
 import io
 import sys
+import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -480,6 +481,29 @@ def water_bucket():
 
 
 @prop
+def barrel():
+    """Upright oak supply barrel: bulging staves, two iron hoops, round lid (fort lift, quest day 4)."""
+    p = Part()
+    top, bot = 17.0, 56.0
+
+    def half(y):   # half-width: bulges in the middle like a real barrel
+        t = (y - top) / (bot - top)
+        return 14.5 + 4.5 * math.sin(math.pi * t)
+
+    ys = [top + i * (bot - top) / 12 for i in range(13)]
+    p.poly([(32 - half(y), y) for y in ys] + [(32 + half(y), y) for y in reversed(ys)], "wood", round_=0.4)
+    for k in (-0.62, -0.22, 0.22, 0.62):   # stave joints follow the bulge
+        p.capsule([(32 + k * half(y), y) for y in ys[1:-1:2]], [0.7] * len(ys[1:-1:2]), "wood_dark", flat=0.6)
+    for y0 in (22.5, 49.5):                # iron hoops
+        w0, w1 = half(y0 - 1.8), half(y0 + 1.8)
+        p.poly([(32 - w0 - 0.6, y0 - 1.8), (32 + w0 + 0.6, y0 - 1.8), (32 + w1 + 0.6, y0 + 1.8), (32 - w1 - 0.6, y0 + 1.8)],
+               "iron", round_=0.3)
+    p.ellipse(32, top + 0.5, half(top) + 0.4, 3.6, "wood_pale", dome=0.3)   # lid
+    p.ellipse(32, top + 0.5, half(top) - 2.6, 2.2, "wood", flat=0.4)
+    return p.to_image(glossy=("iron",))
+
+
+@prop
 def bell():
     """Big gleaming bronze guild/town bell with top ring and clapper."""
     p = Part()
@@ -798,11 +822,36 @@ def cart_back():
 
 
 # ------------------------------------------------------------------ output
+DRAWN = ROOT / "art" / "props"   # T81: a drawn picture art/props/<name>.png wins over the coded shape
+
+
+def fit_drawn(name, coded):
+    """A drawn picture of the prop, fitted into the coded sprite's box: same width/height limit, same floor line
+    (57/64), centred like the coded one. Area-averaged down to 64x64 so its shading and texture survive."""
+    path = DRAWN / (name + ".png")
+    if not path.exists():
+        return coded
+    src = Image.open(path).convert("RGBA")
+    box_ = src.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox()
+    cb = coded.getchannel("A").getbbox()
+    if not box_ or not cb:
+        return coded
+    src = src.crop(box_)
+    bw, bh = cb[2] - cb[0], cb[3] - cb[1]
+    k = min(bw / src.width, bh / src.height)
+    w, h = max(1, round(src.width * k)), max(1, round(src.height * k))
+    small = src.resize((w, h), Image.BOX)
+    small.putalpha(small.getchannel("A").point(lambda a: 255 if a >= 110 else 0))   # crisp pixel edges
+    out = Image.new("RGBA", coded.size, (0, 0, 0, 0))
+    out.alpha_composite(small, (cb[0] + (bw - w) // 2, cb[3] - h))
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     imgs = {}
     for name, fn in PROPS.items():
-        im = fn()
+        im = fit_drawn(name, fn())
         im.save(OUT / (name + ".png"))
         imgs[name] = im
     for name, im in monster_sprites().items():

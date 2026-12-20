@@ -14,6 +14,32 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### Lead fix: the barrel had no picture — 2026-12-20
+- While waiting for the image quota I looked at all 69 work steps at phone size. `d_lift_cage` steps #0 and #2
+  use `ob: "barrel"`, which `build_props.py` never drew, so both screens showed a broken image. Drew `barrel`
+  (bulging staves, two iron hoops, lid) and added a test: every quest-day work object must have a prop picture.
+
+---
+
+### Lead review of T81 (first 2) — 2026-12-20
+- `build_props.py` now takes `art/props/<name>.png` when it exists (`fit_drawn`: fitted into the coded sprite's
+  box, same floor line, area-averaged to 64×64, crisp alpha). Rebuilt: `chest` and `fruit_crate` are drawn now.
+- Checked at phone size: the chest in the goblin forest (`d_stolen_goods` #1) and the hanging fruit crate on the
+  pulley (`d_pulley_lift` #0). The chest fits the backdrop far better; the fruit crate is close to the old one,
+  which is fine. Keep going with the same prompt once the quota is back.
+
+---
+
+### T81 — Work objects drawn as richly as the backdrops — PARTIAL (BLOCKED: HTTP 429 quota) — 2026-12-20
+- Changed: `art/props/chest.png`, `art/props/fruit_crate.png` (both `1024×1024` true RGBA transparent PNG, no background/ground/shadow), `handoff/{TASKS,UPDATES}.md`
+- Tests: n/a (no code changes requested)
+- Done (2/37): `chest` (great wood grain, riveted gold bands, keyhole clasp, top-left light, matching `bg_gob`), `fruit_crate` (vivid fruit highlights + nailed slat crate; crate grain simpler than `chest` — worth checking if rich enough).
+- Blocked at (35/37 left): `chest_gold`, `veg_cart`, `veg_crate` hit `RESOURCE_EXHAUSTED (HTTP 429)`, quota resets in ~4h24m (~21:17+07:00). Resume order: `chest_gold, veg_cart, veg_crate, sack, trunk, wooden_beam, cage_wood, sled, boulder, stone_block, lantern, shop_sign, anvil, bell, iron_ball, spiked_ball, mine_cart, lift_cage, fort_gate, lava_rock, crystal_shard, dragon_egg, egg_basket, shield_sled, cart_back, slime_swing, slime → slime_awake/slime_ko (pass slime.png as ref), cage, goo_ball, cart, water_bucket, hay_bale, sandbag`.
+- Good news for resuming: with `"transparent"` in the prompt, `generate_image` returns true `1024×1024` RGBA PNGs (`alpha=0` background) directly — no background removal needed!
+- Commit: not committed (lead has uncommitted work, per T81 instruction)
+
+---
+
 ### Lead review of T80 round 2 — 2026-12-20
 - All 11 picks are in `assets/bg/` as `.webp`. Every slope is within 2° of its question, so all 11 painted slopes are in now.
 - The snow set (#23, #6, #7, #14, #15, #16) came out painted, not pixel art. The lead pixelized it (6-px cells,

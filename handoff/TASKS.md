@@ -28,6 +28,57 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 ---
 
 # Open tasks
+## T81 [?] (design, owner asked 2026-12-20) Work objects drawn as richly as the backdrops (size L)
+**Why:** the owner: the backdrops are detailed AI pixel art, while the objects (chest, rock, sled, anvil...) are
+drawn by code from a few flat shapes (`tools/props/build_props.py`), so next to a backdrop they look flat and
+one-coloured, like stickers. The pixel size is not the problem: on screen one object pixel is about one backdrop
+pixel. The problem is the shading, texture and colour count.
+
+**Make** one picture per object with your image tool, **in this order** (used in quest days first):
+`chest, chest_gold, veg_cart, veg_crate, fruit_crate, sack, trunk, wooden_beam, cage_wood, sled, boulder,
+stone_block, lantern, shop_sign, anvil, bell, iron_ball, spiked_ball, mine_cart, lift_cage, fort_gate, lava_rock,
+crystal_shard, dragon_egg, egg_basket, shield_sled, cart_back, slime_swing`, then `slime` → `slime_awake` →
+`slime_ko` (make `slime` first and pass it as a reference for the other two), then `cage, goo_ball, cart,
+water_bucket, hay_bale, sandbag`.
+- References: [0] the backdrop of the zone where it is used, for style (`assets/bg/` exception as in T79/T80):
+  `bg_slime` (stage 1, slime farm), `bg_gob` (2, goblin forest), `bg_snow_peak` (3, Fenrir mountain),
+  `bg_orc` (4, orc fortress), `bg_dragon` (5, dragon). Which zone each object belongs to:
+  stage 1: shop_sign, veg_cart, veg_crate, slime*, slime_swing, goo_ball, trunk · 2: chest, fruit_crate, sack,
+  cage_wood, wooden_beam, boulder, cart · 3: sled, lantern, stone_block · 4: anvil, bell, iron_ball, spiked_ball,
+  mine_cart, lift_cage, fort_gate · 5: chest_gold, lava_rock, crystal_shard, dragon_egg, egg_basket, shield_sled,
+  cart_back, cage · any: water_bucket, hay_bale, sandbag (use `bg_slime`).
+  [1] today's object as the shape reference: `tools/props/out/<name>.png` (64×64; keep its kind, proportions and
+  which way it faces, e.g. `cart_back` is a cart seen from behind, `shield_sled` a friend sitting on a shield).
+- Prompt (one object per picture):
+  ```
+  One game object in exactly the same pixel-art style, light (from the top left), colours and level of detail as
+  the first picture, so it looks like it belongs in that place. The second picture shows WHAT the object is and its
+  shape: keep its kind, proportions and facing, but redraw it with real shading, texture and highlights.
+  Side view, the object resting on the ground, centred, nothing else: no ground, no shadow, no background
+  (transparent), no characters, no text. Object: <name in plain words, e.g. "a small wooden treasure chest">.
+  ```
+- Save as `art/props/<name>.png` (transparent PNG, any size, the bigger the better). The lead fits it into the game
+  (`build_props.py`: same size and floor line as today) and checks it on the slopes and the FBD board.
+- Throw a try away if it has a background or ground, a shadow, a second object, or a different facing.
+
+**Write in `handoff/UPDATES.md`:** which objects are done, and any you could not make well. No code changes, no tests.
+Don't commit. **STOP** after T81 (or when the quota runs out: mark `[?]` and say where you stopped).
+
+## T82 [ ] (design, owner asked 2026-12-20) Hero trial: can the image tool redraw one hero layer richly? (size S)
+**Why:** the owner wants the heroes as rich as the backdrops too. The heroes are layered sheets (body, arms,
+sleeves, pants, shirt, hair: `art/heroes/sheets/modular/`, README there) that must line up pixel for pixel in
+every walk and action frame, and recolour (skin, hair, clothes). Before redrawing all of them we need to know if the
+image tool can keep the frames lined up.
+
+**Try only this:** redraw `art/heroes/sheets/modular/sample_shirt_warrior.png` (4 directions) and
+`boy_body_walk.png` (12 frames) with richer shading and texture, **same size, same grid, same outline and same
+silhouette in every cell**; reference [0] `assets/bg/bg_slime.webp` for the style. Save as
+`handoff/hero-try/shirt_warrior_rich.png` and `handoff/hero-try/body_walk_rich.png` (up to 2 tries each). Check by
+overlaying on the original: the outline must not move by more than 1 px in any cell.
+
+**Write in `handoff/UPDATES.md`:** whether the cells stay lined up, and your own look (richer? still readable at
+small size?). Do not change the real sheets. **STOP** after T82: the owner decides from the trial.
+
 ## T80 [x] (design, owner asked 2026-12-20) The other 10 slope backdrops, made like T79 `_b` (size M)
 **Lead 2026-12-20, after your partial report:** #13, #14 and #17 `_a` are in the game (measured, checked on both
 screens). Once the quota is back, do **only #12, #15, #16, #19, #20, #21, #22**, with the prompt as it is now in
