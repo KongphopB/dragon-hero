@@ -192,7 +192,8 @@
     if (!hand) return "";
     var at = 'left:' + (hand[0] / 64 * 100).toFixed(2) + '%;top:' + (hand[1] / 64 * 100).toFixed(2) + '%';
     return '<b class="pose-fist" style="' + at + '"></b>' +
-      (hold === "rope" || hold === "rope-up" ? '<i class="held-rope hold-' + (hold === "rope" ? "fwd" : "up") + '" style="' + at + '"></i>' : '');
+      (hold === "rope" || hold === "rope-up" ? '<i class="held-rope hold-' + (hold === "rope" ? "fwd" : "up") + '" style="' + at + '"></i>' : '') +
+      (hold === "pole" ? '<i class="held-pole" style="' + at + '"></i>' : '');
   }
 
   // v4 heroes (face + hair + body pieces): shadow, hair back, [old weapon back], body, face, hair front, weapon. No walk frames or blink yet.

@@ -24,6 +24,14 @@ window.DH.hangOf = function (q) {
   return { ropes: rp.slice(), pulley: !!q.pl, rs: rs };
 };
 
+// Is a work scene's object on a slope? From the scene's first question: q.ia = the slope's angle in degrees.
+// Every slope in the bank rises to the right ("เอียงสูงขึ้นทางขวา"). Returns { deg, up: "R" } or null (also for a hung load).
+window.DH.slopeOf = function (q) {
+  if (!q || window.DH.hangOf(q)) return null;
+  var deg = Number(q.ia);
+  return deg > 0 && deg < 80 ? { deg: deg, up: "R" } : null;
+};
+
 // A force's full name for result lists. With two ropes (q.two) the first rope's T is "T₁", as on the board's button.
 window.DH.forceName = function (key, q) {
   if (key === "T" && q && q.two) return "แรงตึงเชือก 1 (T₁)";

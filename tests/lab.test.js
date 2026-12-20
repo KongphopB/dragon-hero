@@ -1349,7 +1349,15 @@ suite("Quest days data", ["js/data/characters.js", "js/data/mistakes.js", "js/da
   ok(crew("s1_sign_1rope") === "rope:L>" && crew("s1_sign_2rope_sym") === "rope:R< rope:L>", "a hanging thing: one person per rope, on the rope's side");
   ok(crew("s2_pulley_crate_rest") === "rope:R<" && crew("s2_pulley_crate_up") === "rope:R<" && crew("s4_gate_pulley_up") === "rope:R<",
     "a load hung on a pulley: one person hauls the free end, which hangs on the right of the pulley (T74 drawing)");
-  ok(crew("s2_pulley_crate_floor").split(" ").length === 1, "a crate on the floor under a pulley still gets one person (not the hanging rule)");
+  ok(crew("s2_pulley_crate_floor") === "check:L>", "a crate on the floor held by a rope straight up (over a pulley to a weight): nobody pulls it");
+  ok(crew("s2_vine_sack_pushed") === "pole:L>", "a hung sack pushed sideways: one person with a stick, from the side the push comes from");
+  ok(crew("s5_egg_obsidian_push_horiz") === "push:L>", "a level push on a slope: just the pusher (a level rope from up the slope would miss the load)");
+  ok(crew("s5_lava_rock_push_up") === "push:L> pull:R>", "a push along the slope keeps both: the pusher below, the puller up the slope");
+  ok(QD.crewFor(Q["s3_sled_ice_rope"])[0].ang === 30 && QD.crewFor(Q["s2_flat_angled_pull"])[0].ang === 37 &&
+     QD.crewFor(Q["s5_boss_inc_pull_53_f"])[0].ang === 53, "an angled rope: the puller holds it at the question's angle");
+  ok(!("ang" in QD.crewFor(Q["s1_cart_goo_pull"])[0]), "a level pull has no angle");
+  ok(same(DH.slopeOf(Q["s3_sled_ice_rope"]), { deg: 30, up: "R" }) && DH.slopeOf(Q["s1_cart_goo_pull"]) === null &&
+     DH.slopeOf(Q["s2_vine_sack_pushed"]) === null, "a work object on a slope: DH.slopeOf gives its angle (none on flat ground or hung)");
   ok(crew("s4_dec_bell_chain_53_37") === "rope:R< rope:L>", "split rope forces (T1, T2) give one person per rope");
   ok(crew("s2_cart_ramp_oil_rope") === "pull:R>", "a rope along a slope: one person hauls it, nobody adds a push");
   ok(crew("s3_trunk_ice_slide") === "check:L>" && crew("s3_trunk_rough_rest") === "check:L>", "no applied force (sliding, at rest): one person checks it, hands off");
@@ -1913,6 +1921,10 @@ suite("New quest props, sets & board (T73)", [
 suite("Hanging work props (T74)", [
   "js/data/characters.js", "js/ui/screens/core.js", "js/ui/screens/common.js"
 ], (DH) => {
+  const slopeHtml = DH.Screens.kit.monsterHtml({ work: true, ob: "sled", sprite: "x.png", name: "s", slope: { deg: 30, up: "R" } }, "anim-mon-idle");
+  ok(/work-slot is-slope slope-up-R /.test(slopeHtml) && /style="--slope:30deg;/.test(slopeHtml) &&
+     !/is-slope/.test(DH.Screens.kit.monsterHtml({ work: true, ob: "sled", sprite: "x.png", name: "s" }, "")),
+    "a work object on a slope gets is-slope and --slope for the ramp; flat ground doesn't");
   ok(DH.hangOf({ k: "r", rp: [90], rs: "chain" }).rs === "chain" &&
      DH.hangOf({ k: "r", rp: [90], ob: "sack", t: "กระสอบแขวนกิ่งสน" }).rs === "vine" &&
      DH.hangOf({ k: "r", rp: [90] }).rs === "rope",
@@ -1996,6 +2008,16 @@ suite("Work crew uses hero sprite hand (T76)", [
   ok(/is-hauler\.side-R\.pose-rope \.avatar-stack \{[^}]*transform-origin: 50% 90%/.test(poseCss) &&
      !/@keyframes workHaulDip \{[^}]*translate/.test(poseCss) && !/@keyframes workHaulBig \{[^}]*translate/.test(poseCss),
     "crew on the ground: the pulley hauler squats from the soles (no sliding down through the ground)");
+  const poleHtml = (() => { const prevA = DH.Avatar; let h = ""; DH.Avatar = { render: (l, j, o) => (h = JSON.stringify(o)) };
+    const out = DH.Screens.kit.workCrewHtml([{ id: "p", pose: "pole", side: "L", flip: false, look: {} }]); DH.Avatar = prevA; return out + "|" + h; })();
+  ok(/pose-pole/.test(poleHtml) && /"action":"push_crate"/.test(poleHtml) && /"hold":"pole"/.test(poleHtml) && !/is-walkpose/.test(poleHtml),
+    "stick pusher: the push pose with a stick, standing (a hung load doesn't walk away)");
+  const angHtml = (() => { const prevA = DH.Avatar; DH.Avatar = { render: () => "" };
+    const out = DH.Screens.kit.workCrewHtml([{ id: "a", pose: "pull", side: "R", flip: false, ang: 30, look: {} }, { id: "b", pose: "pull", side: "R", flip: false, look: {} }]);
+    DH.Avatar = prevA; return out; })();
+  ok(/data-ang="30"/.test(angHtml) && (angHtml.match(/data-ang/g) || []).length === 1, "an angled puller carries its rope angle (data-ang); a level one doesn't");
+  ok(/\.held-pole \{/.test(poseCss) && /is-working\[data-ang\] \.avatar-stack \{ rotate: 0deg; \}/.test(poseCss) &&
+     poseCss.includes("to { translate: var(--trek, 56px) 0; }"), "CSS: the stick, no lean on an angled rope, the walk fits the stage (--trek)");
   ok(typeof DH.Screens.kit.snapCrew === "function" && typeof DH.Screens.kit.feetY === "function" &&
      typeof DH.Screens.kit.drawnEdgesAt === "function",
     "crew on the ground: K.snapCrew stands feet on the prop's drawn bottom and fits hands at their height");
@@ -2014,6 +2036,86 @@ suite("Work crew uses hero sprite hand (T76)", [
      scCss.includes("right: 34%") && scCss.includes("bottom: 43px") &&
      scCss.includes("@keyframes workPulleyPull") && scCss.includes("@keyframes workPulleyBigHaul"),
     "T76: css/scenes.css removes extra hands, anchors .crew-rope to hero hand, and animates whole-sprite pulley hauls");
+});
+
+// ------------------------------------------------------------------ T78: Work objects on a slope stand on a drawn ramp
+suite("Sloped work objects & ramp (T78)", [
+  "js/data/characters.js", "js/ui/screens/core.js", "js/ui/screens/common.js"
+], (DH) => {
+  ok(DH.slopeOf({ k: "inc", ia: 30 }).deg === 30 && DH.slopeOf({ k: "flat" }) === null && DH.slopeOf({ k: "r", rp: [53], ia: 30 }) === null,
+    "T78: DH.slopeOf returns deg/up for inclines and null for flat or hanging loads");
+
+  const mFlat = { id: "task", work: true, ob: "veg_cart", name: "เกวียนผัก", sprite: "c.png", slope: null };
+  const hFlat = DH.Screens.monsterHtml(mFlat, "anim-mon-idle");
+  ok(!hFlat.includes("is-slope") && !hFlat.includes("work-ramp-svg"),
+    "T78: non-sloped work object renders without .is-slope or .work-ramp-svg");
+
+  const mIce = { id: "task", work: true, ob: "sled", name: "เลื่อน", bg: "assets/bg/bg_snow_path.webp", stage: 3, sprite: "s.png", slope: { deg: 30, up: "R" } };
+  const hIce = DH.Screens.monsterHtml(mIce, "anim-mon-idle");
+  const mLava = { id: "task", work: true, ob: "lava_rock", name: "หินลาวา", bg: "assets/bg/bg_lava_nest.webp", stage: 5, sprite: "r.png", slope: { deg: 37, up: "R" } };
+  const hLava = DH.Screens.monsterHtml(mLava, "anim-mon-idle");
+  const mWood = { id: "task", work: true, ob: "veg_cart", name: "เกวียน", bg: "assets/bg/bg_forest_branch.webp", stage: 2, sprite: "v.png", slope: { deg: 37, up: "R" } };
+  const hWood = DH.Screens.monsterHtml(mWood, "anim-mon-idle");
+  ok(hIce.includes("is-slope slope-up-R") && hIce.includes("--slope:30deg") && hIce.includes('class="work-ramp-svg"') && hIce.includes("#bae6fd"),
+    "T78: ice slope emits .is-slope.slope-up-R, --slope:30deg, and ice palette .work-ramp-svg");
+  ok(hLava.includes("--slope:37deg") && hLava.includes("#fb923c") && hWood.includes("#d97706"),
+    "T78: ramp matches volcanic/lava (#fb923c) and forest/wood (#d97706) palettes");
+  const hFarm5 = DH.Screens.monsterHtml(Object.assign({}, mLava, { bg: "assets/bg/bg_farm_goo.webp", stage: 5 }), "anim-mon-idle");
+  const hNest3 = DH.Screens.monsterHtml(Object.assign({}, mLava, { bg: "assets/bg/bg_lava_nest.webp", stage: 3 }), "anim-mon-idle");
+  const hNoBg5 = DH.Screens.monsterHtml(Object.assign({}, mLava, { bg: "", stage: 5 }), "anim-mon-idle");
+  const hFen = DH.Screens.monsterHtml(Object.assign({}, mLava, { bg: "assets/bg/bg_fen.webp", stage: 3 }), "anim-mon-idle");
+  ok(hFarm5.includes("#d97706") && !hFarm5.includes("#fb923c") && hNest3.includes("#fb923c") && !hNest3.includes("#bae6fd") &&
+    hNoBg5.includes("#fb923c") && hFen.includes("#d97706") && !hFen.includes("#bae6fd"),
+    "T78: the ramp follows the backdrop shown (a farm backdrop in zone 5 gets wood); the zone decides only with no backdrop");
+  {
+    const fs2 = require("fs"), path2 = require("path"), rd = (f) => fs2.readFileSync(path2.join(__dirname, "..", f), "utf8");
+    const QD = DH.QUEST_DAYS, byId = {};
+    DH.QUESTIONS.forEach((q) => { byId[q.id] = q; });
+    const bad = [];
+    QD.quests.forEach((d) => d.scenes.forEach((sc, i) => {
+      const q = sc.kind === "work" && byId[(sc.q || [])[0]], sl = q && DH.slopeOf(q);
+      if (!sl) return;
+      const ps = QD.slopeBgs[sc.place];
+      if (!ps || ps.deg !== sl.deg || !(ps.toe[0] > 0 && ps.toe[0] < 1 && ps.toe[1] > 0 && ps.toe[1] < 1)) bad.push(d.id + "#" + i);
+    }));
+    ok(bad.length === 0, "painted slopes: every slope scene asks for a slope picture at its question's angle " + bad.join(" "));
+    const K2 = DH.Screens.kit;
+    ok(K2.paintedSlope("../assets/bg/bg_slope_lava_37.webp?v=2") === QD.slopeBgs.bg_slope_lava_37 && !K2.paintedSlope("assets/bg/bg_dragon.webp") &&
+      !K2.paintedSlope(""), "painted slopes: a backdrop is found by its file name (any path, extension or query)");
+    const hP = DH.Screens.monsterHtml(Object.assign({}, mLava, { bg: "assets/bg/bg_slope_lava_37.webp" }), "anim-mon-idle");
+    ok(hP.includes("is-painted") && hP.includes("work-ramp-svg") && !hLava.includes("is-painted"),
+      "painted slopes: the slot is .is-painted (ramp kept for measuring, hidden); a plain backdrop keeps the drawn ramp");
+    ok(rd("js/ui/screens/common.js").includes("K.rampFit(slot);") && rd("css/scenes.css").includes(".work-slot.is-painted .work-ramp-svg { opacity: 0; }") &&
+      rd("classroom/js/host/game.js").includes('querySelector(".work-slot.is-painted")') &&
+      rd("classroom/js/play/game.js").includes('querySelector(".work-slot.is-painted")'),
+      "painted slopes: the slot moves onto the painted line before measuring (snapCrew), on the teacher screen and the phone");
+  }
+
+  const scCss = fs.readFileSync(path.join(ROOT, "css/scenes.css"), "utf8");
+  ok(scCss.includes(".work-slot.is-slope .work-prop") && scCss.includes("rotate: calc(-1 * var(--slope") &&
+     scCss.includes("@keyframes workSlopeSlideR") && scCss.includes("@keyframes workSlopeTrekR") &&
+     scCss.includes("--slope-k: 0.75"),
+    "T78: css/scenes.css tilts prop/shadow along --slope, follows ramp on work-done, and scales for 375px phone");
+
+  // The lead's fit (crew and prop rest on the ramp): the surface as a function, and points of a tilted prop
+  const K = DH.Screens.kit;
+  const line = { getCTM: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 3 }), getAttribute: (n) => ({ x1: -8, y1: 92, x2: 148, y2: -25 })[n] };
+  const rampSlot = { classList: { contains: (c) => c === "is-slope" }, querySelectorAll: () => [line] };
+  const at = K.rampSurface(rampSlot);
+  ok(at && Math.abs(at(70) - (95 - 78 * 117 / 156)) < 0.01 && at(200) === -22 && at(-50) === 90,
+    "ramp surface: along the drawn line, its top past the high end, the flat strip (5 units up) at the toe");
+  ok(K.rampSurface({ classList: { contains: () => false }, querySelectorAll: () => [line] }) === null, "no ramp on flat ground");
+  const prevGCS = ctx.getComputedStyle;
+  ctx.getComputedStyle = () => ({ rotate: "-90deg" });
+  const img = { getBoundingClientRect: () => ({ left: 0, right: 100, top: 0, bottom: 100 }), closest: () => null, offsetWidth: 100, offsetHeight: 100 };
+  const pt = K.propPoint(img, 1, 0.5);   // right middle of the picture, turned a quarter left: ends up at the top middle
+  ctx.getComputedStyle = prevGCS;
+  ok(Math.abs(pt.x - 50) < 0.01 && Math.abs(pt.y - 0) < 0.01, "propPoint follows the prop's tilt (rotate) around its middle");
+  const commonSrc = fs.readFileSync(path.join(ROOT, "js/ui/screens/common.js"), "utf8");
+  ok(commonSrc.includes('slot.style.setProperty("--slope-lift"') && commonSrc.includes("K.drawnEdgePoints(c, slot)"),
+    "snapCrew rests the tilted prop (--slope-lift, measured) and each hero (nearest drawn pixel) on the ramp");
+  ok(commonSrc.includes('c.style.setProperty("--trek-drop"') && scCss.includes("var(--trek-drop, 0px)") && at(200, true) < -22,
+    "the walk on a ramp stays on it: it stops before the ends, ends on the slope (--trek-drop); the lift uses the slope's line");
 });
 
 console.log(failed ? "\n" + failed + " failed" : "\nall passed");

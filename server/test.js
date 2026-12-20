@@ -1168,7 +1168,8 @@ function questBalanceTest() {
   const signBg = firstBg(["d_shop_sign"]);
   ok(sign ? /bg_guild_side\.(webp|png)$/.test(signBg) : signBg === "assets/bg/bg_plaza.webp",
     "the shop sign quest plays in town (" + signBg + "), not in the zone's field");
-  ok(firstBg(["d_goblin_scout"]) === "assets/bg/bg_gob.webp", "a quest with no place keeps its zone background");
+  ok(firstBg(["d_boss_goblin"]) === "assets/bg/bg_gob.webp", "a quest with no place keeps its zone background");
+  ok(firstBg(["d_goblin_scout"]) === "assets/bg/bg_slope_gob_hill_30.webp", "a slope scene uses its painted-slope picture once it exists");
   const tmpDir = fs.mkdtempSync(pathM.join(require("os").tmpdir(), "dhbg-"));
   try {
     ok(G.placeBg("bg_mine_rails", tmpDir) === "", "no picture yet: nothing");

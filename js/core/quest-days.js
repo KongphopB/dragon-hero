@@ -99,16 +99,28 @@
     function along(v, pullFirst) {
       var fwd = v.x >= 0 ? "R" : "L", flip = v.x < 0;
       var pull = { pose: "pull", side: fwd, flip: flip }, push = { pose: "push", side: fwd === "R" ? "L" : "R", flip: flip };
+      // a rope pulled upward at an angle: the puller holds it at that angle (degrees above the ground)
+      var rise = Math.round(Math.atan2(v.y, Math.abs(v.x)) * 180 / Math.PI);
+      if (rise > 3) pull.ang = Math.min(80, rise);
       return pullFirst ? [pull, push] : [push, pull];
     }
     // a load hung on a pulley (DH.hangOf): one person hauls the free end, drawn hanging on the pulley's right
     var hang = DH.hangOf ? DH.hangOf(q) : null;
     if (hang && hang.pulley) return [{ pose: "rope", side: "R", flip: true }];
+    // a hung load pushed sideways: one person reaches it with a long stick from the side the push comes from
+    // (nobody walks: the load stays hanging where it is)
+    if (hang && F.length && Math.abs(F[0].x) >= 0.3 * Math.sqrt(F[0].x * F[0].x + F[0].y * F[0].y)) {
+      return [{ pose: "pole", side: F[0].x >= 0 ? "L" : "R", flip: F[0].x < 0 }];
+    }
     if (F.length) {
       var f = F[0];
       if (Math.abs(f.x) < 0.3 * Math.sqrt(f.x * f.x + f.y * f.y)) return [{ pose: "lift", side: "L", flip: false }, { pose: "lift", side: "R", flip: true }];
+      // on a slope (q.ia) a level push is one person on the push side: a level rope from up the slope would miss
+      if (Number(q.ia) > 0 && Math.abs(f.y) < 0.05 * Math.abs(f.x)) return [along(f, false)[0]];
       return along(f, /ดึง|ลาก/.test([q.st, q.tg, q.t].join(" ")));
     }
+    // a rope straight up on something resting on the ground (over a pulley to a hanging weight): nobody pulls it
+    if (ropes.length && hasN && Math.abs(ropes[0].x) < 0.3 * Math.sqrt(ropes[0].x * ropes[0].x + ropes[0].y * ropes[0].y)) return check;
     if (ropes.length && hasN) return [along(ropes[0], true)[0]];
     if (ropes.length) {
       var used = {};

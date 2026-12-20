@@ -28,6 +28,96 @@ Take the first `[ ]` task. Stop at a **STOP** line and wait for the lead. **Read
 ---
 
 # Open tasks
+## T80 [x] (design, owner asked 2026-12-20) The other 10 slope backdrops, made like T79 `_b` (size M)
+**Lead 2026-12-20, after your partial report:** #13, #14 and #17 `_a` are in the game (measured, checked on both
+screens). Once the quota is back, do **only #12, #15, #16, #19, #20, #21, #22**, with the prompt as it is now in
+`docs/art/bg-requests.md`: it names the angle and where the slope edge ends (`<ANGLE>` / `<END>` table), your idea.
+Name the new tries `_d`, `_e`, `_f` so they don't overwrite the first round.
+**Owner 2026-12-20, zone 3 is a snowy mountain:** #14 `ice_30_a` was taken out: a deep night forest with an ice slope
+does not fit. Do the snowy rows in this order: first **#6 `bg_snow_path`** (the table above the slopes; `bg_fen` for
+pixel size and colours only, no forest), then #14, #15, #16 and #7 `bg_ice_lake` with `bg_snow_path` as the
+reference. The rows now say "No forest". So the list after the quota is back: #6, #14, #15, #16, #7, then #12, #19, #20,
+#21, #22.
+**Owner 2026-12-20, later:** zone 3's own backdrop becomes a snowy mountain too. Make **#23 `bg_snow_peak` first**
+(new section at the end of `docs/art/bg-requests.md`; a zone backdrop, flat ground, no slope, no guide; prompt = the
+"Prompt to paste into Gemini" block with "73%" changed to "82%" and `Scene:` = the row's text), save its tries
+as `handoff/bg-slopes/try/bg_snow_peak_a.png` etc., then use the chosen one as the reference for #6, #14, #15, #16
+and #7 instead of `bg_snow_path`. Final order: **#23**, #6, #14, #15, #16, #7, #12, #19, #20, #21, #22.
+**Why:** T79 `_b` worked: it is in the game now (`assets/bg/bg_slope_lava_30.webp`), and the chest and heroes stand on
+its rock deck on both screens. The owner wants the remaining slope scenes done the same way.
+
+**Make:** rows #12–17 and #19–22 of `docs/art/bg-requests.md` ("Slopes"; #18 is done). For each row:
+- References, in this order: the row's zone picture `assets/bg/<Reference>.webp` (same exception as T79: you may pass
+  the zone pictures to the image tool; don't open other files under `assets/`), then `handoff/bg-slopes/<Guide>.png`.
+- Prompt: the block under "Prompt for a slope picture" in `docs/art/bg-requests.md`, with its "Strict 2D side-view"
+  paragraph and `Scene:` = the row's "What must be in it" text without the part in brackets. Change only the Scene line.
+- Up to 3 tries per row. Save them in `handoff/bg-slopes/try/` as `<file>_a.png`, `_b`, `_c` (e.g.
+  `bg_slope_ice_30_a.png`). Keep native size. **Don't put them in `assets/bg/`**: the lead picks, measures and
+  moves each one.
+- Throw a try away yourself if the slope is not one straight edge, is more than ±3° off, sits behind a raised ledge,
+  or has something standing on it. The surface must read as the row says (smooth shiny ice ≠ rough rock): the
+  class uses it to guess friction.
+
+**Write in `handoff/UPDATES.md`:** per row, which try you would pick and why (one line each), plus any row where no try
+was usable. No code changes, no tests. Don't commit (the lead has uncommitted work). **STOP** after T80.
+
+## T79 [x] (design, owner asked 2026-12-20) First slope backdrop with your image tool: `bg_slope_lava_30` (size S)
+**Why:** a ramp drawn by the game never matched the backdrops (pixel size, landscape), so slope scenes now get
+backdrops with the slope painted in (`docs/art/bg-requests.md`, section "Slopes", rows #12–22). The game already
+puts the work object and its crew on a painted slope (lead, `slopeBgs` + `K.rampFit`). The owner wants to compare
+your image tool (Nano Banana via your image-generation step) with the Gemini app on ONE picture first: row #18.
+
+**Make:** row #18 `bg_slope_lava_30`, the dragon's nest, a 30° slope.
+- References to pass to the image tool: `assets/bg/bg_dragon.webp` (style: same pixel size, colours, light) and
+  `handoff/bg-slopes/guide_30.png` (layout only). Exception to the `assets/` rule for this task: you may give
+  `bg_dragon.webp` to the image tool as a reference. Don't open other files under `assets/`.
+- The prompt (keep its words; you may add detail, but say exactly what you sent):
+  ```
+  Make a new background in exactly the same pixel-art style, pixel size, colours and lighting as the first picture.
+  Use the second picture only as the layout of the ground: the ground is flat along the white line, then rises in ONE
+  straight slope along the red line up to the right edge, at exactly that angle. Under the slope is solid ground down
+  to the bottom edge. Nothing stands on the slope or on the flat ground. Do not draw the lines or the flat colours of
+  the second picture. 16:9, no characters, no animals, no text.
+  Scene: Dragon's nest inside a volcano. The slope is rough, matte, porous volcanic rock. Lava glows in the far
+  background on the left; the flat ground in front is solid dark rock.
+  ```
+- Make up to 3 tries. Save each as PNG, 16:9 (1376×768 or larger), in `handoff/bg-slopes/try/` as
+  `anti_lava_30_a.png`, `_b.png`, `_c.png`. **Don't put them in `assets/bg/`**: the lead compares them with the
+  owner's Gemini-app picture, measures the slope and moves the chosen one there.
+
+**Write in `handoff/UPDATES.md`:** the image model the tool used (its name as shown), the exact prompt sent, how the
+references were passed, each file's size, and your own look: is the slope one straight edge at about 30°, starting
+about 60% from the left at the white line's height? Is the pixel size the same as `bg_dragon`?
+No code changes, no tests needed. Don't commit (the lead has uncommitted work). **STOP** after T79.
+
+## T78 [x] (design, lead found it 2026-12-19) Work objects on a slope stand on a drawn ramp (size S)
+**Why:** 14 quest-day work scenes are on a slope in the question ("ลาดน้ำแข็ง 30° เอียงสูงขึ้นทางขวา", lava rock
+pushed up 37°, the dragon's chest dragged up a 30° slope, ...), but the teacher screen draws them on flat ground.
+The class reads the question, then sees a flat floor: the angle in the FBD has nothing to hang on. Since 12-19 the
+puller's rope already rises at the question's angle (lead), so a ramp under the object finishes the picture.
+
+**The data is ready (lead did it):** a work slot on a slope gets the classes `is-slope slope-up-R` and the inline
+variable `--slope: <deg>deg` (`DH.slopeOf(q)` in `js/data/characters.js`; on `m.slope = {deg, up}` in single player and
+on the teacher view's `monster`). Every slope in the bank rises to the right. Flat or hanging scenes: no class.
+Try: `d_supply_sled` (30°), `d_open_path` (37°), `d_hoard` (30° / 53°), `d_egg_carrier`, `d_snow_wolves`,
+`d_goblin_scout`, `d_fort_traps`, `d_silver_trail`, `d_stolen_goods` (scene 3).
+
+**What to build** (`css/scenes.css`, and `K.monsterHtml`'s work branch in `js/ui/screens/common.js` only if you need
+an extra element):
+1. A ramp (a wedge of ground that matches the place: rock, ice, wood plank) under `.work-slot.is-slope`, rising to
+   the right at `--slope`, wide enough that the object and its crew stand on it. Pixel-art look like the props.
+2. The object sits on the ramp, tilted by `--slope` (use `rotate` on `.work-prop` and the shadow; not `transform` on
+   `#hgWorld` / `.scene-stage`). Keep the `work-done` animations readable (the slide can follow the ramp line).
+3. The crew: `K.snapCrew` places the crew's feet on the ground line it measures from the prop's drawn bottom. If the
+   crew floats or sinks once the ramp is in, write in UPDATES.md what you see (lead fixes the numbers); don't change
+   `snapCrew`'s maths yourself.
+4. `is-slope` absent: exactly as today. Check the phone too (`classroom/play.html` battle view at 375 px).
+
+**Rules:** don't touch `server/`, `js/data/questions.js`, `js/data/quest-days.js`, `js/core/` or `js/ui/fbd-board.js`.
+Check: `npm test` (3 × `all passed`) and `python tools/stamp.py`; before committing, `python tools/stamp.py --staged`.
+Write in `handoff/UPDATES.md` what changed. Branch is `main`. Commit locally only if `git status` is clean when you start.
+**STOP** after T78: the owner plays it, the lead checks it on the live site.
+
 
 ## T77 [x] DONE BY THE LEAD 2026-12-18 (owner feedback: walk while pushing / hauling, ropes in the hands). Nothing to do. (design, owner asked 2026-12-18) Line the ropes and moves up with the heroes' real action poses (size S)
 **Why:** the owner asked why the drawn action poses (art/heroes/sheets/modular, `preview_x5.png`) weren't used. The

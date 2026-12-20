@@ -419,6 +419,7 @@
     app().innerHTML = '<div class="pg">' + f() + '</div>';
     if (app().querySelector(".actors-row")) DH.PlayScene.after();
     if (app().querySelector(".work-crew")) DH.Screens.kit.snapCrew(app());   // work crew: fists onto the cart / rope
+    else if (app().querySelector(".work-slot.is-painted")) DH.Screens.kit.snapCrew(app());   // onto a painted slope
     afterDraw();
     clock();
   }

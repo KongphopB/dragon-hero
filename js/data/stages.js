@@ -28,7 +28,7 @@ window.DH.STAGES = [
     monsterId: "fenrir",
     name: "หมาป่าเฟนริล (Fenrir)",
     subtitle: "ป่าเห็ดเรืองแสง · พื้นเอียงฝืดและหลายวัตถุ",
-    bg: "assets/bg/bg_fen.webp",
+    bg: "assets/bg/bg_snow_peak.webp",
     sprite: "assets/monsters/spr_fen.webp",
     count: 2,
     baseDmg: 140,

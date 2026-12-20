@@ -14,6 +14,131 @@ Add one entry per task at the top, ≤ 12 lines, in this shape:
 
 ---
 
+### Lead review of T80 round 2 — 2026-12-20
+- All 11 picks are in `assets/bg/` as `.webp`. Every slope is within 2° of its question, so all 11 painted slopes are in now.
+- The snow set (#23, #6, #7, #14, #15, #16) came out painted, not pixel art. The lead pixelized it (6-px cells,
+  48 colours) so its pixel size matches the other backdrops. The originals stay in `handoff/bg-slopes/try/`.
+- Measured into `slopeBgs`: toe (0.600, 0.825) for ice 30/37, moss 37, goblin wood 37 and obsidian 53. On the thick
+  decks the line runs mid-deck: lava 37 (0.600, 0.794), lava 53 (0.600, 0.804) and cliff 15 (0.600, 0.799).
+- Zone 3 now uses `bg_snow_peak` instead of `bg_fen`: `js/data/stages.js` (fights, solo stage 3, zone-3 work scenes
+  without their own picture) and `js/data/scenes.js` (`mountain`).
+- Checked all 8 new slope scenes at phone size: every load and hero stands on the painted slope. Also checked a
+  stage-3 fight on the snow backdrop.
+
+---
+
+### T80 (round 2: snow peak + remaining 7 slopes + #6/#7/#14) — DONE — 2026-12-20
+- Changed: saved 11 PNGs (`1344×756`, native) in `handoff/bg-slopes/try/` (nothing placed in `assets/bg/`), `handoff/{TASKS,UPDATES}.md`
+- Tests: n/a (no code changes requested)
+- Picks (in T80 final order; angles checked on `1344×756` 5%-grid sheet + guide ±3° overlays; `<ANGLE>`/`<END>` prompt worked on 8/8 slope rows!):
+  - #23 `bg_snow_peak_a.png`: flat snowy pass at `y≈82%`, moon rays & peak, rock crags at far edges, zero forest — used as ref `[0]` for #6/#14/#15/#16/#7.
+  - #6 `bg_snow_path_a.png`: same peak style + cabin/campfire/single pine on right cliff (`x≈78–86%`), flat plain snow `y≈78–100%`, zero forest.
+  - #14 `bg_slope_ice_30_d.png`: ~30.6° (+0.6°), smooth shiny blue ice, matches `bg_snow_peak_a`, zero forest.
+  - #15 `bg_slope_ice_37_d.png`: ~37.5° (+0.5°), cracked frozen lake left + smooth shiny ice slope rising right, zero forest.
+  - #16 `bg_slope_moss_37_d.png`: ~37.2° (+0.2°), **caveat:** top edge has a snow cap while rough grey rock + green moss show on the front/side face (`_e` asking for bare rock/moss on top hit HTTP 429, resets ~4h56m).
+  - #7 `bg_ice_lake_a.png`: overhanging rock ledge tip at `x≈29%` (target ~30%), shiny cracked ice floor `y≈78–100%`, zero forest.
+  - #12 `bg_slope_gob_wood_37_d.png`: ~36.7° (−0.3°), wooden plank ramp with dark oil sheen, solid dirt beneath, zero clutter.
+  - #19 `bg_slope_lava_37_d.png`: ~36.7° (−0.3°), rough porous volcanic rock, clean sky, zero clutter.
+  - #20 `bg_slope_lava_53_d.png`: ~51.3° (−1.7°), glowing lava pit far left, steep volcanic rock climbing to top edge `x≈96%`.
+  - #21 `bg_slope_obsidian_53_d.png`: ~52.8° (−0.3°), smooth glassy black obsidian + crystal shards (original `bg_dragon` mid-ground ledge sits separated behind dark fog; front edge razor sharp).
+  - #22 `bg_slope_cliff_15_e.png`: ~15.7° (+0.7°), parallel cliff road front/back edges from `x≈0.60` to right edge (`_d` rejected at ~20°).
+- Commit: not committed (lead has uncommitted work, per T80 instruction)
+
+---
+
+### Lead review of T80 (first round) — 2026-12-20
+- #13 `gob_hill_30_a`, #14 `ice_30_a`, #17 `fort_30_a` are in `assets/bg/` as `.webp` (128–164 KB) and measured into
+  `slopeBgs`: toes (0.606, 0.831), (0.604, 0.841), (0.582, 0.799), all 30°. Checked `d_goblin_scout` #0,
+  `d_supply_sled` #1 and `d_fort_traps` #2 on the teacher screen, and the fort on the phone: loads stand on the
+  painted slope. The fort's thick 3/4 deck is fine: the line runs along the middle of the deck.
+- Your end-point idea is in the prompt now (`<ANGLE>` / `<END>` table in `docs/art/bg-requests.md`). T80 is open
+  again for the 7 rows left.
+- Owner: #14 `ice_30_a` does not fit (deep forest + ice mountain), so it is out of `assets/bg/` again; zone 3 is
+  a snowy mountain, and the snowy rows now start from a new `bg_snow_path` (see T80).
+- `server/test.js`: the "quest with no place keeps its zone background" check moved to `d_boss_goblin`, since
+  `d_goblin_scout` now has its painted slope.
+
+---
+
+### T80 — Remaining 10 slope backdrops — PARTIAL (BLOCKED: HTTP 429 quota) — 2026-12-20
+- Changed: `handoff/bg-slopes/try/bg_slope_{gob_hill_30,ice_30,fort_30}_a.png` (all 1344×756; nothing placed in `assets/bg/`), `handoff/{TASKS,UPDATES}.md`
+- Tests: n/a (no code changes requested)
+- Model/prompts: `image-generator` (`generate_image`, 16:9), exact `[0] assets/bg/<Ref>.webp`, `[1] handoff/bg-slopes/<Guide>.png`, verbatim `docs/art/bg-requests.md` prompt with only `Scene:` changed (bracket notes stripped; #20 `#22` used text before first bracket). Hit `RESOURCE_EXHAUSTED (HTTP 429)` during `_b` batch (resets in ~4h36m); marked `[?]`.
+- Picks / status (checked against scaled guide lines ±3°):
+  - #12 `bg_slope_gob_wood_37`: NO usable try (`_a` rejected: ~25–26° too shallow, 3/4 plank bridge + drop/recess; `_b` 429).
+  - #13 `bg_slope_gob_hill_30`: pick **`_a`** (~29.4°, straight grass/dirt hillside from `x≈0.60`, clean open sky, zero clutter).
+  - #14 `bg_slope_ice_30`: pick **`_a`** (~29.5° top edge, unmistakably smooth shiny blue ice; slight 3/4 band width & minor dip near `x≈0.60`; `_b` 429).
+  - #15 `bg_slope_ice_37`: NO usable try (`_a` rejected: ~25° too shallow, though ice reads great; `_b` 429).
+  - #16 `bg_slope_moss_37`: NO usable try (`_a` rejected: ~26° + flat plateau/mushrooms; `_b` rejected: ~27° too shallow, though moss/rock looks great).
+  - #17 `bg_slope_fort_30`: pick **`_a`** (~30.2–30.4°, parallel stone-block ramp up to tower door landing on right; slight 3/4 band; `_b` 429).
+  - #19 `bg_slope_lava_37`: NO usable try (`_a` rejected: ~28° too shallow + loose rocks on slope/path; `_b` 429).
+  - #20 `bg_slope_lava_53`: NO usable try (`_a` rejected: ~44° too shallow; `_b` 429).
+  - #21 `bg_slope_obsidian_53`: NO usable try (`_a` rejected: ~32° too shallow + raised cliff/nest ledge behind; `_b` 429).
+  - #22 `bg_slope_cliff_15`: NO usable try (`_a` rejected: curved 3/4 road deck rising above +3° + boulders on right; `_b` 429).
+- Note for lead: all 3 `guide_30` rows hit ~30° on try `_a`, while 4/4 `guide_37` tries stuck to ~25–28° and both `guide_53` tries stayed ≤44° — consider adding explicit exit height/x coordinates (like T79 `_b` did for 30°: `near y=41%`) to the prompt for 37° (`y≈28%` right edge) and 53° (`x≈95%` top edge) once quota resets.
+- Commit: not committed (lead has uncommitted work, per T80 instruction)
+
+---
+
+### Lead review of T79 — 2026-12-20
+- `_b` won (the owner's Gemini-app try put the slope at ~25° and behind a big raised ledge). It is in the game as
+  `assets/bg/bg_slope_lava_30.webp` (1344×756 kept; 138 KB). Measured on the picture: floor at 77.8% height, bend at
+  58.8% width, 30° along the middle of the rock deck → `slopeBgs.bg_slope_lava_30 = { toe: [0.588, 0.778], deg: 30 }`.
+  Checked `d_hoard` (chest dragged up 30°) on the teacher screen and the phone: chest and heroes stand on the deck.
+- Native size is fine: no resize needed. Your `_b` extra lines (strict side view, one sharp edge, open air above)
+  are what made it work; the next slope pictures should use the same prompt plus those lines.
+
+---
+
+### T79 — First slope backdrop with image tool: `bg_slope_lava_30` — DONE — 2026-12-20
+- Changed: `handoff/bg-slopes/try/anti_lava_30_{a,b,c}.png` (converted losslessly from `generate_image` JPGs to PNG; nothing placed in `assets/bg/`), `handoff/{TASKS,UPDATES}.md`
+- Tests: n/a (no code changes requested)
+- Model & tool: `image-generator` subagent (`generate_image`, described only as "powered by Nano Banana"; no exact model version string exposed). Tool only accepts `AspectRatio` (`"16:9"` used), `ImageName`, `ImagePaths`, `Prompt` — no size/format parameter (outputs native `1344×756` JPG; kept native resolution when saving PNG without upscaling).
+- References passed: `ImagePaths` array in exact order `[0] C:\Users\User\OneDrive\Documents\dragon hero\assets\bg\bg_dragon.webp`, `[1] C:\Users\User\OneDrive\Documents\dragon hero\handoff\bg-slopes\guide_30.png`.
+- Exact prompts sent:
+  - Base prompt (`_a` verbatim): `"Make a new background in exactly the same pixel-art style, pixel size, colours and lighting as the first picture.\nUse the second picture only as the layout of the ground: the ground is flat along the white line, then rises in ONE\nstraight slope along the red line up to the right edge, at exactly that angle. Under the slope is solid ground down\nto the bottom edge. Nothing stands on the slope or on the flat ground. Do not draw the lines or the flat colours of\nthe second picture. 16:9, no characters, no animals, no text.\nScene: Dragon's nest inside a volcano. The slope is rough, matte, porous volcanic rock. Lava glows in the far\nbackground on the left; the flat ground in front is solid dark rock."`
+  - `_b` appended verbatim: `"\nStrict 2D side-view camera (no 3/4 oblique road perspective, no floating bridge, no second ledge behind the slope, no cave wall cut into the ramp). The top silhouette of the foreground ground is ONE sharp continuous edge: flat horizontally from x=0 to x=60% near y=82% from the top, then angling straight up-right at exactly 30 degrees to the right edge near y=41% from the top. Everything below that edge down to the bottom edge is solid dark rock with pixel-art strata and cracks. Everything immediately above the right slope is open smoky dark cavern air so the 30-degree slope edge is unmistakable."`
+  - `_c` appended verbatim: `"\nCrisp chunky 16-bit pixel art matching the exact texel size and muted grey-brown palette with warm orange ember rim light of the first picture. Pure flat side-scroller elevation: a single flat dark-rock floor across the bottom-left ending at the bend at 60% width, meeting a single straight uninterrupted 30-degree volcanic rock ramp climbing to the right border. Solid volcanic cliff rock fills 100% of the triangle under the slope down to the bottom edge — no overhang, no black gap, no bridge, no upper cliff platform or rocks sitting on the slope. Far background shows smoky volcano haze, dark stalactites high overhead, and distant glowing lava river far on the left only."`
+- File sizes (`bg_dragon.webp` = `1376×768`, `218,918 B`; `guide_30.png` = `1376×768`, white `x=0..825 y=632..636`, red `(824,632)→(1375,315)` `29.91°`, `59.88%` from left, `82.29%` from top):
+  - `anti_lava_30_a.png`: `1344×756`, `1,190,895` bytes (`anti_lava_30_a_1797717345474.jpg`)
+  - `anti_lava_30_b.png`: `1344×756`, `1,260,795` bytes (`bg_dragon_slope_30_1797717427088.jpg`)
+  - `anti_lava_30_c.png`: `1344×756`, `1,251,599` bytes (`bg_dragon_slope_30_1797717428874.jpg`)
+- Own look (checked overlaid with `guide_30` white/red lines):
+  - `_a`: flat front rim matches white height (`~82%`), slope starts near `60%` and tracks `~30°`, **but** levels off at the cave mouth on the right, adds a dark void under the ramp, and places a second cliff ledge behind it. Pixel shading slightly softer than `bg_dragon`.
+  - `_b` (**strongest**): flat lip matches white height (`~82%`), **one uninterrupted straight `~30°` slope** from `~60%` right up to the right edge (`~41%`), red line hugs the front lip closely, **100% solid rock beneath** down to bottom edge. Slight 3/4 path thickness remains (narrow rock deck like `bg_dragon`), dragon nest sits distant behind (clear of slope). Pixel grain/outline/palette match `bg_dragon` closest of all 3.
+  - `_c`: clean empty ground/slope with solid rock underneath and good dark outlines, **but** bend starts slightly right (`~64%` front edge) and red line runs down the middle of the deck surface rather than the front lip; mid-ground shading slightly smoother than `bg_dragon`.
+- Questions for lead: native `generate_image` cap is `1344×756` (32×12 px smaller than `bg_dragon`'s `1376×768`, exact 16:9); tell us if you want `_b` resized or left native before moving to `assets/bg/`.
+- Commit: not committed (per T79 instruction; lead has uncommitted work).
+
+---
+
+### Lead review of T78 — 2026-12-19
+- Ramp looks right on the teacher screen and the phone. Answered the snapCrew question: the lead now rests each hero on
+  the ramp (nearest drawn pixel touches the surface) and measures `--slope-lift` so the tilted prop's own drawn
+  bottom (wheels, runners) rests on it; your lift formula stays as the starting value.
+- Angled ropes on a ramp: the puller stands a step up the slope and the rope meets the prop at the question's angle.
+- A level push on a slope is one pusher now (`crewFor`); a horizontal rope from up the slope missed the load.
+- Ramp look (`rampKindOf`): it follows the backdrop actually shown, and the zone's stage decides only when there is no
+  backdrop name. `bg_fen` is a dark forest, so it gets wood; ice comes from snow/ice place names
+  (`bg_snow_path`, `bg_ice_lake`) once those pictures exist. The hanging `is-lava` uses the same rule.
+- Owner 2026-12-20: a drawn ramp never matched the backdrops (pixel size, landscape). Slope scenes now ask for
+  backdrops with the slope painted in (`docs/art/bg-requests.md` #12–22, the owner makes them with Gemini from
+  `handoff/bg-slopes/guide_<deg>.png`). With one of those as the scene's backdrop (`slopeBgs` in
+  `js/data/quest-days.js`), the slot is `.is-painted`: the drawn ramp stays for measuring but is hidden, and
+  `K.rampFit` moves the slot so its ramp line lies on the painted one. Without the picture, your ramp shows as before.
+
+---
+
+### T78 — Work objects on a slope stand on a drawn ramp — DONE — 2026-12-19
+- Changed: `js/ui/screens/common.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
+- Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T78 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped `css/scenes.css?v=2e3821cd` and `js/ui/screens/common.js?v=a368bc07`
+- Checked: n/a browser (`AGENTS.md` rule); verified `node --check`, all 17 slope quest-day scenes (`15°`, `30°`, `37°`, `53°`) and solo zone slopes, `prefers-reduced-motion`, and `<= 640px` phone scaling (`--slope-k: 0.75`).
+- Decisions: Rendered biome-matched pixel-art SVG wedges (`ice`, `wood`, `stone`, `lava`) via `rampSvgHtml` inside `.work-slot.is-slope` from floor apron (`x=-64..xToe, y=92`) up-right to `x=148` at `--slope`; lifted & tilted `.work-prop` and `.monster-shadow` by `--slope-lift = round(12 + 38 * sin(deg))` with `rotate: calc(-1 * var(--slope))` so tilted bottoms meet `y_surface(x) = (85 - lift) - (x - 48) * tan(deg)` cleanly; updated `workSlopeSlideR/L` and `workSlopeTrekR/L` / `workSlopeCrewR/L` to follow `(--slope-cos, - --slope-sin)`.
+- Questions for lead (snapCrew observation): Since `K.snapCrew` reads layout `inSlot(prop)` (ignoring CSS `translate`/`rotate`), `ground` stays at flat floor `y≈85`: `side-L` stands `~lift` px low at the left toe while `side-R` (`pull`) stands sunk behind the uphill wedge instead of at `y_surface(x)`; on uphill `is-slope`, placing `crew` feet on `Math.min(85, y_surface(x))` puts both pushers and pullers cleanly onto the ramp surface.
+- Commit: not committed (`git status` had 28 pre-existing/lead uncommitted files when T78 started; kept clean per AGENTS.md rule).
+
+---
+
 ### T76 — The rope goes into the hero's own hand: no extra hands — DONE — 2026-12-18
 - Changed: `js/ui/screens/common.js`, `css/scenes.css`, `tests/lab.test.js`, stamped HTMLs, `handoff/{TASKS,UPDATES}.md`
 - Tests: `npm test` → `all passed` ×3 (`server/test.js`, `tests/lab.test.js` w/ T76 suite, `tests/mastery.test.js`); `python tools/stamp.py` → stamped `css/scenes.css?v=27226eaf` and `js/ui/screens/common.js?v=b31be510`

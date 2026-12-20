@@ -345,7 +345,7 @@ window.DH = window.DH || {};
     gate: "assets/bg/bg_depart_crane.webp",
     farm: "assets/bg/bg_slime.webp",
     forest: "assets/bg/bg_gob.webp",
-    mountain: "assets/bg/bg_fen.webp",
+    mountain: "assets/bg/bg_snow_peak.webp",
     fortress: "assets/bg/bg_orc.webp",
     volcano: "assets/bg/bg_dragon.webp"
   };

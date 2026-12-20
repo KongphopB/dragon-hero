@@ -94,6 +94,7 @@
       mini: !work,
       ob: zq.ob || "",
       hang: work ? DH.hangOf(DH.QUESTIONS.filter(function (q) { return q.id === (zq.pool || [])[0]; })[0]) : null,
+      slope: work && DH.slopeOf ? DH.slopeOf(DH.QUESTIONS.filter(function (q) { return q.id === (zq.pool || [])[0]; })[0]) : null,
       look: zq.look || null,
       who: zq.who || "",
       open: zq.open || "",

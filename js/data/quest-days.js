@@ -30,7 +30,21 @@ window.DH.QUEST_DAYS = {
   ],
 
   // a stand-in while a place's own picture isn't made yet (it must be an existing file)
-  placeFallback: { bg_guild_side: "bg_plaza", bg_guild_store: "bg_plaza" },
+  // a slope scene's own picture (docs/art/bg-requests.md, "Slopes") falls back to the quest's picture meanwhile
+  placeFallback: { bg_guild_side: "bg_plaza", bg_guild_store: "bg_plaza",
+    bg_slope_gob_wood_37: "bg_forest_branch", bg_slope_ice_30: "bg_snow_path", bg_slope_ice_37: "bg_ice_lake",
+    bg_slope_fort_30: "bg_fort_hall", bg_slope_lava_30: "bg_lava_nest", bg_slope_obsidian_53: "bg_lava_nest" },
+  // Backdrops with the slope painted in them (K.rampFit puts the work object and the crew on it): where the flat floor
+  // meets the slope (toe: fractions of the picture's width and height) and the painted angle. Made from the layout
+  // guides (handoff/bg-slopes/guide_<deg>.png: toe at 60% / 82.6%); re-measure each picture once it is in.
+  slopeBgs: {
+    bg_slope_gob_wood_37: { toe: [0.600, 0.825], deg: 37 } /* measured 12-20 (T80 _d) */, bg_slope_gob_hill_30: { toe: [0.606, 0.831], deg: 30 } /* measured 12-20 (T80 _a) */,
+    bg_slope_ice_30: { toe: [0.600, 0.825], deg: 30 } /* measured 12-20 (T80 _d, pixelized) */, bg_slope_ice_37: { toe: [0.600, 0.825], deg: 37 } /* measured 12-20 (T80 _d, pixelized) */,
+    bg_slope_moss_37: { toe: [0.600, 0.825], deg: 37 } /* measured 12-20 (T80 _d, pixelized) */, bg_slope_fort_30: { toe: [0.582, 0.799], deg: 30 } /* measured 12-20 (T80 _a) */,
+    bg_slope_lava_30: { toe: [0.588, 0.778], deg: 30 } /* measured 12-20 (T79 _b) */, bg_slope_lava_37: { toe: [0.600, 0.794], deg: 37 } /* measured 12-20 (T80 _d) */,
+    bg_slope_lava_53: { toe: [0.600, 0.804], deg: 53 } /* measured 12-20 (T80 _d) */, bg_slope_obsidian_53: { toe: [0.600, 0.825], deg: 53 } /* measured 12-20 (T80 _d) */,
+    bg_slope_cliff_15: { toe: [0.600, 0.799], deg: 15 } /* measured 12-20 (T80 _e) */
+  },
 
   quests: [
     // ------------------------------------------------------------ ทุ่งหญ้าริมหมู่บ้าน (slime)
@@ -139,7 +153,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "chest", line: "หีบของเชเชซ่อนอยู่หลังพุ่มไม้ ต้องเอาออกมา", q: ["s2_chest_push_const"],
           text: { s2_chest_push_const: { t: "คุณดันหีบของเชเชที่ก๊อบลินซ่อนไว้หลังพุ่มไม้ด้วยแรง F ในแนวราบไปทางขวา บนพื้นดินป่าที่ฝืด หีบเลื่อนไปทางขวาด้วยความเร็วคงตัว จงวาดแรงที่กระทำต่อหีบ",
             win: "อ่านแรงขาด! ดันหีบของเชเชออกมาได้สบาย", lose: "อ่านแรงพลาด! หีบติดรากไม้ ดันไม่ออกต้องตั้งหลักใหม่" } } },
-        { kind: "work", ob: "veg_cart", line: "ขนของขึ้นรถเข็นขากลับ แต่ก๊อบลินราดน้ำมันบนทางลาดดักไว้", q: ["s2_cart_ramp_oil_rope"],
+        { kind: "work", place: "bg_slope_gob_wood_37", ob: "veg_cart", line: "ขนของขึ้นรถเข็นขากลับ แต่ก๊อบลินราดน้ำมันบนทางลาดดักไว้", q: ["s2_cart_ramp_oil_rope"],
           text: { s2_cart_ramp_oil_rope: { t: "ก๊อบลินราดน้ำมันบนทางลาดไม้ 37° จนลื่น (เอียงสูงขึ้นทางขวา) คุณใช้เชือกขนานทางลาดรั้งรถเข็นเสบียงของเชเชไว้ให้นิ่ง จงวาดแรงที่กระทำต่อรถเข็น" } } }
       ] },
 
@@ -148,7 +162,7 @@ window.DH.QUEST_DAYS = {
       win: "ก๊อบลินสอดแนมวิ่งหนีกลับรัง ทิ้งกับดักไว้ให้คุณรื้อ",
       fail: "ก๊อบลินสอดแนมปีนหนีขึ้นยอดไม้ กับดักบางอันยังอยู่",
       scenes: [
-        { kind: "work", ob: "wooden_beam", line: "คานไม้กับดักวางอยู่บนเนินข้างทาง", q: ["s2_beam_rest_rough"] },
+        { kind: "work", place: "bg_slope_gob_hill_30", ob: "wooden_beam", line: "คานไม้กับดักวางอยู่บนเนินข้างทาง", q: ["s2_beam_rest_rough"] },
         { kind: "fight", mon: "goblin", mini: true, name: "ก๊อบลินสอดแนม", look: { size: 0.62, filter: "hue-rotate(35deg) saturate(.9)" },
           line: "ก๊อบลินสอดแนมโผล่มาพร้อมหีบที่ขโมยมา แถมผูกหินบนทางลาดเตรียมปล่อยใส่คุณ!", q: ["s2_flat_angled_pull", "s2_inc_30_smooth_rope"],
           text: { s2_flat_angled_pull: { t: "ก๊อบลินสอดแนมใช้เชือกดึงหีบสมบัติที่ขโมยมา (มวล 10 kg) ด้วยแรง F เฉียงขึ้นขวา 37° กับแนวระดับ หีบกำลังจะไถลไปทางขวาบนพื้นดินป่าที่ฝืด จงวาดแรงที่กระทำต่อหีบเพื่อหยุดมัน!",
@@ -196,7 +210,7 @@ window.DH.QUEST_DAYS = {
       fail: "เลื่อนไปถึงช้าไปหน่อย เสบียงบางส่วนเปียกหิมะ",
       scenes: [
         { kind: "work", ob: "sled", line: "ลากเลื่อนออกจากหมู่บ้านข้ามลานหิมะ", q: ["s3_sled_snow_pull_30"] },
-        { kind: "work", ob: "sled", line: "ถึงลาดน้ำแข็ง ต้องพักเลื่อนไว้ก่อนให้เพื่อนตามมาทัน", q: ["s3_sled_ice_rope"] }
+        { kind: "work", place: "bg_slope_ice_30", ob: "sled", line: "ถึงลาดน้ำแข็ง ต้องพักเลื่อนไว้ก่อนให้เพื่อนตามมาทัน", q: ["s3_sled_ice_rope"] }
       ] },
 
     { id: "d_silver_trail", topic: "flat", bg: "fenrir", who: "mew", icon: "🏮", title: "ตามรอยปาร์ตี้ดาบเงิน",
@@ -205,7 +219,7 @@ window.DH.QUEST_DAYS = {
       fail: "ตามรอยได้บางส่วน หิมะกลบรอยเท้าไปเกือบหมด",
       scenes: [
         { place: "bg_ice_lake", kind: "work", ob: "trunk", line: "หีบเดินทางของปาร์ตี้ดาบเงินกำลังไถลอยู่บนทะเลสาบน้ำแข็ง", q: ["s3_trunk_ice_slide"] },
-        { kind: "work", ob: "trunk", line: "อีกใบค้างอยู่บนลาดหินมีมอส", q: ["s3_trunk_rough_rest"],
+        { kind: "work", place: "bg_slope_moss_37", ob: "trunk", line: "อีกใบค้างอยู่บนลาดหินมีมอส", q: ["s3_trunk_rough_rest"],
           text: { s3_trunk_rough_rest: { win: "อ่านแรงออก! เก็บหีบของปาร์ตี้ดาบเงินขึ้นมาได้อย่างปลอดภัย" } } },
         { kind: "work", ob: "lantern", line: "แขวนตะเกียงไว้ให้คนที่ตามมาเห็นทาง", q: ["s3_lantern_hang"],
           text: { s3_lantern_hang: { win: "จุดตะเกียงนำทางได้! แสงไฟส่องทางขึ้นเขาให้คนที่ตามมาเห็นชัด" } } }
@@ -216,7 +230,7 @@ window.DH.QUEST_DAYS = {
       win: "ฝูงหมาป่าหิมะถอยหนีขึ้นเขา เหมือนกำลังหนีอะไรบางอย่าง",
       fail: "หมาป่าหิมะวิ่งหนีกระเจิงไปเอง ทิ้งรอยเท้าขึ้นไปทางยอดเขา",
       scenes: [
-        { kind: "work", ob: "stone_block", line: "หมาป่าเตะก้อนหินลงมาจากลาดน้ำแข็ง", q: ["s3_block_ice_slide_down"],
+        { kind: "work", place: "bg_slope_ice_37", ob: "stone_block", line: "หมาป่าเตะก้อนหินลงมาจากลาดน้ำแข็ง", q: ["s3_block_ice_slide_down"],
           text: { s3_block_ice_slide_down: { win: "อ่านแรงขาด! กระโดดหลบหินที่ไถลลงมาได้ทัน" } } },
         { kind: "fight", mon: "fenrir", mini: true, name: "ฝูงหมาป่าหิมะ", look: { size: 0.58, filter: "saturate(.25) brightness(1.2)" },
           line: "หมาป่าตัวจ่าฝูงพุ่งเข้าหาเลื่อนเสบียง", q: ["s3_sled_wolf_push_ice"],
@@ -228,13 +242,13 @@ window.DH.QUEST_DAYS = {
       win: "ทางขึ้นเขาโล่ง นักเวทดาบเงินจดบันทึกการค้ำกันของน้ำแข็งไว้ทั้งเล่ม",
       fail: "เปิดทางได้บางช่วง ที่เหลือต้องเดินอ้อมกองน้ำแข็ง",
       scenes: [
-        { kind: "work", ob: "boulder", line: "กองแรก: ลูกบอลน้ำแข็งสองลูกพิงผนังหิน", q: ["s3_ws_30_vert"],
+        { kind: "work", place: "bg_slope_ice_30", ob: "boulder", line: "กองแรก: ลูกบอลน้ำแข็งสองลูกพิงผนังหิน", q: ["s3_ws_30_vert"],
           text: { s3_ws_30_vert: { t: "ลูกบอลน้ำแข็ง A (2 kg) และ B (3 kg) ที่เฟนริลพ่นทิ้งไว้ ค้างอยู่บนลาดน้ำแข็ง 30° (ลื่นทุกจุด) B พิงผนังหินที่ตั้งตรงตามแนวดิ่งและแตะ A เลือกมุมมองด้านบนเพื่อวาดแรงของ A และ B ก่อนลงมือเปิดทาง",
             win: "มองแรงสัมผัส P ทะลุ! เคาะจุดเชื่อมจนลูกบอลน้ำแข็งแตกเปิดทาง", lose: "เคาะผิดจุด! ลูกบอลน้ำแข็งพังครืนลงมาขวางทางยิ่งกว่าเดิม" } } },
-        { kind: "work", ob: "boulder", line: "กองที่สอง: ผนังน้ำแข็งที่เฟนริลเสกขึ้น", q: ["s3_ws_30_perp"],
+        { kind: "work", place: "bg_slope_ice_30", ob: "boulder", line: "กองที่สอง: ผนังน้ำแข็งที่เฟนริลเสกขึ้น", q: ["s3_ws_30_perp"],
           text: { s3_ws_30_perp: { t: "ลูกบอลน้ำแข็ง A และ B มวล 3 kg เท่ากัน ค้างบนลาดน้ำแข็ง 30° (ลื่นทุกจุด) B พิงกำแพงน้ำแข็งที่เฟนริลเสกทิ้งไว้ตั้งฉากกับผิวลาด และแตะ A จงวิเคราะห์แรงเพื่อเปิดทาง",
             win: "จับทางแรงกำแพง R ที่มุม 30° ได้เป๊ะ! ทลายกำแพงน้ำแข็งเปิดทางต่อ", lose: "พลาดจังหวะ! เศษน้ำแข็งถล่มลงมาปิดทาง นักเวทดาบเงินต้องช่วยกันรื้อใหม่" } } },
-        { kind: "work", ob: "boulder", line: "กองสุดท้าย: ก้อนหิมะยักษ์สองก้อนค้างอยู่บนลาด", q: ["s3_ws_37_sw"],
+        { kind: "work", place: "bg_slope_ice_37", ob: "boulder", line: "กองสุดท้าย: ก้อนหิมะยักษ์สองก้อนค้างอยู่บนลาด", q: ["s3_ws_37_sw"],
           text: { s3_ws_37_sw: { t: "ก้อนหิมะยักษ์ A (ล่าง ชิดผนัง) และ B (บน) มวล 10 kg เท่ากัน ค้างบนลาดน้ำแข็ง 37° (ลื่นทุกจุด) ผนังตั้งตรงตามแนวดิ่ง ขวางทางขึ้นเขาช่วงสุดท้าย จงวาดแรงของ A และ B",
             win: "หาจุดสมดุลของก้อนล่าง A เจอ! เคลียร์ก้อนหิมะยักษ์พ้นทางขึ้นเขาได้สำเร็จ", lose: "ตูม! ก้อนหิมะยักษ์กลิ้งถล่มลงมา จนต้องรีบกระโดดหลบกันจ้าละหวั่น" } } }
       ] },
@@ -304,7 +318,7 @@ window.DH.QUEST_DAYS = {
         { kind: "work", ob: "bell", line: "ระฆังเตือนภัยแขวนอยู่เหนือประตูป้อม", q: ["s4_dec_bell_chain_53_37"] },
         { kind: "work", ob: "spiked_ball", line: "ลูกตุ้มหนามถูกรั้งไว้ข้างกำแพง", q: ["s4_dec_spiked_wall_45"],
           text: { s4_dec_spiked_wall_45: { win: "แตกแรงได้ครบ! ปลดสลักรั้งลูกตุ้มหนามลงวางนิ่งอย่างปลอดภัย ไม่ส่งเสียงดัง" } } },
-        { kind: "work", ob: "anvil", line: "ทั่งตีเหล็กวางขวางทางลาดขึ้นหอคอย", q: ["s4_dec_anvil_inc_30"] }
+        { kind: "work", place: "bg_slope_fort_30", ob: "anvil", line: "ทั่งตีเหล็กวางขวางทางลาดขึ้นหอคอย", q: ["s4_dec_anvil_inc_30"] }
       ] },
 
     { id: "d_orc_guard", topic: "decompose", bg: "orc", place: "bg_fort_hall", who: "brun", icon: "👹", title: "ทหารยามออร์ค",
@@ -375,9 +389,9 @@ window.DH.QUEST_DAYS = {
       win: "ทางลงรังโล่ง ปาร์ตี้ดาบเงินพยักหน้าให้คุณอย่างนับถือ",
       fail: "ทางเปิดได้แคบ ๆ พอให้เดินเบียดลงไปได้",
       scenes: [
-        { kind: "work", ob: "shield_sled", line: "เพื่อนบาดเจ็บนอนอยู่บนแผ่นโล่ ต้องพาขึ้นจากหุบลาวา", q: ["s5_boss_inc_pull_53_f"],
+        { kind: "work", place: "bg_slope_lava_53", ob: "shield_sled", line: "เพื่อนบาดเจ็บนอนอยู่บนแผ่นโล่ ต้องพาขึ้นจากหุบลาวา", q: ["s5_boss_inc_pull_53_f"],
           text: { s5_boss_inc_pull_53_f: { lose: "ลาวาทะลักไล่หลัง! ต้องรีบดึงแผ่นโล่หลบขึ้นโขดหินกันจ้าละหวั่น" } } },
-        { kind: "work", ob: "lava_rock", line: "หินลาวาก้อนใหญ่ขวางทางลงรัง ต้องดันขึ้นไปให้พ้นทาง", q: ["s5_lava_rock_push_up"],
+        { kind: "work", place: "bg_slope_lava_37", ob: "lava_rock", line: "หินลาวาก้อนใหญ่ขวางทางลงรัง ต้องดันขึ้นไปให้พ้นทาง", q: ["s5_lava_rock_push_up"],
           text: { s5_lava_rock_push_up: { win: "แตกแรงขาด! ดันหินลาวาขึ้นไปพ้นทางลงรังได้สำเร็จ" } } }
       ] },
 
@@ -386,8 +400,8 @@ window.DH.QUEST_DAYS = {
       win: "สมบัติปลอดภัยพ้นลาวา เชเชสัญญาว่าจะคืนให้แม่มังกรครึ่งหนึ่ง",
       fail: "ขนออกมาได้บางส่วน ที่เหลือจมหายไปในลาวา",
       scenes: [
-        { kind: "work", ob: "chest_gold", line: "หีบสมบัติใบใหญ่ต้องขึ้นจากรัง", q: ["s5_dec_chest_pull_53"] },
-        { kind: "work", ob: "crystal_shard", line: "คริสตัลก้อนยักษ์ไถลลงมาจากลาดออบซิเดียน", q: ["s5_dec_crystal_obsidian_53"],
+        { kind: "work", place: "bg_slope_lava_30", ob: "chest_gold", line: "หีบสมบัติใบใหญ่ต้องขึ้นจากรัง", q: ["s5_dec_chest_pull_53"] },
+        { kind: "work", place: "bg_slope_obsidian_53", ob: "crystal_shard", line: "คริสตัลก้อนยักษ์ไถลลงมาจากลาดออบซิเดียน", q: ["s5_dec_crystal_obsidian_53"],
           text: { s5_dec_crystal_obsidian_53: { win: "แตกแรงขาด! คุณรู้ว่าคริสตัลจะไถลเร็วแค่ไหน จึงดักเก็บไว้ทันก่อนร่วงลงลาวา" } } }
       ] },
 
@@ -402,7 +416,7 @@ window.DH.QUEST_DAYS = {
             lose: "สลับ sin กับ cos! โซ่กระตุก กรงไข่แกว่งเฉียดบ่อลาวา แถมออร์คพุ่งเข้าซัด" },
             s5_boss_dec_rope_vert: { win: "ไม่หลงกลมุมแนวดิ่ง! ปลดโซ่ช่วยกรงไข่ลงจากเหนือบ่อลาวาได้สำเร็จ!",
             lose: "สลับ sin/cos! โซ่กระตุกจนกรงแกว่งเฉียดลาวา โดนลูกน้องออร์คฟาดซ้ำ" } } },
-        { kind: "work", ob: "dragon_egg", line: "ระหว่างลดกรงลง ไข่มังกรฟองหนึ่งกลิ้งหลุดออกมา ค้างอยู่บนลาดหินพรุน", q: ["s5_egg_obsidian_push_horiz"],
+        { kind: "work", place: "bg_slope_lava_30", ob: "dragon_egg", line: "ระหว่างลดกรงลง ไข่มังกรฟองหนึ่งกลิ้งหลุดออกมา ค้างอยู่บนลาดหินพรุน", q: ["s5_egg_obsidian_push_horiz"],
           text: { s5_egg_obsidian_push_horiz: { lose: "อ่านแรงพลาด! คุณประคองผิดท่า ไข่เกือบกลิ้งลงบ่อลาวา" } } }
       ] },
 
@@ -433,9 +447,9 @@ window.DH.QUEST_DAYS = {
       win: "เกวียนพ้นโค้งสุดท้ายพร้อมไข่มังกร ปาร์ตี้ดาบเงินโห่ร้องกันลั่น",
       fail: "เกวียนผ่านโค้งมาได้ แต่ล้อหลุดไปหนึ่งล้อ ต้องเดินต่ออีกไกล",
       scenes: [
-        { kind: "work", ob: "cart_back", line: "โค้งแรก: ความเร็วพอดี", q: ["s5_bank_cart_ideal"] },
-        { kind: "work", ob: "cart_back", line: "ทางแคบ ต้องชะลอ", q: ["s5_bank_cart_slow"] },
-        { kind: "work", ob: "cart_back", line: "แม่มังกรไล่มา! เร่งเต็มที่", q: ["s5_bank_cart_fast"] }
+        { kind: "work", place: "bg_slope_cliff_15", ob: "cart_back", line: "โค้งแรก: ความเร็วพอดี", q: ["s5_bank_cart_ideal"] },
+        { kind: "work", place: "bg_slope_cliff_15", ob: "cart_back", line: "ทางแคบ ต้องชะลอ", q: ["s5_bank_cart_slow"] },
+        { kind: "work", place: "bg_slope_cliff_15", ob: "cart_back", line: "แม่มังกรไล่มา! เร่งเต็มที่", q: ["s5_bank_cart_fast"] }
       ] }
   ]
 };

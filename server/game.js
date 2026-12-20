@@ -246,7 +246,7 @@ function initStep(room) {
   if (step.kind === "work") {
     const firstQ = edited(room, DH.QUESTIONS.filter((q) => q.id === step.qids[0])[0]);
     g.monster = Object.assign({ id: "task", work: true, ob: step.ob, name: qd.title, subtitle: qd.icon + " " + step.line, sprite: "", isBoss: false,
-      hang: DH.hangOf(firstQ) }, base);
+      hang: DH.hangOf(firstQ), slope: DH.slopeOf(firstQ) }, base);
   } else {
     const mon = zoneOf(step.mon);
     g.monster = Object.assign({
@@ -955,7 +955,7 @@ function act(room, p, msg) {
 function monsterView(m) {
   if (!m) return m;
   const v = { id: m.id, stage: m.stage, name: m.name, subtitle: m.subtitle, bg: m.bg, sprite: m.sprite, hp: m.hp, maxHp: m.maxHp, isBoss: m.isBoss, phase: m.phase, count: m.count, baseDmg: m.baseDmg };
-  if (m.work) { v.work = true; v.ob = m.ob; v.hang = m.hang || null; }   // quest days: an object to work on (clients draw DH.PROP_SPRITES[ob], hung from m.hang ropes)
+  if (m.work) { v.work = true; v.ob = m.ob; v.hang = m.hang || null; v.slope = m.slope || null; }   // quest days: an object to work on (clients draw DH.PROP_SPRITES[ob], hung from m.hang ropes)
   if (m.mini) v.mini = true;
   if (m.look) v.look = m.look;
   return v;
@@ -1116,7 +1116,7 @@ function playerView(room, p) {
     v.healed = g.battle.healed;
     // work scene: if this student is in the crew, their spot and pose around the prop
     const me = (g.battle.crew || []).filter((c) => c.id === p.id)[0];
-    if (me) v.crewMe = { pose: me.pose, side: me.side, flip: me.flip };
+    if (me) v.crewMe = { pose: me.pose, side: me.side, flip: me.flip, ang: me.ang || 0 };
   }
   if (ph === "DEFEAT") v.defeatFate = g.defeatFate;
   if (g.quest) { v.day = dayView(room); if (ph === "SCENE_DONE") v.sceneResult = g.sceneResult; }

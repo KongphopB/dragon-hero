@@ -864,6 +864,36 @@ body.danger-edge::after {
 .work-slot:has(.pose-check).work-done .work-prop { animation: workCheckGleam .6s ease-out both; }
 .work-slot.work-fail .work-prop { filter: grayscale(.6) brightness(.8); }
 
+/* Sloped work objects (T78): resting tilted on a drawn ramp rising right at --slope. */
+.work-ramp-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+/* Painted slope (K.rampFit): the backdrop shows the slope; the drawn ramp stays only as the line things rest on. */
+.work-slot.is-painted { transition: none; }
+.work-slot.is-painted .work-ramp-svg { opacity: 0; }
+.work-slot.is-slope { --slope-k: 1; }
+.work-slot.is-slope .work-prop {
+  transform-origin: 50% 88%;
+  rotate: calc(-1 * var(--slope, 30deg));
+  translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1));
+}
+.work-slot.is-slope .monster-shadow {
+  rotate: calc(-1 * var(--slope, 30deg));
+  translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1));
+}
+.work-slot.is-slope.work-done .work-prop { animation: workSlopeSlideR .65s ease-out both; }
+.work-slot.is-slope:has(.pose-pull.side-L).work-done .work-prop,
+.work-slot.is-slope:has(.pose-push.side-R.is-flip).work-done .work-prop { animation: workSlopeSlideL .65s ease-out both; }
+.work-slot.is-slope:has(.pose-check).work-done .work-prop { animation: workCheckGleam .6s ease-out both; }
+@keyframes workSlopeSlideR {
+  0%   { translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1)); }
+  55%  { translate: calc(16px * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) - 16px * var(--slope-sin, 0.5)); }
+  100% { translate: calc(8px * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) - 8px * var(--slope-sin, 0.5)); }
+}
+@keyframes workSlopeSlideL {
+  0%   { translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1)); }
+  55%  { translate: calc(-16px * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) + 16px * var(--slope-sin, 0.5)); }
+  100% { translate: calc(-8px * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) + 8px * var(--slope-sin, 0.5)); }
+}
+
 /* Hanging work objects (m.hang set): lifted off the ground, overhead ropes / chains / vines, pulley wheel, idle sway, ground shadow / lava glow. */
 .work-slot.is-hanging { --hang-lift: 82px; width: 96px; height: 96px; }
 .work-hang-unit {
@@ -922,6 +952,7 @@ body.danger-edge::after {
 @media (max-width: 640px) {
   .scene-stage:not(.hg-world) .work-prop { width: 72px; height: 72px; }
   .scene-stage:not(.hg-world) .work-slot.is-hanging { --hang-lift: 60px; width: 72px; height: 72px; }
+  .scene-stage:not(.hg-world) .work-slot.is-slope { --slope-k: 0.75; }
 }
 @keyframes workSlideR { 0% { translate: 0 0; } 55% { translate: 14px 0; } 100% { translate: 7px 0; } }
 @keyframes workSlideL { 0% { translate: 0 0; } 55% { translate: -14px 0; } 100% { translate: -7px 0; } }
@@ -1050,7 +1081,10 @@ body.danger-edge::after {
   .work-slot.is-hanging .work-hang-unit, .work-slot.is-hanging .monster-shadow,
   .work-slot.is-hanging.work-done .work-hang-unit,
   .work-slot.is-hanging.is-pulley .hang-free-rope,
-  .work-slot.is-hanging.is-pulley.work-done .work-crew.side-R.pose-rope .avatar-stack { animation: none !important; }
+  .work-slot.is-hanging.is-pulley.work-done .work-crew.side-R.pose-rope .avatar-stack,
+  .work-slot.is-slope.work-done .work-prop,
+  .work-slot.is-slope.work-done .monster-shadow,
+  .work-slot.is-slope.work-done .work-crew { animation: none !important; }
 }
 .quest-reward { margin-top: 6px; font-weight: 700; color: var(--gold, #f5c542); }
 .quest-reward.is-none { color: #94a3b8; font-weight: 600; }
@@ -1062,14 +1096,22 @@ body.danger-edge::after {
   position: absolute; z-index: 3; box-sizing: border-box; pointer-events: none; border: 1px solid #1c1917; border-radius: 2px;
   background: repeating-linear-gradient(125deg, #d97706 0 3px, #78350f 3px 5px); box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
 }
-.avatar-stack .held-rope.hold-fwd { height: 4px; width: 40%; translate: 0 -50%; }
+.avatar-stack .held-rope.hold-fwd { height: 4px; width: 40%; translate: 0 -50%; transform-origin: 0 50%; }
 .avatar-stack .held-rope.hold-up { width: 4px; height: var(--rope-h, 60%); translate: -50% -100%;
   background: repeating-linear-gradient(35deg, #d97706 0 3px, #78350f 3px 5px); }
+/* a long stick from the fists to a hung load (length / angle measured by K.snapCrew) */
+.avatar-stack .held-pole {
+  position: absolute; z-index: 3; height: 4px; width: 40%; translate: 0 -50%; transform-origin: 0 50%; pointer-events: none;
+  box-sizing: border-box; border: 1px solid #1c1917; border-radius: 2px; background: linear-gradient(#b7793e, #7c4a1e);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+}
 /* walking push / haul: upright pose, a slight lean the way the cart goes (forward for the pusher, back for the puller) */
 .work-crew.is-walkpose.is-posed.side-L .avatar-stack,
 .work-crew.is-walkpose.is-posed.side-R .avatar-stack { animation: none; rotate: 0deg; }
 .work-crew.is-walkpose.is-posed.go-R.is-working .avatar-stack { rotate: 6deg; }
 .work-crew.is-walkpose.is-posed.go-L.is-working .avatar-stack { rotate: -6deg; }
+/* a rope pulled at an angle stays at the question's angle: no lean */
+.work-crew.is-walkpose.is-posed.is-working[data-ang] .avatar-stack { rotate: 0deg; }
 /* legs stand still until the job starts, then about three steps (2.75 cycles ends on the standing frame) */
 .work-crew.is-walkpose:not(.is-working) .hero-sheet .step-idle { animation: none; opacity: 1; }
 .work-crew.is-walkpose:not(.is-working) .hero-sheet .step-s1,
@@ -1084,8 +1126,30 @@ body.danger-edge::after {
 .work-slot.work-done .work-crew.is-walkpose.go-L,
 .work-slot:has(.work-crew.is-walkpose.go-L).work-done .monster-shadow,
 .work-slot:has(.work-crew.is-walkpose.go-L).work-done .work-prop { animation: workTrekL 1.76s cubic-bezier(.35, .1, .65, .9) both; }
-@keyframes workTrekR { from { translate: 0 0; } to { translate: 56px 0; } }
-@keyframes workTrekL { from { translate: 0 0; } to { translate: -56px 0; } }
+@keyframes workTrekR { from { translate: 0 0; } to { translate: var(--trek, 56px) 0; } }
+@keyframes workTrekL { from { translate: 0 0; } to { translate: calc(-1 * var(--trek, 56px)) 0; } }
+.work-slot.is-slope:has(.work-crew.is-walkpose.go-R).work-done .monster-shadow,
+.work-slot.is-slope:has(.work-crew.is-walkpose.go-R).work-done .work-prop { animation: workSlopeTrekR 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+.work-slot.is-slope:has(.work-crew.is-walkpose.go-L).work-done .monster-shadow,
+.work-slot.is-slope:has(.work-crew.is-walkpose.go-L).work-done .work-prop { animation: workSlopeTrekL 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+.work-slot.is-slope.work-done .work-crew.is-walkpose.go-R { animation: workSlopeCrewR 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+.work-slot.is-slope.work-done .work-crew.is-walkpose.go-L { animation: workSlopeCrewL 1.76s cubic-bezier(.35, .1, .65, .9) both; }
+@keyframes workSlopeTrekR {
+  from { translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1)); }
+  to { translate: calc(var(--trek, 56px) * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) - var(--trek, 56px) * var(--slope-sin, 0.5)); }
+}
+@keyframes workSlopeTrekL {
+  from { translate: 0 calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1)); }
+  to { translate: calc(-1 * var(--trek, 56px) * var(--slope-cos, 0.866)) calc(-1 * var(--slope-lift, 28px) * var(--slope-k, 1) + var(--trek, 56px) * var(--slope-sin, 0.5)); }
+}
+@keyframes workSlopeCrewR {
+  from { translate: 0 0; }
+  to { translate: calc(var(--trek, 56px) * var(--slope-cos, 0.866)) calc(-1 * var(--trek, 56px) * var(--slope-sin, 0.5) + var(--trek-drop, 0px)); }
+}
+@keyframes workSlopeCrewL {
+  from { translate: 0 0; }
+  to { translate: calc(-1 * var(--trek, 56px) * var(--slope-cos, 0.866)) calc(var(--trek, 56px) * var(--slope-sin, 0.5) + var(--trek-drop, 0px)); }
+}
 /* pulley hauler: under the wheel, both fists up on the rope (drawn by the hero, so the slot's free end is hidden);
    it dips to haul and the rope stretches with the fists so it never leaves the wheel */
 .work-slot.has-hauler .hang-free-rope { display: none; }
